@@ -1,0 +1,79 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\Order;
+use App\Models\Product;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Hash;
+use Illuminate\Validation\Rules\Password;
+use Inertia\Inertia;
+
+class ProfileController extends Controller
+{
+    /**
+     * Display the customer profile page.
+     */
+    public function index(Request $request)
+    {
+        $user = $request->user();
+
+        // Load customer recent orders with items & shipment
+        $orders = Order::where('user_id', $user->id)
+            ->with(['items.product', 'shipment', 'payment'])
+            ->latest()
+            ->take(10)
+            ->get();
+
+        // Sample favorite products for wishlist (or recent products)
+        $suggestedProducts = Product::where('status', 'active')
+            ->take(6)
+            ->get();
+
+        return Inertia::render('Customer/Profile', [
+            'user' => $user,
+            'orders' => $orders,
+            'suggestedProducts' => $suggestedProducts,
+        ]);
+    }
+
+    /**
+     * Update customer profile info.
+     */
+    public function update(Request $request)
+    {
+        $user = $request->user();
+
+        $validated = $request->validate([
+            'name' => 'required|string|max:255',
+            'email' => 'required|string|email|max:255|unique:users,email,' . $user->id,
+            'phone' => 'nullable|string|max:20',
+            'avatar' => 'nullable|string|max:255',
+            'address' => 'nullable|string|max:500',
+            'city' => 'nullable|string|max:100',
+            'province' => 'nullable|string|max:100',
+            'postal_code' => 'nullable|string|max:10',
+        ]);
+
+        $user->update($validated);
+
+        return back()->with('success', 'Profil berhasil diperbarui! ✨');
+    }
+
+    /**
+     * Update customer password.
+     */
+    public function updatePassword(Request $request)
+    {
+        $validated = $request->validate([
+            'current_password' => 'required|current_password',
+            'password' => ['required', 'confirmed', Password::defaults()],
+        ]);
+
+        $request->user()->update([
+            'password' => Hash::make($validated['password']),
+        ]);
+
+        return back()->with('success', 'Password berhasil diperbarui! 🔒');
+    }
+}
