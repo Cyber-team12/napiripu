@@ -1,0 +1,192 @@
+<?php
+
+namespace App\Services;
+
+use App\Models\Order;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Str;
+use RuntimeException;
+
+class MidtransService
+{
+    public const EXPIRY_MINUTES = 15;
+
+    /**
+     * Check whether Midtrans server credentials are configured.
+     */
+    public function isConfigured(): bool
+    {
+        return !empty(config('services.midtrans.server_key'));
+    }
+
+    /**
+     * Resolve Midtrans Core API base URL according to environment mode.
+     */
+    public function baseUrl(): string
+    {
+        return config('services.midtrans.is_production')
+            ? 'https://api.midtrans.com'
+            : 'https://api.sandbox.midtrans.com';
+    }
+
+    /**
+     * Charge a dynamic QRIS transaction with 15-minute expiry via Midtrans Core API.
+     */
+    public function createQrisCharge(Order $order): array
+    {
+        $serverKey = (string) config('services.midtrans.server_key');
+        if ($serverKey === '') {
+            throw new RuntimeException('Midtrans Server Key (MIDTRANS_SERVER_KEY) belum dikonfigurasi di file .env.');
+        }
+
+        $order->loadMissing('items', 'user');
+
+        $payload = [
+            'payment_type' => 'qris',
+            'transaction_details' => [
+                'order_id' => $order->order_number,
+                'gross_amount' => (int) $order->total,
+            ],
+            'qris' => [
+                'acquirer' => 'gopay',
+            ],
+            'custom_expiry' => [
+                'order_time' => $order->created_at->timezone('Asia/Jakarta')->format('Y-m-d H:i:s O'),
+                'expiry_duration' => self::EXPIRY_MINUTES,
+                'unit' => 'minute',
+            ],
+            'item_details' => $this->buildItemDetails($order),
+            'customer_details' => [
+                'first_name' => Str::limit((string) $order->shipping_name, 50, ''),
+                'email' => $order->user?->email ?? 'customer@napiripu.com',
+                'phone' => (string) $order->shipping_phone,
+            ],
+        ];
+
+        $response = Http::withBasicAuth($serverKey, '')
+            ->acceptJson()
+            ->asJson()
+            ->timeout(15)
+            ->post($this->baseUrl() . '/v2/charge', $payload);
+
+        $data = $response->json() ?? [];
+        $statusCode = (int) ($data['status_code'] ?? $response->status());
+
+        if ($response->failed() || $statusCode >= 300) {
+            $message = $data['status_message'] ?? 'Gagal membuat transaksi QRIS Midtrans.';
+            throw new RuntimeException("Midtrans error ({$statusCode}): {$message}");
+        }
+
+        return $data;
+    }
+
+    /**
+     * Fetch current transaction status directly from Midtrans Core API.
+     */
+    public function getTransactionStatus(string $orderNumber): array
+    {
+        $serverKey = (string) config('services.midtrans.server_key');
+        if ($serverKey === '') {
+            throw new RuntimeException('Midtrans Server Key (MIDTRANS_SERVER_KEY) belum dikonfigurasi di file .env.');
+        }
+
+        $response = Http::withBasicAuth($serverKey, '')
+            ->acceptJson()
+            ->timeout(10)
+            ->get($this->baseUrl() . '/v2/' . urlencode($orderNumber) . '/status');
+
+        $data = $response->json() ?? [];
+        if ($response->failed()) {
+            $message = $data['status_message'] ?? 'Gagal memeriksa status transaksi Midtrans.';
+            throw new RuntimeException($message);
+        }
+
+        return $data;
+    }
+
+    /**
+     * Verify SHA-512 webhook signature key from Midtrans notification payload.
+     */
+    public function verifySignature(array $payload): bool
+    {
+        $serverKey = (string) config('services.midtrans.server_key');
+        $orderId = (string) ($payload['order_id'] ?? '');
+        $statusCode = (string) ($payload['status_code'] ?? '');
+        $grossAmount = (string) ($payload['gross_amount'] ?? '');
+        $signatureKey = (string) ($payload['signature_key'] ?? '');
+
+        if ($serverKey === '' || $orderId === '' || $statusCode === '' || $grossAmount === '' || $signatureKey === '') {
+            return false;
+        }
+
+        $expected = hash('sha512', $orderId . $statusCode . $grossAmount . $serverKey);
+
+        return hash_equals($expected, $signatureKey);
+    }
+
+    /**
+     * Extract hosted QR code image URL from Midtrans Core API response actions.
+     */
+    public function extractQrCodeUrl(?array $midtransResponse): ?string
+    {
+        $actions = $midtransResponse['actions'] ?? [];
+        if (!is_array($actions)) {
+            return null;
+        }
+
+        foreach ($actions as $action) {
+            if (($action['name'] ?? null) === 'generate-qr-code' && !empty($action['url'])) {
+                return $action['url'];
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * Build Midtrans item_details matching exact transaction_details.gross_amount.
+     */
+    private function buildItemDetails(Order $order): array
+    {
+        $details = [];
+
+        foreach ($order->items as $item) {
+            $details[] = [
+                'id' => 'PROD-' . $item->product_id,
+                'price' => (int) $item->price,
+                'quantity' => (int) $item->quantity,
+                'name' => Str::limit((string) $item->product_name, 50, ''),
+            ];
+        }
+
+        if ((int) $order->shipping_cost > 0) {
+            $details[] = [
+                'id' => 'SHIPPING',
+                'price' => (int) $order->shipping_cost,
+                'quantity' => 1,
+                'name' => Str::limit('Ongkos Kirim (' . strtoupper((string) $order->shipping_courier) . ')', 50, ''),
+            ];
+        }
+
+        if ((int) $order->discount_amount > 0) {
+            $details[] = [
+                'id' => 'DISCOUNT',
+                'price' => -(int) $order->discount_amount,
+                'quantity' => 1,
+                'name' => 'Diskon Promo',
+            ];
+        }
+
+        $sum = array_sum(array_map(fn (array $row) => $row['price'] * $row['quantity'], $details));
+        if ($sum !== (int) $order->total) {
+            return [[
+                'id' => $order->order_number,
+                'price' => (int) $order->total,
+                'quantity' => 1,
+                'name' => 'Pesanan ' . $order->order_number,
+            ]];
+        }
+
+        return $details;
+    }
+}

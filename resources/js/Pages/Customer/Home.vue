@@ -1,100 +1,66 @@
 <template>
   <CustomerLayout>
-    <Head title="NAPIRIPU - K-Pop Merch & Custom Commission Studio" />
+    <Head title="NAPIRIPU. — K-Pop Merch Store" />
 
     <!-- ═══ HERO ═══ -->
-    <section class="min-h-[88vh] flex items-center relative overflow-hidden">
-      <div class="absolute top-1/3 left-1/4 w-[500px] h-[500px] rounded-full opacity-[.07]" style="background:var(--bl);filter:blur(140px);"></div>
-      <div class="absolute bottom-1/4 right-1/3 w-[400px] h-[400px] rounded-full opacity-[.06]" style="background:var(--pk);filter:blur(120px);"></div>
-      <div class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[300px] h-[300px] rounded-full opacity-[.04]" style="background:var(--rd);filter:blur(100px);"></div>
-      
-      <div class="max-w-7xl mx-auto px-4 sm:px-6 py-20 w-full grid md:grid-cols-5 gap-10 items-center relative z-10">
+    <section id="hero" class="min-h-[84vh] flex items-center relative overflow-hidden">
+      <div aria-hidden="true" class="pointer-events-none absolute -top-24 -left-24 w-96 h-96 rounded-full opacity-25" style="background:radial-gradient(circle,var(--accent-bl),transparent 70%);filter:blur(140px);"></div>
+      <div aria-hidden="true" class="pointer-events-none absolute bottom-0 right-1/4 w-[28rem] h-[28rem] rounded-full opacity-20" style="background:radial-gradient(circle,var(--accent-pk),transparent 70%);filter:blur(120px);"></div>
+      <div aria-hidden="true" class="pointer-events-none absolute top-1/3 right-0 w-72 h-72 rounded-full opacity-15" style="background:radial-gradient(circle,#8b5cf6,transparent 70%);filter:blur(100px);"></div>
+
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 py-16 lg:py-20 w-full grid md:grid-cols-5 gap-10 items-center relative z-10">
         <div class="md:col-span-3 space-y-5">
-          <div class="space-y-1">
-            <div class="kin font-display text-4xl sm:text-6xl lg:text-8xl font-bold uppercase tracking-tight leading-[.92]" style="color:#89CFF0;">K-Pop</div>
-            <div class="kin font-display text-4xl sm:text-6xl lg:text-8xl font-bold uppercase tracking-tight leading-[.92]" style="background:linear-gradient(135deg,#89CFF0,#FF85A1);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;">Merch</div>
-            <div class="kin font-display text-4xl sm:text-6xl lg:text-8xl font-bold uppercase tracking-tight leading-[.92]" style="color:#FF85A1;text-shadow:0 0 20px rgba(255,133,161,.6),0 0 80px rgba(255,133,161,.15);">Store<span style="color:#a0a4c0;opacity:.3;">.</span></div>
+          <div class="space-y-1 hero-title-wrap">
+            <div class="font-display text-4xl sm:text-6xl lg:text-8xl font-bold uppercase tracking-tight leading-[.92] neon-bl" style="color:var(--accent-bl);">K-Pop</div>
+            <div class="font-display text-4xl sm:text-6xl lg:text-8xl font-bold uppercase tracking-tight leading-[.92] grad-bp">Merch</div>
+            <div class="font-display text-4xl sm:text-6xl lg:text-8xl font-bold uppercase tracking-tight leading-[.92] neon-pk" style="color:var(--accent-pk);">Store<span style="color:var(--ow);opacity:.35;">.</span></div>
           </div>
-          <p class="kin text-sm sm:text-base max-w-lg" style="color:var(--ow);line-height:1.7;">
-            Stiker, keychain akrilik, photocard holder, standee — official & fanmade K-Pop merch premium dari Seoul ke kotamu. Drop terbatas, kualitas terbaik. 🇰🇷 × 🇮🇩
+          <p class="text-sm sm:text-base max-w-lg" style="color:var(--ow);line-height:1.7;">
+            Stiker, keychain, photocard, album, lightstick — official dan fanmade K-Pop merch pilihan. Drop terbatas, harga bersaing.
           </p>
-          <div class="kin flex flex-wrap gap-3 pt-2">
-            <a href="#catalog" class="inline-flex items-center gap-2 px-6 py-3 rounded-2xl font-bold text-sm transition-all hover:scale-105 shadow-xl" style="background:#89CFF0;color:#060d17;box-shadow:0 0 25px rgba(137,207,240,.25);">
-              BELANJA SEKARANG →
+          <div class="flex flex-wrap gap-3 pt-2">
+            <a href="#catalog" @click.prevent="slideScrollToSection('catalog')" class="btn-kpop !w-auto inline-flex items-center gap-2 px-7 py-3.5 rounded-full font-bold text-xs tracking-wider uppercase transition-all hover:scale-105 shadow-lg">
+              BELANJA SEKARANG
+              <svg aria-hidden="true" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 12h14m-7-7 7 7-7 7"/></svg>
             </a>
-            <Link :href="route('commission.index')" class="inline-flex items-center gap-2 px-6 py-3 rounded-2xl font-bold text-sm transition-all hover:scale-105 shadow-xl" style="background:rgba(255,133,161,.15);color:#FF85A1;border:1px solid rgba(255,133,161,.25);">
-              🎨 ORDER CUSTOM COMMISSION
-            </Link>
+            <a href="#flash" @click.prevent="slideScrollToSection('flash')" class="inline-flex items-center gap-2 px-6 py-3.5 rounded-full font-bold text-xs tracking-wider uppercase transition-all hover:scale-105 flash-drop-btn">
+              <svg aria-hidden="true" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13 2 3 14h9l-1 8 10-12h-9l1-8z"/></svg>
+              FLASH DROP
+            </a>
           </div>
-          <div class="kin flex items-center gap-6 pt-4">
-            <div><span class="font-display text-2xl font-bold" style="color:#89CFF0;">2.5K+</span><span class="text-xs ml-1" style="color:var(--ow);">Produk Terjual</span></div>
-            <div style="width:1px;height:24px;background:rgba(255,255,255,.1);"></div>
-            <div><span class="font-display text-2xl font-bold" style="color:#FF85A1;">500+</span><span class="text-xs ml-1" style="color:var(--ow);">Custom Porto</span></div>
-            <div style="width:1px;height:24px;background:rgba(255,255,255,.1);"></div>
-            <div><span class="font-display text-2xl font-bold" style="color:var(--wh);">4.9</span><span class="text-xs ml-1" style="color:var(--ow);">★ Rating</span></div>
+          <div class="flex items-center gap-6 pt-4">
+            <div>
+              <span class="font-display text-2xl font-bold tabular-nums neon-bl" style="color:var(--accent-bl);">{{ allProducts?.length || 0 }}</span>
+              <span class="text-xs ml-1.5" style="color:var(--ow);">Produk</span>
+            </div>
+            <div class="hero-divider"></div>
+            <div>
+              <span class="font-display text-2xl font-bold tabular-nums neon-pk" style="color:var(--accent-pk);">{{ categories?.length || 0 }}</span>
+              <span class="text-xs ml-1.5" style="color:var(--ow);">Kategori</span>
+            </div>
+            <div class="hero-divider"></div>
+            <div>
+              <span class="font-display text-2xl font-bold tabular-nums grad-bp">{{ totalPortoCount }}</span>
+              <span class="text-xs ml-1.5" style="color:var(--ow);">Porto</span>
+            </div>
           </div>
         </div>
 
-        <div class="md:col-span-2 h-[360px] sm:h-[440px] relative overflow-hidden rounded-3xl border border-white/10 shadow-2xl" style="mask-image:linear-gradient(to bottom,transparent,black 10%,black 90%,transparent);-webkit-mask-image:linear-gradient(to bottom,transparent,black 10%,black 90%,transparent);">
+        <!-- Vertical Hero Conveyor -->
+        <div class="md:col-span-2 h-[360px] sm:h-[440px] relative overflow-hidden rounded-2xl"
+             style="mask-image:linear-gradient(to bottom,transparent,black 10%,black 90%,transparent);-webkit-mask-image:linear-gradient(to bottom,transparent,black 10%,black 90%,transparent);">
           <div class="conv gap-3">
-            <div v-for="(photo, i) in [...heroPhotos, ...heroPhotos]" :key="'hero-'+i"
-                 class="flex-shrink-0 w-full rounded-2xl overflow-hidden relative group cursor-pointer"
-                 @click="openLightbox({ img: photo, name: 'NAPIRIPU Merch Drop #' + (i + 1), group: 'Official Drop', subcat: 'K-Pop Goods' })"
-                 style="aspect-ratio:3/4">
-              <img :src="photo" alt="" class="w-full h-full object-cover transition-all duration-500 group-hover:scale-110 group-hover:brightness-110" loading="lazy">
-              <div class="absolute inset-0" style="background:linear-gradient(to top,rgba(11,25,41,.7),transparent 50%)"></div>
-              <span class="absolute bottom-3 left-3 font-mono text-[10px] font-bold tracking-widest text-[#FF85A1]">
-                NO.{{ String(i % heroPhotos.length + 1).padStart(2, '0') }}
+            <button v-for="(photo, i) in [...heroPhotos, ...heroPhotos]" :key="'hero-'+i"
+                    type="button"
+                    @click="openLightbox({ img: photo, name: 'Official Merch Drop #' + ((i % heroPhotos.length) + 1), group: 'SEVENTEEN', subcat: 'Official Drop' })"
+                    :aria-label="'Lihat pratinjau drop #' + ((i % heroPhotos.length) + 1)"
+                    class="flex-shrink-0 w-full rounded-2xl overflow-hidden relative group cursor-pointer text-left"
+                    style="aspect-ratio:3/4">
+              <img :src="photo" :alt="'Pratinjau Drop #' + ((i % heroPhotos.length) + 1)" class="w-full h-full object-cover transition-all duration-500 group-hover:scale-110 group-hover:brightness-110" loading="lazy">
+              <div class="absolute inset-0" style="background:linear-gradient(to top,rgba(11,25,41,.72),transparent 50%)"></div>
+              <span class="absolute bottom-3 left-3 font-mono text-[10px] font-bold tracking-widest keep-white text-white">
+                NO.{{ String((i % heroPhotos.length) + 1).padStart(2, '0') }}
               </span>
-            </div>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- ═══ PROFIL STUDIO NAPIRIPU (#about) ═══ -->
-    <section id="about" class="py-16 relative">
-      <div class="gl max-w-5xl mx-auto mb-12"></div>
-      <div class="max-w-7xl mx-auto px-4 sm:px-6">
-        <div class="text-center max-w-3xl mx-auto mb-12">
-          <p class="text-xs font-bold tracking-[.18em] uppercase mb-2 text-[#89CFF0]">✦ Profil Studio & Identitas ✦</p>
-          <h2 class="font-display text-2xl sm:text-4xl font-bold uppercase tracking-tight text-white">
-            NAPIRIPU CREATIVE STUDIO
-          </h2>
-          <p class="text-xs sm:text-sm text-gray-300 mt-3 leading-relaxed">
-            Berdiri sejak 2022, NAPIRIPU adalah studio kreatif independen spesialis merchandise K-Pop official & fanmade di Indonesia. Dari ilustrasi chibi lucu hingga photocard holder akrilik elegan, kami menghidupkan kecintaanmu pada idola dengan kualitas craftsmanship terbaik.
-          </p>
-        </div>
-
-        <!-- 4 Craftsmanship Interactive Feature Cards -->
-        <div class="grid sm:grid-cols-2 lg:grid-cols-4 gap-5">
-          <div v-for="(item, idx) in studioPillars" :key="idx"
-               class="p-6 rounded-3xl bg-[#0b1929]/80 border border-white/10 hover:border-pink-500/40 transition-all duration-300 hover:-translate-y-1.5 shadow-xl group">
-            <div class="w-12 h-12 rounded-2xl flex items-center justify-center text-2xl mb-4 group-hover:scale-110 transition-transform"
-                 :style="{ background: item.bg }">
-              {{ item.icon }}
-            </div>
-            <h3 class="font-display text-base font-bold text-white mb-1.5">{{ item.title }}</h3>
-            <p class="text-xs text-gray-400 leading-relaxed">{{ item.desc }}</p>
-          </div>
-        </div>
-
-        <!-- Interactive Voucher Banner Box -->
-        <div class="mt-12 p-6 sm:p-8 rounded-3xl bg-gradient-to-r from-blue-900/30 via-purple-900/20 to-pink-900/30 border border-pink-500/30 flex flex-col md:flex-row items-center justify-between gap-6 shadow-2xl">
-          <div class="space-y-1 text-center md:text-left">
-            <span class="text-[10px] font-mono uppercase tracking-widest px-2.5 py-1 rounded-full bg-pink-500/20 text-[#FF85A1] font-bold">
-              KLAIM DISKON PELANGGAN
-            </span>
-            <h3 class="text-xl sm:text-2xl font-bold font-display text-white mt-2">Diskon 15% Untuk Belanja Pertamamu!</h3>
-            <p class="text-xs text-gray-300">Gunakan kode voucher di bawah saat checkout tanpa syarat minimal belanja.</p>
-          </div>
-          <div class="flex items-center gap-3">
-            <div class="px-5 py-3 rounded-2xl bg-[#060d17] border border-pink-400/50 font-mono text-base font-bold text-[#FF85A1] tracking-wider shadow-inner">
-              NAPIRIPU26
-            </div>
-            <button @click="copyVoucher('NAPIRIPU26')"
-                    class="px-5 py-3 rounded-2xl font-bold text-xs bg-gradient-to-r from-[#89CFF0] to-[#FF85A1] text-[#060d17] hover:scale-105 active:scale-95 transition shadow-lg">
-              Salin Kode 📋
             </button>
           </div>
         </div>
@@ -105,189 +71,215 @@
     <section id="flash" class="py-14 relative">
       <div class="gl max-w-5xl mx-auto mb-10"></div>
       <div class="max-w-7xl mx-auto px-4 sm:px-6 text-center">
-        <p class="text-xs font-bold tracking-[.18em] uppercase mb-2" style="color:var(--pk);">⚡ Flash Sale</p>
+        <p class="text-xs font-bold tracking-[.18em] uppercase mb-2 inline-flex items-center justify-center gap-1.5" style="color:var(--accent-pk);">
+          <svg aria-hidden="true" class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13 2 3 14h9l-1 8 10-12h-9l1-8z"/></svg>
+          Flash Sale
+        </p>
         <h2 class="font-display text-2xl sm:text-4xl font-bold uppercase tracking-tight mb-8">Diskon Hingga 40%</h2>
         <div class="flex items-center justify-center gap-2 sm:gap-4 flex-wrap">
           <div v-for="(unit, idx) in countdownUnits" :key="idx" class="flex items-center gap-2 sm:gap-4">
             <div class="flex flex-col items-center">
-              <div class="px-3 sm:px-5 py-2 sm:py-3 rounded-xl" style="background:var(--nv2);border:1px solid rgba(255,255,255,.06)">
-                <span class="cd-d">{{ unit.value }}</span>
+              <div class="px-3 sm:px-5 py-2 sm:py-3 rounded-xl cd-box">
+                <span class="cd-d tabular-nums">{{ unit.value }}</span>
               </div>
               <span class="cd-l">{{ unit.label }}</span>
             </div>
             <span v-if="idx < 3" class="cd-c">:</span>
           </div>
         </div>
-        <p class="text-[11px] mt-5 tracking-wider" style="color:var(--ow);opacity:.4;">{{ countdownLabel }}</p>
+        <p class="text-[11px] mt-5 tracking-wider" style="color:var(--ow);opacity:.7;">{{ countdownLabel }}</p>
       </div>
     </section>
 
-    <!-- ═══ CATEGORIES (sticky) ═══ -->
-    <section class="py-6 sticky z-30 backdrop-blur-xl" id="catSticky" style="background:rgba(11,25,41,.92);border-top:1px solid rgba(255,255,255,.03);border-bottom:1px solid rgba(255,255,255,.03);">
-      <div class="max-w-7xl mx-auto px-4 sm:px-6">
-        <div class="flex gap-2 overflow-x-auto pb-1 no-sb" style="scrollbar-width:none;">
-          <button @click="activeCat = 'Semua'" class="flex-shrink-0 px-4 py-2 rounded-xl text-xs font-semibold tracking-wider uppercase transition-all"
-            :style="activeCat === 'Semua' ? 'background:linear-gradient(135deg,var(--bl),var(--pk));color:var(--bk);box-shadow:0 0 20px rgba(137,207,240,.15)' : 'background:rgba(255,255,255,.04);color:var(--ow)'">
-            Semua
-          </button>
-          <button v-for="cat in categories" :key="cat.id" @click="activeCat = cat.name"
-            class="flex-shrink-0 px-4 py-2 rounded-xl text-xs font-semibold tracking-wider uppercase transition-all"
-            :style="activeCat === cat.name ? 'background:linear-gradient(135deg,var(--bl),var(--pk));color:var(--bk);box-shadow:0 0 20px rgba(137,207,240,.15)' : 'background:rgba(255,255,255,.04);color:var(--ow)'">
-            {{ cat.name }}
-          </button>
-        </div>
-      </div>
-    </section>
-
-    <!-- ═══ CATALOG GRID ═══ -->
-    <section id="catalog" class="py-12">
-      <div class="max-w-7xl mx-auto px-4 sm:px-6">
-        <div class="flex items-end justify-between mb-8">
-          <div>
-            <h2 class="font-display text-2xl sm:text-3xl font-bold uppercase tracking-tight">Katalog Merch SEVENTEEN</h2>
-            <p class="text-xs mt-1" style="color:var(--ow);">{{ filteredProducts.length }} produk ditemukan • Hover untuk Tambah Keranjang & Wishlist</p>
+    <!-- Sticky Scope: Categories follow across Catalog & Bundle Deals only (stops before Commission Porto) -->
+    <div class="catalog-sticky-zone">
+      <!-- ═══ CATEGORIES ═══ -->
+      <section class="py-4 sticky z-30 cat-sticky backdrop-blur-xl" id="catSticky"
+               style="top:var(--header-h, 102px);">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6">
+          <div class="flex gap-2 overflow-x-auto pb-1 no-sb" style="scrollbar-width:none;-ms-overflow-style:none;">
+            <button type="button" @click="selectCategory('Semua')"
+                    class="flex-shrink-0 px-4 py-2 rounded-full text-xs font-semibold tracking-wider uppercase transition-all duration-200 cat-pill"
+                    :class="{ 'is-active': activeCat === 'Semua' }">
+              Semua
+            </button>
+            <button v-for="cat in categories" :key="cat.id" type="button" @click="selectCategory(cat.name)"
+                    class="flex-shrink-0 px-4 py-2 rounded-full text-xs font-semibold tracking-wider uppercase transition-all duration-200 cat-pill"
+                    :class="{ 'is-active': activeCat === cat.name }">
+              {{ cat.name }}
+            </button>
           </div>
-          <select v-model="sortBy" class="text-xs px-3 py-2 rounded-xl bg-[#060d17] border outline-none text-white" style="border-color:rgba(255,255,255,.1);">
-            <option value="default">Urutkan Rekomendasi</option>
-            <option value="low">Harga: Rendah → Tinggi</option>
-            <option value="high">Harga: Tinggi → Rendah</option>
-            <option value="rate">Rating Tertinggi</option>
-          </select>
         </div>
+      </section>
 
-        <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4 sm:gap-5">
-          <ProductCard v-for="product in filteredProducts" :key="product.id"
-                       :product="product"
-                       @quick-view="openQuickView" />
-        </div>
-
-        <div v-if="filteredProducts.length === 0" class="text-center py-20" style="color:var(--ow);opacity:.4">
-          <p class="text-lg mb-2">😭</p>
-          <p class="text-sm">Produk kategori ini belum tersedia.</p>
-        </div>
-      </div>
-    </section>
-
-    <!-- ═══ BUNDLE DEALS ═══ -->
-    <section class="py-16">
-      <div class="gl max-w-5xl mx-auto mb-10"></div>
-      <div class="max-w-7xl mx-auto px-4 sm:px-6">
-        <div class="text-center mb-10">
-          <p class="text-xs font-bold tracking-[.18em] uppercase mb-2" style="color:var(--pk);">Hemat Lebih Banyak</p>
-          <h2 class="font-display text-2xl sm:text-3xl font-bold uppercase tracking-tight">Bundle Deals Spesial</h2>
-        </div>
-        <div class="grid sm:grid-cols-2 lg:grid-cols-3 gap-5">
-          <div v-for="(bundle, i) in bundles" :key="i" class="p-card group relative flex flex-col justify-between">
-            <div class="relative overflow-hidden rounded-t-xl" style="aspect-ratio:3/4">
-              <img :src="bundle.img" :alt="bundle.name" class="p-img w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" loading="lazy">
-              <span class="absolute top-2.5 left-2.5 tag tag-sale shadow">BUNDLE PACK</span>
-              <span class="absolute top-2.5 right-2.5 text-[9px] font-bold px-2 py-0.5 rounded-md shadow" style="background:rgba(251,191,36,.2);color:#fbbf24">-{{ Math.round((1 - bundle.price / bundle.origPrice) * 100) }}%</span>
+      <!-- ═══ CATALOG ═══ -->
+      <section id="catalog" class="py-12">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6">
+          <div class="flex flex-col md:flex-row md:items-end justify-between mb-8 gap-4">
+            <div>
+              <h2 class="font-display text-2xl sm:text-3xl font-bold uppercase tracking-tight">Katalog Merch</h2>
+              <p class="text-xs mt-1 tabular-nums" style="color:var(--ow);">{{ filteredProducts.length }} produk ditemukan</p>
             </div>
-            <div class="p-4 flex-1 flex flex-col justify-between">
+            <div class="flex flex-wrap items-center gap-3 w-full md:w-auto">
+              <!-- Searchbar moved from Navbar to Beranda Catalog -->
+              <div class="search-box flex items-center gap-2 px-3.5 py-2 flex-1 sm:w-64 md:w-72 md:flex-initial">
+                <svg aria-hidden="true" class="w-4 h-4 flex-shrink-0" style="color:var(--ow);" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
+                </svg>
+                <input
+                  id="catalogSearchInput"
+                  v-model="searchTerm"
+                  type="text"
+                  aria-label="Cari merch favoritmu di katalog"
+                  placeholder="Cari merch favoritmu..."
+                  class="customer-search-input bg-transparent border-none outline-none text-sm flex-1 min-w-0"
+                />
+                <button
+                  v-if="searchTerm"
+                  type="button"
+                  @click="searchTerm = ''"
+                  aria-label="Hapus kata kunci pencarian"
+                  class="p-0.5 rounded hover:bg-white/10 transition"
+                  style="color:var(--ow);"
+                >
+                  <svg aria-hidden="true" class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
+                  </svg>
+                </button>
+              </div>
               <div>
-                <span class="text-[10px] font-bold tracking-widest uppercase" style="color:var(--bl)">{{ bundle.group }}</span>
-                <h3 class="text-sm font-semibold mt-1">{{ bundle.name }}</h3>
-                <p class="text-[11px] mt-1" style="color:var(--ow);opacity:.6;">{{ bundle.items }}</p>
+                <label for="sortSel" class="sr-only">Urutkan produk</label>
+                <select v-model="sortBy" id="sortSel" class="text-xs px-3 py-2.5 rounded-lg border outline-none !w-auto">
+                  <option value="default">Urutkan</option>
+                  <option value="low">Harga: Rendah → Tinggi</option>
+                  <option value="high">Harga: Tinggi → Rendah</option>
+                  <option value="rate">Rating Tertinggi</option>
+                </select>
               </div>
-              <div class="mt-4 pt-3 border-t border-white/5 flex items-center justify-between">
-                <div>
-                  <span class="font-mono text-sm font-bold" style="color:var(--pk)">{{ formatPrice(bundle.price) }}</span>
-                  <span class="font-mono text-[11px] line-through ml-2" style="color:var(--ow);opacity:.4">{{ formatPrice(bundle.origPrice) }}</span>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4 sm:gap-5">
+            <ProductCard v-for="product in filteredProducts" :key="product.id"
+                         :product="product"
+                         @quick-view="openQuickView" />
+          </div>
+
+          <div v-if="filteredProducts.length === 0" class="text-center py-16 space-y-3" style="color:var(--ow);">
+            <div class="w-12 h-12 rounded-xl mx-auto flex items-center justify-center border border-white/10" style="background:var(--card-bg);">
+              <svg aria-hidden="true" class="w-6 h-6" style="color:var(--accent-bl);" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                <circle cx="11" cy="11" r="8"/><path stroke-linecap="round" d="m21 21-4.3-4.3"/>
+              </svg>
+            </div>
+            <p class="text-sm font-medium">Produk tidak ditemukan</p>
+            <button
+              v-if="searchTerm || activeCat !== 'Semua'"
+              type="button"
+              @click="searchTerm = ''; activeCat = 'Semua'"
+              class="px-4 py-1.5 rounded-full text-xs font-semibold border border-white/15 hover:bg-white/10 transition"
+            >
+              Reset Filter
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- ═══ BUNDLE DEALS ═══ -->
+      <section id="bundle" class="py-16">
+        <div class="gl max-w-5xl mx-auto mb-10"></div>
+        <div class="max-w-7xl mx-auto px-4 sm:px-6">
+          <div class="text-center mb-10">
+            <p class="text-xs font-bold tracking-[.18em] uppercase mb-2" style="color:var(--accent-pk);">Hemat Lebih Banyak</p>
+            <h2 class="font-display text-2xl sm:text-3xl font-bold uppercase tracking-tight">Bundle Deals</h2>
+          </div>
+          <div class="grid sm:grid-cols-2 lg:grid-cols-3 gap-5">
+            <div v-for="(bundle, i) in bundles" :key="i"
+                 class="relative rounded-2xl overflow-hidden group bundle-card">
+              <div class="h-44 overflow-hidden">
+                <img :src="bundle.img" :alt="bundle.name" class="w-full h-full object-cover transition-transform duration-500 group-hover:scale-110" loading="lazy">
+              </div>
+              <div class="absolute inset-0 pointer-events-none" style="background:linear-gradient(to top,var(--nv2) 20%,transparent 60%)"></div>
+              <div class="relative p-5 -mt-10">
+                <span class="text-[10px] font-bold tracking-widest uppercase" style="color:var(--accent-bl)">{{ bundle.group }}</span>
+                <h3 class="font-display text-lg font-bold uppercase tracking-tight mt-1">{{ bundle.name }}</h3>
+                <p class="text-[11px] mt-1" style="color:var(--ow);opacity:.85">{{ bundle.items }}</p>
+                <div class="flex items-center gap-3 mt-3">
+                  <span class="font-mono text-base font-bold tabular-nums" style="color:var(--accent-pk)">{{ formatPrice(bundle.price) }}</span>
+                  <span class="font-mono text-xs line-through tabular-nums" style="color:var(--ow);opacity:.6">{{ formatPrice(bundle.origPrice) }}</span>
+                  <span class="tag tag-sale">HEMAT {{ Math.round((1 - bundle.price / bundle.origPrice) * 100) }}%</span>
                 </div>
-                <Link :href="route('products.index')" class="text-xs font-bold text-[#89CFF0] hover:underline">
-                  Beli Bundle →
-                </Link>
+                <button type="button" @click="addBundleToCart(bundle)"
+                        class="w-full mt-3 py-2.5 rounded-xl text-[11px] font-bold tracking-wider uppercase transition-all hover:scale-[1.02] bundle-btn">
+                  + TAMBAH BUNDLE
+                </button>
               </div>
             </div>
           </div>
         </div>
-      </div>
-    </section>
+      </section>
+    </div>
 
-    <!-- ═══ COMMISSION PORTO ═══ -->
+    <!-- ═══ COMMISSION PORTO (BOARDING PASS CARDS) ═══ -->
     <section id="porto" class="py-16">
       <div class="gl max-w-5xl mx-auto mb-10"></div>
       <div class="max-w-7xl mx-auto px-4 sm:px-6">
         <div class="text-center mb-8">
-          <p class="text-xs font-bold tracking-[.18em] uppercase mb-2" style="color:var(--bl);">Portofolio Interaktif</p>
-          <h2 class="font-display text-2xl sm:text-3xl font-bold uppercase tracking-tight">Hasil Commission Pelanggan</h2>
-          <p class="text-xs mt-2" style="color:var(--ow);opacity:.6;">Klik salah satu kartu untuk melihat preview HD resolusi penuh</p>
+          <p class="text-xs font-bold tracking-[.18em] uppercase mb-2" style="color:var(--accent-bl);">Commission Porto</p>
+          <h2 class="font-display text-2xl sm:text-3xl font-bold uppercase tracking-tight">Jenis Commission</h2>
+          <p class="text-xs mt-2" style="color:var(--ow);opacity:.8;">Pilih jenis commission favoritmu — chibi cute atau normal detailed</p>
         </div>
+
         <div class="flex justify-center gap-2 mb-8">
-          <button v-for="jenis in ['CHIBI', 'NORMAL']" :key="jenis" @click="activePorto = jenis"
-            class="px-5 py-2 rounded-xl text-xs font-bold tracking-wider uppercase transition-all"
-            :style="activePorto === jenis ? 'background:linear-gradient(135deg,var(--bl),var(--pk));color:var(--bk)' : 'background:rgba(255,255,255,.04);color:var(--ow)'">
-            {{ jenis }} STYLE
+          <button v-for="jenis in ['CHIBI', 'NORMAL']" :key="jenis" type="button" @click="activePorto = jenis"
+                  class="px-5 py-2 rounded-full text-xs font-bold tracking-wider uppercase transition-all duration-200 cat-pill"
+                  :class="{ 'is-active': activePorto === jenis }">
+            {{ jenis }}
           </button>
         </div>
+
         <div class="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
-          <div v-for="(item, i) in currentPorto" :key="i"
-               @click="openLightbox(item)"
-               class="p-card group cursor-pointer hover:border-pink-500/40 transition-all duration-200">
-            <div class="relative overflow-hidden rounded-t-xl" style="aspect-ratio:3/4">
-              <img :src="item.img" :alt="item.name" class="p-img w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" loading="lazy">
-              <span class="absolute top-2.5 left-2.5 tag tag-new">{{ item.subcat }}</span>
-              <span class="absolute bottom-2.5 right-2.5 px-2 py-0.5 rounded-lg bg-black/60 backdrop-blur-sm text-[10px] text-white">🔍 Preview HD</span>
+          <button v-for="(item, i) in currentPorto" :key="i"
+                  type="button"
+                  @click="openLightbox(item)"
+                  class="brd w-full text-left cursor-pointer">
+            <div class="brd-l">
+              <span class="font-mono text-[9px] tracking-widest mb-1" style="color:var(--ow);opacity:.7;">NO.</span>
+              <span class="font-display text-xl font-bold tabular-nums" style="color:var(--accent-pk)">{{ String(i + 1).padStart(2, '0') }}</span>
+              <span class="font-mono text-[9px] font-bold tracking-widest mt-2" style="color:var(--accent-bl)">{{ activePorto }}</span>
             </div>
-            <div class="p-3 sm:p-4">
-              <span class="text-[10px] font-bold tracking-widest uppercase" style="color:var(--bl)">{{ item.group }} · {{ activePorto }}</span>
-              <h3 class="text-xs sm:text-sm font-semibold mt-1">{{ item.name }}</h3>
+            <div class="brd-r flex items-center gap-3 min-w-0">
+              <img :src="item.img" :alt="item.name" class="w-14 h-14 rounded-lg object-cover flex-shrink-0" loading="lazy">
+              <div class="flex-1 min-w-0">
+                <p class="text-[10px] font-bold tracking-[.12em] uppercase" style="color:var(--ow);opacity:.75;">{{ item.subcat }}</p>
+                <p class="text-xs font-semibold mt-0.5 truncate text-white">{{ item.name }}</p>
+                <p class="text-[9px] mt-0.5" style="color:var(--accent-bl);">{{ item.group }}</p>
+              </div>
             </div>
-          </div>
-        </div>
-        <div class="text-center mt-10">
-          <Link :href="route('commission.index')" class="inline-flex items-center gap-2 px-8 py-3.5 rounded-2xl font-bold text-sm transition-all hover:scale-105 shadow-xl" style="background:linear-gradient(135deg,var(--bl),var(--pk));color:var(--bk);">
-            BUAT CUSTOM COMMISSION SEKARANG →
-          </Link>
+          </button>
         </div>
       </div>
     </section>
 
-    <!-- ═══ ROLL FILM TESTIMONI (AUTO-SCROLL & DRAGABLE) ═══ -->
+    <!-- ═══ FILMSTRIP GALLERY (AUTO-SCROLL & DRAGGABLE) ═══ -->
     <section id="gallery" class="py-16 overflow-hidden select-none">
-      <div class="max-w-7xl mx-auto px-4 sm:px-6 mb-6">
-        <div class="flex flex-col md:flex-row items-center justify-between gap-4 text-center md:text-left">
-          <div>
-            <div class="flex items-center justify-center md:justify-start gap-2 mb-1.5">
-              <span class="w-2 h-2 rounded-full bg-pink-500 animate-ping"></span>
-              <p class="text-xs font-bold tracking-[.18em] uppercase text-[#FF85A1]">✦ Real Buyer Reviews ✦</p>
-            </div>
-            <h2 class="font-display text-2xl sm:text-4xl font-bold uppercase tracking-tight text-white">
-              Roll Film Testimoni Carat
-            </h2>
-            <p class="text-xs text-gray-400 mt-1">
-              Geser samping otomatis • <strong class="text-[#89CFF0]">Klik kanan / kiri mouse & tahan untuk drag</strong> • Klik foto untuk lihat bukti testimoni penuh
-            </p>
-          </div>
-
-          <!-- Controls: Manual Navigation & Auto-scroll Toggle -->
-          <div class="flex items-center gap-2">
-            <button @click="scrollManual(-350)" class="px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-xs text-white font-bold transition flex items-center gap-1 shadow" title="Geser ke Kiri">
-              ◀ Geser
-            </button>
-            <button @click="toggleAutoScroll"
-                    class="px-3.5 py-2 rounded-xl text-xs font-bold transition flex items-center gap-1.5 shadow"
-                    :class="isAutoScrolling ? 'bg-pink-500/20 text-[#FF85A1] border border-pink-500/40' : 'bg-white/10 text-gray-300'">
-              <span>{{ isAutoScrolling ? '⏸ Jeda Auto' : '▶ Putar Auto' }}</span>
-            </button>
-            <button @click="scrollManual(350)" class="px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-xs text-white font-bold transition flex items-center gap-1 shadow" title="Geser ke Kanan">
-              Geser ▶
-            </button>
-          </div>
-        </div>
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 mb-8 text-center">
+        <p class="text-xs font-bold tracking-[.18em] uppercase mb-2" style="color:var(--accent-pk);">Testimoni Pelanggan</p>
+        <h2 class="font-display text-2xl sm:text-3xl font-bold uppercase tracking-tight">Roll Film</h2>
+        <p class="text-xs mt-2" style="color:var(--ow);opacity:.8;">Real testimoni dari pembeli — geser untuk lihat lebih banyak</p>
       </div>
 
-      <!-- 35mm Roll Film Outer Wrapper -->
-      <div class="relative py-6 bg-[#04080e] border-y border-white/10 shadow-2xl">
-        <!-- Top Sprocket Holes -->
-        <div class="flex gap-4 px-4 mb-3 overflow-hidden opacity-60 pointer-events-none">
-          <div v-for="n in 80" :key="'spt-'+n" class="w-3.5 h-2.5 rounded-sm bg-white/15 flex-shrink-0"></div>
+      <div class="relative filmstrip-wrap" style="background:var(--bk);padding:16px 0;">
+        <!-- Top Animated Sprockets -->
+        <div class="px-6 mb-2 overflow-hidden pointer-events-none">
+          <div class="flex gap-5 f-strip" style="animation:tkSc 40s linear infinite;width:max-content;">
+            <div v-for="n in 128" :key="'spt-'+n" class="sprocket"></div>
+          </div>
         </div>
 
-        <!-- Scrollable Film Strip Container with Drag Listeners -->
+        <!-- Horizontal Scrollable / Draggable Film Frames -->
         <div ref="filmViewportRef"
-             class="overflow-x-auto pb-4 px-4 no-sb cursor-grab active:cursor-grabbing select-none"
-             style="scrollbar-width:none; -webkit-overflow-scrolling:touch;"
+             class="overflow-x-auto pb-2 px-6 no-sb"
+             style="scrollbar-width:none;-webkit-overflow-scrolling:touch;"
              @mousedown="handleMouseDown"
              @mousemove="handleMouseMove"
              @mouseup="handleMouseUp"
@@ -298,84 +290,83 @@
              @touchend="handleTouchEnd"
              @mouseenter="isHovering = true"
              @mouseleave.passive="isHovering = false">
-          
-          <div class="flex gap-4 w-max">
-            <!-- Render Testimonial Frames (Duplicated for Seamless Infinite Loop) -->
-            <div v-for="(testi, i) in duplicatedTestiList" :key="'film-'+i"
-                 @click="handleFrameClick(testi, i % allTestiList.length)"
-                 class="f-frame group flex-shrink-0 relative overflow-hidden rounded-xl border-2 border-white/10 hover:border-[#FF85A1] transition-all duration-300 shadow-xl bg-[#0b1929]"
-                 style="width: 270px; height: 185px;">
-              
-              <!-- Screenshot Proof Image -->
-              <img :src="testi.img" :alt="testi.name" loading="lazy"
-                   class="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105 filter brightness-95 group-hover:brightness-105 pointer-events-none">
-
-              <!-- Film Negative Frame Header & Number -->
-              <div class="absolute top-2 left-2 right-2 flex items-center justify-between text-[9px] font-mono font-bold tracking-wider pointer-events-none">
-                <span class="px-1.5 py-0.5 rounded bg-black/70 text-[#89CFF0] backdrop-blur-sm">
-                  CARAT-400
-                </span>
-                <span class="px-1.5 py-0.5 rounded bg-black/70 text-[#FF85A1] backdrop-blur-sm">
-                  #{{ String((i % allTestiList.length) + 1).padStart(2, '0') }}
-                </span>
+          <div class="f-strip w-max">
+            <button v-for="(testi, i) in duplicatedTestiList" :key="'film-'+i"
+                    type="button"
+                    @click="handleFrameClick(testi, i % allTestiList.length)"
+                    :aria-label="'Lihat bukti testimoni dari ' + testi.name"
+                    class="f-frame mx-2 cursor-pointer text-left">
+              <img :src="testi.img" :alt="'Testimoni ' + testi.name" loading="lazy" class="pointer-events-none">
+              <div class="absolute inset-x-0 bottom-0 px-2 pt-6 pb-2 text-center pointer-events-none"
+                   style="background:linear-gradient(to top, rgba(6,13,23,.95) 0%, rgba(6,13,23,.85) 50%, transparent 100%);">
+                <div class="flex items-center justify-center gap-0.5 mb-1">
+                  <svg v-for="s in 5" :key="s" aria-hidden="true" class="w-2.5 h-2.5 text-amber-400" fill="currentColor" viewBox="0 0 24 24">
+                    <path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/>
+                  </svg>
+                </div>
+                <p class="text-[10px] font-semibold leading-tight line-clamp-1 keep-white text-white">{{ testi.quote }}</p>
+                <p class="text-[8px] font-mono mt-1 tracking-wider" style="color:#FF85A1;">— {{ testi.name }} · {{ testi.city }}</p>
               </div>
-
-              <!-- Bottom Overlay Caption with 5 Stars & Customer Quote -->
-              <div class="absolute inset-x-0 bottom-0 px-3 pt-6 pb-2.5 text-center pointer-events-none"
-                   style="background: linear-gradient(to top, rgba(6,13,23,0.95) 0%, rgba(6,13,23,0.8) 60%, transparent 100%);">
-                <div class="text-[10px] text-yellow-300 font-bold mb-0.5">★★★★★</div>
-                <p class="text-[11px] font-semibold text-white leading-tight line-clamp-1">
-                  "{{ testi.quote }}"
-                </p>
-                <p class="text-[9px] font-mono text-[#89CFF0] mt-0.5 tracking-wider truncate">
-                  — {{ testi.name }} · {{ testi.city }}
-                </p>
-              </div>
-
-              <!-- Click hint indicator on hover -->
-              <div class="absolute inset-0 bg-[#89CFF0]/10 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center pointer-events-none">
-                <span class="px-3 py-1 rounded-xl bg-black/80 text-white text-[10px] font-bold tracking-wider border border-white/20 shadow-lg">
-                  🔍 KLIK UNTUK BUKTI
-                </span>
-              </div>
-            </div>
+              <span class="absolute top-2 right-3 font-mono text-[10px] font-bold pointer-events-none tabular-nums"
+                    style="color:#FF85A1;text-shadow:0 1px 4px rgba(0,0,0,.6);">
+                {{ String((i % allTestiList.length) + 1).padStart(2, '0') }}
+              </span>
+            </button>
           </div>
         </div>
 
-        <!-- Bottom Sprocket Holes -->
-        <div class="flex gap-4 px-4 mt-3 overflow-hidden opacity-60 pointer-events-none">
-          <div v-for="n in 80" :key="'spb-'+n" class="w-3.5 h-2.5 rounded-sm bg-white/15 flex-shrink-0"></div>
+        <!-- Bottom Animated Sprockets -->
+        <div class="px-6 mt-2 overflow-hidden pointer-events-none">
+          <div class="flex gap-5 f-strip" style="animation:tkSc 40s linear infinite;width:max-content;">
+            <div v-for="n in 128" :key="'spb-'+n" class="sprocket"></div>
+          </div>
         </div>
       </div>
-      
-      <!-- Interactive drag instruction pill -->
-      <div class="text-center mt-3">
-        <span class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-white/5 border border-white/10 text-[11px] text-gray-400 font-mono">
-          <span>🖱️ Tahan & geser mouse kanan / kiri untuk drag</span>
-          <span>•</span>
-          <span>🔍 Klik frame untuk bukti testimoni lengkap</span>
-        </span>
-      </div>
+
+      <p class="text-center text-[11px] mt-3 tracking-wider" style="color:var(--ow);opacity:.65;">
+        Geser untuk jelajah • Klik foto untuk melihat bukti
+      </p>
     </section>
 
-    <!-- ═══ INTERACTIVE FAQ ACCORDION ═══ -->
-    <section id="faq" class="py-16">
-      <div class="gl max-w-4xl mx-auto mb-10"></div>
-      <div class="max-w-3xl mx-auto px-4 sm:px-6">
-        <div class="text-center mb-10">
-          <p class="text-xs font-bold tracking-[.18em] uppercase mb-2 text-[#89CFF0]">Pertanyaan Populer</p>
-          <h2 class="font-display text-2xl sm:text-3xl font-bold uppercase tracking-tight text-white">FAQ Pelanggan</h2>
-        </div>
-        <div class="space-y-3">
-          <div v-for="(faq, fIdx) in faqs" :key="fIdx"
-               class="p-4 rounded-2xl bg-[#0b1929]/80 border border-white/10 transition-colors">
-            <button @click="toggleFaq(fIdx)" class="w-full flex items-center justify-between text-left text-sm font-semibold text-white">
-              <span>{{ faq.q }}</span>
-              <span class="text-xs text-[#89CFF0] font-mono ml-2">{{ activeFaq === fIdx ? '▲' : '▼' }}</span>
-            </button>
-            <div v-if="activeFaq === fIdx" class="mt-2.5 pt-2.5 border-t border-white/5 text-xs text-gray-300 leading-relaxed animate-fadeIn">
-              {{ faq.a }}
+    <!-- ═══ TRUST BADGES ═══ -->
+    <section class="py-14">
+      <div class="max-w-5xl mx-auto px-4 sm:px-6">
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-6 text-center">
+          <div class="space-y-2">
+            <div class="w-12 h-12 mx-auto rounded-xl flex items-center justify-center" style="background:rgba(137,207,240,.14);">
+              <svg class="w-6 h-6" style="color:var(--accent-bl);" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24">
+                <path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/>
+              </svg>
             </div>
+            <p class="text-xs font-semibold">100% Official</p>
+            <p class="text-[10px]" style="color:var(--ow);opacity:.7;">Produk licensed resmi</p>
+          </div>
+          <div class="space-y-2">
+            <div class="w-12 h-12 mx-auto rounded-xl flex items-center justify-center" style="background:rgba(255,133,161,.14);">
+              <svg class="w-6 h-6" style="color:var(--accent-pk);" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24">
+                <path d="M14 18V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v11a1 1 0 0 0 1 1h2"/><path d="M15 18H9"/><path d="M19 18h2a1 1 0 0 0 1-1v-3.65a1 1 0 0 0-.22-.624l-3.48-4.35A1 1 0 0 0 17.52 8H14"/><circle cx="17" cy="18" r="2"/><circle cx="7" cy="18" r="2"/>
+              </svg>
+            </div>
+            <p class="text-xs font-semibold">Pengiriman Cepat</p>
+            <p class="text-[10px]" style="color:var(--ow);opacity:.7;">Same day &amp; express</p>
+          </div>
+          <div class="space-y-2">
+            <div class="w-12 h-12 mx-auto rounded-xl flex items-center justify-center" style="background:rgba(137,207,240,.14);">
+              <svg class="w-6 h-6" style="color:var(--accent-bl);" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24">
+                <path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/>
+              </svg>
+            </div>
+            <p class="text-xs font-semibold">Garansi Retur</p>
+            <p class="text-[10px]" style="color:var(--ow);opacity:.7;">7 hari mudah retur</p>
+          </div>
+          <div class="space-y-2">
+            <div class="w-12 h-12 mx-auto rounded-xl flex items-center justify-center" style="background:rgba(255,133,161,.14);">
+              <svg class="w-6 h-6" style="color:var(--accent-pk);" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24">
+                <rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>
+              </svg>
+            </div>
+            <p class="text-xs font-semibold">Bayar Aman</p>
+            <p class="text-[10px]" style="color:var(--ow);opacity:.7;">COD, transfer, e-wallet</p>
           </div>
         </div>
       </div>
@@ -386,62 +377,87 @@
       <div class="gl max-w-4xl mx-auto mb-10"></div>
       <div class="max-w-3xl mx-auto px-4 sm:px-6">
         <div class="text-center mb-10">
-          <p class="text-xs font-bold tracking-[.18em] uppercase mb-2" style="color:var(--bl);">Gate</p>
+          <p class="text-xs font-bold tracking-[.18em] uppercase mb-2" style="color:var(--accent-bl);">Gate</p>
           <h2 class="font-display text-2xl sm:text-3xl font-bold uppercase tracking-tight">Hubungi Kami</h2>
         </div>
         <div class="space-y-4">
-          <a v-for="(gate, i) in gates" :key="i" :href="gate.url" target="_blank" rel="noopener"
-            class="flex items-center gap-4 p-4 rounded-2xl transition-all hover:scale-[1.02]"
-            style="background:var(--nv);border:1px solid rgba(255,255,255,.06);">
-            <div class="w-10 h-10 rounded-xl flex items-center justify-center text-xs font-bold" style="background:rgba(137,207,240,.12);color:var(--bl);">
-              {{ gate.code }}
+          <div v-for="(gate, i) in gates" :key="i" class="brd">
+            <div class="brd-l">
+              <span class="font-mono text-[9px] tracking-widest mb-1" style="color:var(--ow);opacity:.65">GATE</span>
+              <span class="font-display text-xl font-bold" style="color:var(--accent-pk)">G{{ i + 1 }}</span>
+              <span class="font-mono text-[9px] font-bold tracking-widest mt-2" style="color:var(--accent-bl)">{{ gate.code }}</span>
             </div>
-            <div class="flex-1">
-              <p class="text-[10px] font-bold tracking-widest uppercase" style="color:var(--ow);opacity:.5;">{{ gate.label }}</p>
-              <p class="text-sm font-semibold">{{ gate.value }}</p>
+            <div class="brd-r flex items-center justify-between gap-3">
+              <div>
+                <p class="text-[10px] font-bold tracking-[.12em] uppercase" style="color:var(--ow);opacity:.65">{{ gate.label }}</p>
+                <p class="font-mono text-sm font-bold mt-0.5 text-white">{{ gate.value }}</p>
+              </div>
+              <a :href="gate.url" target="_blank" rel="noopener"
+                 :aria-label="'Hubungi via ' + gate.label"
+                 class="flex-shrink-0 w-10 h-10 rounded-xl flex items-center justify-center transition-all hover:scale-110"
+                 style="background:rgba(137,207,240,.14);color:var(--accent-bl)">
+                <!-- IG -->
+                <svg v-if="gate.code === 'IG'" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <rect x="2" y="2" width="20" height="20" rx="5" ry="5"/><path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"/><line x1="17.5" y1="6.5" x2="17.51" y2="6.5"/>
+                </svg>
+                <!-- WA -->
+                <svg v-else-if="gate.code === 'WA'" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/>
+                </svg>
+                <!-- TK -->
+                <svg v-else-if="gate.code === 'TK'" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/>
+                </svg>
+                <!-- EM -->
+                <svg v-else aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/>
+                </svg>
+              </a>
             </div>
-            <span style="color:var(--ow);opacity:.3;">→</span>
-          </a>
+          </div>
         </div>
       </div>
     </section>
 
     <!-- ═══ INTERACTIVE PRODUCT QUICK VIEW MODAL ═══ -->
-    <div v-if="quickViewProduct" class="fixed inset-0 z-50 bg-black/85 backdrop-blur-md flex items-center justify-center p-4" @click.self="quickViewProduct = null">
-      <div class="glass-dark rounded-3xl p-6 sm:p-8 w-full max-w-2xl shadow-2xl border border-white/20 animate-fadeIn relative max-h-[90vh] overflow-y-auto">
-        <button @click="quickViewProduct = null" class="absolute top-4 right-4 text-gray-400 hover:text-white p-2">✕</button>
+    <div v-if="quickViewProduct" class="fixed inset-0 z-50 bg-black/80 backdrop-blur-md flex items-center justify-center p-4" @click.self="quickViewProduct = null">
+      <div role="dialog" aria-modal="true" aria-labelledby="homeQuickViewTitle"
+           class="glass-dark rounded-3xl p-6 sm:p-8 w-full max-w-2xl shadow-2xl border border-white/15 animate-fadeIn relative max-h-[90vh] overflow-y-auto">
+        <button type="button" @click="quickViewProduct = null" aria-label="Tutup pratinjau produk" class="absolute top-4 right-4 text-gray-400 hover:text-white p-2 rounded-lg transition">
+          <svg aria-hidden="true" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+        </button>
 
         <div class="grid sm:grid-cols-2 gap-6 items-center">
           <div class="relative rounded-2xl overflow-hidden aspect-square border border-white/10">
             <img :src="getProductImage(quickViewProduct)" :alt="quickViewProduct.name" class="w-full h-full object-cover">
           </div>
           <div class="space-y-3">
-            <span class="text-[10px] font-bold tracking-widest uppercase text-[#89CFF0]">
+            <span class="text-[10px] font-bold tracking-widest uppercase" style="color:var(--accent-bl);">
               {{ quickViewProduct.group || 'SEVENTEEN' }} · {{ quickViewProduct.category?.name || 'Merch' }}
             </span>
-            <h3 class="text-lg font-bold text-white leading-tight">{{ quickViewProduct.name }}</h3>
-            
+            <h3 id="homeQuickViewTitle" class="text-lg font-bold text-white leading-tight">{{ quickViewProduct.name }}</h3>
+
             <div class="flex items-center gap-2">
-              <span class="font-mono text-xl font-bold text-[#FF85A1]">
+              <span class="font-mono tabular-nums text-xl font-bold" style="color:var(--accent-pk);">
                 {{ formatPrice(quickViewProduct.sale_price || quickViewProduct.price) }}
               </span>
-              <span v-if="quickViewProduct.sale_price" class="font-mono text-xs line-through text-gray-500">
+              <span v-if="quickViewProduct.sale_price" class="font-mono tabular-nums text-xs line-through text-gray-500">
                 {{ formatPrice(quickViewProduct.price) }}
               </span>
             </div>
 
             <p class="text-xs text-gray-300 leading-relaxed">
-              {{ quickViewProduct.description || 'Merchandise official & fanmade premium dengan akrilik berkualitas tinggi dan finishing laser anti gores.' }}
+              {{ quickViewProduct.description || 'Merchandise fanmade dengan hasil cetak rapi dan bahan awet untuk koleksi harian.' }}
             </p>
 
             <div class="pt-3 border-t border-white/10 flex items-center gap-3">
-              <div class="flex items-center border border-white/10 rounded-xl bg-[#060d17]">
-                <button @click="modalQty = Math.max(1, modalQty - 1)" class="px-3 py-1.5 text-sm text-gray-400 hover:text-white">−</button>
-                <span class="px-2 text-xs font-mono font-bold">{{ modalQty }}</span>
-                <button @click="modalQty++" class="px-3 py-1.5 text-sm text-gray-400 hover:text-white">+</button>
+              <div class="flex items-center border border-white/15 rounded-xl" style="background:var(--bg);">
+                <button type="button" @click="modalQty = Math.max(1, modalQty - 1)" aria-label="Kurangi jumlah" class="px-3 py-1.5 text-sm text-gray-400 hover:text-white">−</button>
+                <span class="px-2 text-xs font-mono tabular-nums font-bold">{{ modalQty }}</span>
+                <button type="button" @click="modalQty++" aria-label="Tambah jumlah" class="px-3 py-1.5 text-sm text-gray-400 hover:text-white">+</button>
               </div>
-              <button @click="modalAddToCart"
-                      class="flex-1 py-2.5 rounded-xl font-bold text-xs bg-gradient-to-r from-[#89CFF0] to-[#FF85A1] text-[#060d17] hover:scale-105 transition shadow-lg">
+              <button type="button" @click="modalAddToCart"
+                      class="flex-1 py-2.5 px-4 rounded-xl bg-gradient-to-r from-[#89CFF0] to-[#FF85A1] text-[#060d17] keep-dark-text font-bold text-xs tracking-wider uppercase hover:scale-[1.02] transition-all shadow-lg">
                 + Tambah Keranjang
               </button>
             </div>
@@ -452,70 +468,87 @@
 
     <!-- ═══ INTERACTIVE BUKTI TESTIMONI LIGHTBOX MODAL ═══ -->
     <div v-if="activeTestiModal !== null"
-         class="fixed inset-0 z-50 bg-black/92 backdrop-blur-lg flex items-center justify-center p-3 sm:p-6"
+         class="fixed inset-0 z-50 bg-black/85 backdrop-blur-lg flex items-center justify-center p-3 sm:p-6"
          @click.self="closeTestiModal">
-      <div class="glass-dark rounded-3xl p-5 sm:p-7 w-full max-w-2xl shadow-2xl border border-white/20 animate-fadeIn relative flex flex-col max-h-[92vh]">
+      <div role="dialog" aria-modal="true" aria-label="Bukti testimoni pelanggan"
+           class="glass-dark rounded-3xl p-5 sm:p-7 w-full max-w-2xl shadow-2xl border border-white/15 animate-fadeIn relative flex flex-col max-h-[92vh]">
         <!-- Modal Top Bar -->
         <div class="flex items-center justify-between pb-3 border-b border-white/10">
-          <div class="flex items-center gap-2">
-            <span class="text-xs font-mono font-bold px-2.5 py-1 rounded-full bg-pink-500/20 text-[#FF85A1] border border-pink-500/30">
+          <div class="flex items-center gap-2.5">
+            <span class="text-xs font-mono tabular-nums font-bold px-2.5 py-1 rounded-full border"
+                  style="color:var(--accent-pk);border-color:rgba(255,133,161,.3);background:rgba(255,133,161,.1);">
               BUKTI TESTIMONI #{{ String(activeTestiIndex + 1).padStart(2, '0') }} / {{ allTestiList.length }}
             </span>
-            <span class="text-xs text-yellow-300 font-bold">★★★★★</span>
+            <div class="flex items-center gap-0.5" aria-label="Rating 5 bintang">
+              <svg v-for="s in 5" :key="s" aria-hidden="true" class="w-3.5 h-3.5 text-amber-400" fill="currentColor" viewBox="0 0 24 24">
+                <path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/>
+              </svg>
+            </div>
           </div>
           <div class="flex items-center gap-2">
-            <button @click="isZoomed = !isZoomed"
-                    class="px-2.5 py-1 rounded-xl bg-white/10 hover:bg-white/20 text-xs text-gray-300 hover:text-white transition"
-                    :title="isZoomed ? 'Perkecil' : 'Perbesar'">
-              {{ isZoomed ? '🔍 Perkecil' : '🔍 Zoom' }}
+            <button type="button" @click="isZoomed = !isZoomed"
+                    class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-white/15 text-xs text-gray-300 hover:text-white hover:bg-white/10 transition"
+                    :aria-label="isZoomed ? 'Perkecil foto' : 'Perbesar foto'">
+              <svg aria-hidden="true" class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <circle cx="11" cy="11" r="8"/><path stroke-linecap="round" d="m21 21-4.3-4.3"/>
+              </svg>
+              {{ isZoomed ? 'Perkecil' : 'Zoom' }}
             </button>
-            <button @click="closeTestiModal" class="p-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-xs text-gray-400 hover:text-white transition">
-              ✕
+            <button type="button" @click="closeTestiModal" aria-label="Tutup lightbox testimoni" class="p-1.5 rounded-xl border border-white/15 text-gray-400 hover:text-white hover:bg-white/10 transition">
+              <svg aria-hidden="true" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
             </button>
           </div>
         </div>
 
         <!-- Screenshot Proof Viewport -->
-        <div class="my-4 rounded-2xl overflow-hidden bg-black/70 border border-white/10 flex items-center justify-center relative flex-1 min-h-[300px] max-h-[480px]"
-             :class="isZoomed ? 'overflow-auto cursor-zoom-out' : 'cursor-zoom-in'"
-             @click="isZoomed = !isZoomed">
-          <img :src="currentTesti?.img" :alt="currentTesti?.name"
-               class="object-contain transition-transform duration-200"
+        <button type="button"
+                class="my-4 rounded-2xl overflow-hidden bg-black/80 border border-white/10 flex items-center justify-center relative flex-1 min-h-[300px] max-h-[480px] w-full"
+                :class="isZoomed ? 'overflow-auto cursor-zoom-out' : 'cursor-zoom-in'"
+                :aria-label="isZoomed ? 'Perkecil foto testimoni' : 'Perbesar foto testimoni'"
+                @click="isZoomed = !isZoomed">
+          <img :src="currentTesti?.img" :alt="'Bukti testimoni ' + (currentTesti?.name || 'pelanggan')"
+               class="object-contain transition-transform duration-300"
                :class="isZoomed ? 'scale-150 max-w-none' : 'max-h-[460px] max-w-full'">
-        </div>
+        </button>
 
         <!-- Customer Review Text & Navigation Footer -->
-        <div class="p-4 rounded-2xl bg-[#060d17]/90 border border-white/10 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
+        <div class="p-4 rounded-2xl border border-white/10 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3"
+             style="background:var(--bg);">
           <div>
             <p class="text-sm font-semibold text-white leading-snug">"{{ currentTesti?.quote }}"</p>
-            <p class="text-xs font-mono text-[#89CFF0] mt-1">
-              — {{ currentTesti?.name }} · {{ currentTesti?.city }} <span class="text-gray-400 font-sans">(Verified Carat Customer 💎)</span>
+            <p class="text-xs font-mono mt-1" style="color:var(--accent-bl);">
+              — {{ currentTesti?.name }} · {{ currentTesti?.city }} <span class="text-gray-400 font-sans">(Pelanggan NAPIRIPU)</span>
             </p>
           </div>
           <div class="flex items-center gap-2 flex-shrink-0 self-end sm:self-center">
-            <button @click="prevTesti" class="px-3.5 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-xs text-white font-bold transition">
-              ◀ Prev
+            <button type="button" @click="prevTesti" class="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl border border-white/15 text-xs text-white font-semibold hover:bg-white/10 transition">
+              <svg aria-hidden="true" class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="m15 18-6-6 6-6"/></svg>
+              Prev
             </button>
-            <button @click="nextTesti" class="px-3.5 py-1.5 rounded-xl bg-gradient-to-r from-[#89CFF0] to-[#FF85A1] text-[#060d17] text-xs font-bold transition hover:scale-105">
-              Next ▶
+            <button type="button" @click="nextTesti" class="inline-flex items-center gap-1 px-4 py-1.5 rounded-xl bg-gradient-to-r from-[#89CFF0] to-[#FF85A1] text-[#060d17] keep-dark-text text-xs font-bold hover:scale-105 transition-all shadow">
+              Next
+              <svg aria-hidden="true" class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="m9 18 6-6-6-6"/></svg>
             </button>
           </div>
         </div>
       </div>
     </div>
 
-    <!-- ═══ COMMISSION PORTO LIGHTBOX MODAL ═══ -->
-    <div v-if="lightboxItem" class="fixed inset-0 z-50 bg-black/90 backdrop-blur-md flex items-center justify-center p-4" @click.self="lightboxItem = null">
-      <div class="glass-dark rounded-3xl p-5 sm:p-6 w-full max-w-lg shadow-2xl border border-white/20 animate-fadeIn text-center relative">
-        <button @click="lightboxItem = null" class="absolute top-4 right-4 text-gray-400 hover:text-white p-2">✕</button>
+    <!-- ═══ COMMISSION PORTO / HERO LIGHTBOX MODAL ═══ -->
+    <div v-if="lightboxItem" class="fixed inset-0 z-50 bg-black/85 backdrop-blur-lg flex items-center justify-center p-4" @click.self="lightboxItem = null">
+      <div role="dialog" aria-modal="true" aria-labelledby="homeLightboxTitle"
+           class="glass-dark rounded-3xl p-5 sm:p-6 w-full max-w-lg shadow-2xl border border-white/15 animate-fadeIn text-center relative">
+        <button type="button" @click="lightboxItem = null" aria-label="Tutup pratinjau karya" class="absolute top-4 right-4 text-gray-400 hover:text-white p-2 rounded-lg transition">
+          <svg aria-hidden="true" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+        </button>
         <div class="rounded-2xl overflow-hidden aspect-square border border-white/10 mb-4 bg-black">
           <img :src="lightboxItem.img" :alt="lightboxItem.name" class="w-full h-full object-contain">
         </div>
-        <p class="text-[10px] font-bold uppercase tracking-widest text-[#89CFF0]">{{ lightboxItem.group }} · {{ lightboxItem.subcat }}</p>
-        <h3 class="text-base font-bold text-white mt-0.5">{{ lightboxItem.name }}</h3>
+        <p class="text-[10px] font-bold uppercase tracking-widest" style="color:var(--accent-bl);">{{ lightboxItem.group }} · {{ lightboxItem.subcat }}</p>
+        <h3 id="homeLightboxTitle" class="text-base font-bold text-white mt-0.5">{{ lightboxItem.name }}</h3>
         <div class="mt-4 pt-3 border-t border-white/10 flex items-center justify-center gap-3">
-          <Link :href="route('commission.index')" class="px-6 py-2 rounded-xl text-xs font-bold bg-gradient-to-r from-[#89CFF0] to-[#FF85A1] text-[#060d17]">
-            Pesan Custom Serupa 🎨
+          <Link :href="route('commission.index')" class="inline-block px-6 py-2.5 rounded-xl bg-gradient-to-r from-[#89CFF0] to-[#FF85A1] text-[#060d17] keep-dark-text font-bold text-xs tracking-wider uppercase hover:scale-105 transition-all shadow-lg">
+            Pesan Custom Serupa
           </Link>
         </div>
       </div>
@@ -524,10 +557,12 @@
 </template>
 
 <script setup>
-import { ref, computed, onMounted, onUnmounted } from 'vue';
+import { ref, computed, nextTick, onMounted, onUnmounted } from 'vue';
 import { Head, Link, router, usePage } from '@inertiajs/vue3';
 import CustomerLayout from '@/Layouts/CustomerLayout.vue';
 import ProductCard from '@/Components/ProductCard.vue';
+import { useEscapeKey } from '@/composables/useEscapeKey';
+import { slideScrollToSection, getStickyHeaderHeight } from '@/composables/useSmoothSlide';
 
 const props = defineProps({
   categories: Array,
@@ -546,16 +581,23 @@ const props = defineProps({
 
 const page = usePage();
 const activeCat = ref('Semua');
+const searchTerm = ref('');
 const sortBy = ref('default');
 const activePorto = ref('CHIBI');
-const activeFaq = ref(0);
+
+const totalPortoCount = computed(() =>
+  (props.commissionPorto?.CHIBI?.length || 0) + (props.commissionPorto?.NORMAL?.length || 0)
+);
 
 // Quick View State
 const quickViewProduct = ref(null);
 const modalQty = ref(1);
 
-// Lightbox for Porto
+// Lightbox for Porto & Hero
 const lightboxItem = ref(null);
+
+useEscapeKey(() => !!quickViewProduct.value, () => { quickViewProduct.value = null; });
+useEscapeKey(() => !!lightboxItem.value, () => { lightboxItem.value = null; });
 
 // ═══ TESTI QUOTES DATA (32 REAL ITEMS MATCHING TEMPLATE) ═══
 const TESTI_QUOTES = [
@@ -565,7 +607,7 @@ const TESTI_QUOTES = [
   { quote: 'Dikirim cepet, packing aman. Recommended!', name: 'Ayu', city: 'Yogyakarta' },
   { quote: 'Lanyard lucu parah, temen pada nanya', name: 'Tania', city: 'Semarang' },
   { quote: 'Carabiner premium, nggak gampang rusak', name: 'Rizki', city: 'Bekasi' },
-  { quote: 'Bonus poster freebies, terharu 🤍', name: 'Maya', city: 'Depok' },
+  { quote: 'Bonus poster freebies, terharu', name: 'Maya', city: 'Depok' },
   { quote: 'Keychain NCT127 ori, hologram lengkap', name: 'Putri', city: 'Tangerang' },
   { quote: 'Photocard holder protected banget', name: 'Nadia', city: 'Bogor' },
   { quote: 'Sticker sheet glossy, warna vibrant', name: 'Sasa', city: 'Medan' },
@@ -627,7 +669,6 @@ const startAutoScroll = () => {
   const step = () => {
     if (filmViewportRef.value && isAutoScrolling.value && !isHovering.value && !isDragging.value) {
       filmViewportRef.value.scrollLeft += autoScrollSpeed;
-      // When reaching half width, seamlessly loop back
       if (filmViewportRef.value.scrollLeft >= filmViewportRef.value.scrollWidth / 2) {
         filmViewportRef.value.scrollLeft = 0;
       }
@@ -635,16 +676,6 @@ const startAutoScroll = () => {
     animationFrameId = requestAnimationFrame(step);
   };
   animationFrameId = requestAnimationFrame(step);
-};
-
-const toggleAutoScroll = () => {
-  isAutoScrolling.value = !isAutoScrolling.value;
-};
-
-const scrollManual = (delta) => {
-  if (filmViewportRef.value) {
-    filmViewportRef.value.scrollBy({ left: delta, behavior: 'smooth' });
-  }
 };
 
 // Mouse Drag Events (Supports Left Click button 0 & Right Click button 2)
@@ -700,7 +731,6 @@ const handleMouseLeave = () => {
 };
 
 const handleContextMenu = (e) => {
-  // Prevent context menu to allow smooth right-click drag!
   e.preventDefault();
 };
 
@@ -743,7 +773,6 @@ const currentTesti = computed(() => {
 });
 
 const handleFrameClick = (testi, index) => {
-  // Only trigger modal open if the user wasn't dragging
   if (dragDistance > 6) return;
   openTestiModal(index);
 };
@@ -777,31 +806,63 @@ const handleKeyDown = (e) => {
   }
 };
 
-// ═══ OTHER UTILS ═══
-const studioPillars = [
-  { icon: '💎', title: 'Laser-Cut Acrylic', desc: 'Akrilik bening 4mm double-side tahan gores dengan finishing halus.', bg: 'rgba(137,207,240,.15)' },
-  { icon: '🎨', title: 'Ultra HD Japanese UV', desc: 'Warna cetak tajam, anti luntur, dan dilapisi pelindung glitter/hologram.', bg: 'rgba(255,133,161,.15)' },
-  { icon: '📦', title: '3-Layer Bubble Wrap', desc: 'Kemasan ekstra aman dengan box eksklusif dan bonus photocard freebies.', bg: 'rgba(137,207,240,.15)' },
-  { icon: '✨', title: 'Custom Fan Art', desc: 'Bisa custom desain idol apa saja: Chibi cute atau Normal full detail.', bg: 'rgba(255,133,161,.15)' },
-];
-
-const faqs = [
-  { q: 'Bagaimana cara memesan Custom Commission?', a: 'Klik menu "Custom Commission", pilih tipe (Chibi / Normal), masukkan jumlah figur, unggah referensi foto idolamu, dan kirim pesanan. Kami akan menghubungimu via WhatsApp untuk konfirmasi sketsa!' },
-  { q: 'Berapa lama proses pembuatan merch custom?', a: 'Proses sketsa memakan waktu 2-4 hari kerja. Setelah kamu menyetujui preview, produksi akrilik dan packing membutuhkan 3-5 hari sebelum dikirimkan.' },
-  { q: 'Apakah pengiriman mendukung seluruh Indonesia?', a: 'Ya! Kami bekerja sama dengan JNE, J&T, SiCepat, AnterAja, dan POS Indonesia dengan jangkauan 34 provinsi serta estimasi tiba 1-4 hari.' },
-  { q: 'Apakah menerima pembayaran COD dan E-Wallet?', a: 'Tentu saja! Kami menerima COD (Bayar di Tempat), QRIS (GoPay, OVO, ShopeePay, DANA), dan Virtual Account semua bank nasional.' },
-  { q: 'Bagaimana jika pesanan saya rusak saat sampai?', a: 'Kami memberikan garansi penggantian 100% jika produk cacat atau rusak selama kamu menyertakan video unboxing saat paket tiba.' },
-];
-
-const toggleFaq = (idx) => {
-  activeFaq.value = activeFaq.value === idx ? null : idx;
+const resolveCategoryName = (raw) => {
+  if (!raw) return 'Semua';
+  const target = String(raw).trim().toLowerCase();
+  const match = (props.categories || []).find(
+    (c) => c.name?.toLowerCase() === target || c.slug?.toLowerCase() === target
+  );
+  return match ? match.name : 'Semua';
 };
 
-const copyVoucher = (code) => {
-  navigator.clipboard.writeText(code);
-  window.dispatchEvent(new CustomEvent('napiripu-toast', {
-    detail: { message: `✨ Kode voucher ${code} berhasil disalin! Diskon 15% aktif saat checkout.`, type: 'success' }
-  }));
+const selectCategory = (catName) => {
+  activeCat.value = catName;
+  const bundleEl = document.getElementById('bundle');
+  const catBar = document.getElementById('catSticky');
+  const threshold = getStickyHeaderHeight() + (catBar?.offsetHeight || 72) + 20;
+  if (bundleEl && bundleEl.getBoundingClientRect().top <= threshold) {
+    slideScrollToSection('catalog');
+  }
+};
+
+const handleSelectCategoryEvent = (e) => {
+  activeCat.value = resolveCategoryName(e.detail);
+};
+
+// ═══ CATALOG, BUNDLES & CART ═══
+const handleSearchEvent = (e) => {
+  searchTerm.value = e.detail || '';
+};
+
+const addBundleToCart = (bundle) => {
+  if (!page.props.auth.user) {
+    router.visit(route('login'));
+    return;
+  }
+  const keyword = bundle.group?.split('·')[1]?.trim()?.toLowerCase() || '';
+  const match = (props.allProducts || []).find(p =>
+    p.name.toLowerCase().includes('bundle') &&
+    (!keyword || p.name.toLowerCase().includes(keyword))
+  ) || (props.allProducts || []).find(p =>
+    keyword && p.name.toLowerCase().includes(keyword)
+  );
+
+  if (!match) {
+    slideScrollToSection('catalog');
+    return;
+  }
+
+  router.post(route('cart.add'), {
+    product_id: match.id,
+    quantity: 1,
+  }, {
+    preserveScroll: true,
+    onFinish: () => {
+      window.dispatchEvent(new CustomEvent('napiripu-toast', {
+        detail: { message: `${bundle.name} ditambahkan ke keranjang!`, type: 'success' }
+      }));
+    },
+  });
 };
 
 const openQuickView = (prod) => {
@@ -823,7 +884,7 @@ const modalAddToCart = () => {
       const name = quickViewProduct.value.name;
       quickViewProduct.value = null;
       window.dispatchEvent(new CustomEvent('napiripu-toast', {
-        detail: { message: `✨ ${name} (${modalQty.value}x) ditambahkan ke keranjang!`, type: 'success' }
+        detail: { message: `${name} (${modalQty.value}x) ditambahkan ke keranjang!`, type: 'success' }
       }));
     },
   });
@@ -847,6 +908,14 @@ const filteredProducts = computed(() => {
   let list = [...(props.allProducts || [])];
   if (activeCat.value !== 'Semua') {
     list = list.filter(p => p.category?.name === activeCat.value);
+  }
+  if (searchTerm.value.trim()) {
+    const q = searchTerm.value.trim().toLowerCase();
+    list = list.filter(p =>
+      p.name.toLowerCase().includes(q) ||
+      (p.group || '').toLowerCase().includes(q) ||
+      (p.category?.name || '').toLowerCase().includes(q)
+    );
   }
   if (sortBy.value === 'low') list.sort((a, b) => (a.sale_price || a.price) - (b.sale_price || b.price));
   else if (sortBy.value === 'high') list.sort((a, b) => (b.sale_price || b.price) - (a.sale_price || a.price));
@@ -872,10 +941,29 @@ const countdownUnits = computed(() => [
 onMounted(() => {
   startAutoScroll();
 
+  window.addEventListener('napiripu-search', handleSearchEvent);
+  window.addEventListener('napiripu-select-category', handleSelectCategoryEvent);
   window.addEventListener('mousemove', handleMouseMove);
   window.addEventListener('mouseup', handleMouseUp);
   window.addEventListener('contextmenu', handleGlobalContextMenu);
   window.addEventListener('keydown', handleKeyDown);
+
+  const urlParams = new URLSearchParams(window.location.search);
+  if (urlParams.has('category')) {
+    activeCat.value = resolveCategoryName(urlParams.get('category'));
+  }
+  if (urlParams.has('search')) {
+    searchTerm.value = urlParams.get('search') || '';
+  }
+
+  const hash = window.location.hash.replace('#', '');
+  if (hash && ['catalog', 'gate', 'flash', 'bundle', 'porto'].includes(hash)) {
+    nextTick(() => {
+      requestAnimationFrame(() => {
+        slideScrollToSection(hash);
+      });
+    });
+  }
 
   if (props.dropDate) {
     const tgt = new Date(props.dropDate).getTime();
@@ -899,6 +987,8 @@ onMounted(() => {
 onUnmounted(() => {
   if (animationFrameId) cancelAnimationFrame(animationFrameId);
   if (countdownInterval) clearInterval(countdownInterval);
+  window.removeEventListener('napiripu-search', handleSearchEvent);
+  window.removeEventListener('napiripu-select-category', handleSelectCategoryEvent);
   window.removeEventListener('mousemove', handleMouseMove);
   window.removeEventListener('mouseup', handleMouseUp);
   window.removeEventListener('contextmenu', handleGlobalContextMenu);

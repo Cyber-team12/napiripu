@@ -4,14 +4,19 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\Order;
-use App\Models\Shipment;
+use App\Services\BiteshipService;
+use App\Services\MidtransService;
+use App\Services\OrderPaymentService;
+use App\Services\OrderShipmentService;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 
 class OrderController extends Controller
 {
-    public function index(Request $request)
+    public function index(Request $request, MidtransService $midtrans, OrderPaymentService $orderPaymentService)
     {
+        $orderPaymentService->syncPendingQrisOrders($midtrans);
+
         $query = Order::with('user', 'payment', 'items');
 
         if ($request->filled('status')) {
@@ -32,12 +37,22 @@ class OrderController extends Controller
         ]);
     }
 
-    public function show(Order $order)
-    {
+    public function show(
+        Order $order,
+        MidtransService $midtrans,
+        OrderPaymentService $orderPaymentService,
+        OrderShipmentService $orderShipmentService,
+        BiteshipService $biteship
+    ) {
+        $order = $orderPaymentService->syncOrderWithMidtrans($order, $midtrans);
         $order->load('user', 'items.product', 'payment', 'shipment');
 
         return Inertia::render('Admin/OrderDetail', [
             'order' => $order,
+            'courierOptions' => $orderShipmentService->courierOptions(),
+            'defaultWeight' => $orderShipmentService->calculateOrderWeight($order),
+            'biteshipConfigured' => $biteship->isConfigured(),
+            'biteshipTestMode' => $biteship->isTestMode(),
         ]);
     }
 

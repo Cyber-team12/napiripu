@@ -1,238 +1,284 @@
 <template>
-  <div class="min-h-screen flex flex-col justify-between">
+  <div class="customer-shell min-h-screen flex flex-col justify-between">
     <div>
-      <!-- ═══ ANNOUNCEMENT BAR ═══ -->
-      <div v-if="showAnnouncement" class="announcement-bar flex items-center justify-between px-4">
-        <div class="overflow-hidden whitespace-nowrap flex-1">
-          <p class="inline-block animate-marquee font-mono text-[11px] font-bold tracking-wider text-[#FF85A1]">
-            ✨ NAPIRIPU — Official & Fanmade K-Pop Merch Studio | Free Shipping min. Rp 150.000 | Voucher: <span class="text-white underline cursor-pointer" @click="copyVoucher('NAPIRIPU26')">NAPIRIPU26 (15% OFF)</span> ✨
-          </p>
-        </div>
-        <button @click="showAnnouncement = false" class="text-xs text-white/50 hover:text-white ml-2 flex-shrink-0" title="Tutup Pengumuman">
-          ✕
-        </button>
-      </div>
-
-      <!-- ═══ NAVBAR ═══ -->
-      <nav class="glass sticky top-0 z-40">
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div class="flex items-center justify-between h-16">
-            <!-- Logo -->
-            <Link :href="route('home')" class="flex items-center gap-2 group">
-              <span class="text-2xl font-bold font-display gradient-text tracking-tight group-hover:scale-105 transition-transform">
-                NAPIRIPU
+      <header ref="headerRef" class="sticky top-0 z-50 w-full">
+        <!-- ═══ ANNOUNCEMENT BAR (MATCHING TEMPLATE) ═══ -->
+        <div v-if="showAnnouncement" class="ann-bar" id="annBar">
+          <div class="ann-track">
+            <div class="flex items-center">
+              <span v-for="(ann, idx) in announcements" :key="'ann1-'+idx"
+                    class="inline-flex items-center gap-2 px-7 whitespace-nowrap">
+                <span class="w-1.5 h-1.5 rounded-full flex-shrink-0"
+                      :style="{ background: ann.color === 'pk' ? 'var(--accent-pk)' : (ann.color === 'bl' ? 'var(--accent-bl)' : 'var(--wh)') }"></span>
+                <span class="font-mono text-[11px] font-bold tracking-wider"
+                      :style="{ color: ann.color === 'pk' ? 'var(--accent-pk)' : (ann.color === 'bl' ? 'var(--accent-bl)' : 'var(--wh)') }">
+                  {{ ann.text }}
+                </span>
               </span>
-              <span class="text-[9px] font-mono px-1.5 py-0.5 rounded bg-blue-500/20 text-[#89CFF0] font-bold border border-blue-500/30">
-                STUDIO
+            </div>
+            <div class="flex items-center" aria-hidden="true">
+              <span v-for="(ann, idx) in announcements" :key="'ann2-'+idx"
+                    class="inline-flex items-center gap-2 px-7 whitespace-nowrap">
+                <span class="w-1.5 h-1.5 rounded-full flex-shrink-0"
+                      :style="{ background: ann.color === 'pk' ? 'var(--accent-pk)' : (ann.color === 'bl' ? 'var(--accent-bl)' : 'var(--wh)') }"></span>
+                <span class="font-mono text-[11px] font-bold tracking-wider"
+                      :style="{ color: ann.color === 'pk' ? 'var(--accent-pk)' : (ann.color === 'bl' ? 'var(--accent-bl)' : 'var(--wh)') }">
+                  {{ ann.text }}
+                </span>
+              </span>
+            </div>
+          </div>
+          <button type="button" class="ann-close" @click="dismissAnn" aria-label="Tutup pengumuman" title="Tutup Pengumuman">
+            <svg aria-hidden="true" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+          </button>
+        </div>
+
+        <!-- ═══ NAV (GLASSMORPHISM TOPBAR) ═══ -->
+        <nav aria-label="Navigasi utama" class="relative w-full backdrop-blur-xl transition-all duration-300 customer-nav" id="mainNav">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
+          <!-- Logo Web -->
+          <a :href="route('home')" @click.prevent="handleHomeLink('top')" class="flex items-center gap-2.5 flex-shrink-0 group cursor-pointer">
+            <div class="w-8 h-8 rounded-lg flex items-center justify-center font-display font-bold text-sm text-[#060d17] keep-dark-text bg-gradient-to-br from-[#89CFF0] to-[#FF85A1] transition-transform duration-200 group-hover:scale-105 shadow-md">
+              E
+            </div>
+            <span class="font-display text-lg font-bold tracking-tight hidden sm:block">NAPIRIPU<span style="color:var(--accent-pk);">.</span></span>
+          </a>
+
+          <!-- Nav Links (Desktop) -->
+          <div class="hidden lg:flex items-center gap-6 text-xs font-semibold uppercase tracking-wider">
+            <a :href="route('home')" @click.prevent="handleHomeLink('top')" class="nav-link" :class="{ active: isOnHome && activeHomeSection === 'top' }">Beranda</a>
+            <a href="/#catalog" @click.prevent="handleHomeLink('catalog')" class="nav-link" :class="{ active: isOnHome && activeHomeSection === 'catalog' }">Katalog</a>
+            <Link :href="route('commission.index')" class="nav-link" :class="{ active: $page.url.startsWith('/commission') }">Commission</Link>
+            <a href="/#gate" @click.prevent="handleHomeLink('gate')" class="nav-link" :class="{ active: isOnHome && activeHomeSection === 'gate' }">Kontak</a>
+            <Link v-if="$page.props.auth.user" :href="route('orders.index')" class="nav-link" :class="{ active: $page.url.startsWith('/orders') }">Pesanan</Link>
+          </div>
+
+          <!-- Right Actions -->
+          <div class="flex items-center gap-1.5 sm:gap-2.5">
+            <!-- Theme Toggle Button -->
+            <button type="button" @click="toggleTheme" id="themeBtn" class="relative p-2 rounded-lg nav-icon-btn transition-colors duration-150"
+                    :title="theme === 'light' ? 'Mode Terang (klik ke Mode Gelap)' : 'Mode Gelap (klik ke Mode Terang)'"
+                    :aria-label="theme === 'light' ? 'Aktifkan Mode Gelap' : 'Aktifkan Mode Terang'">
+              <svg v-if="theme === 'light'" aria-hidden="true" id="themeIcon" class="w-5 h-5" style="color:var(--ow);" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="12" cy="12" r="5"/>
+                <line x1="12" y1="1" x2="12" y2="3"/>
+                <line x1="12" y1="21" x2="12" y2="23"/>
+                <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/>
+                <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/>
+                <line x1="1" y1="12" x2="3" y2="12"/>
+                <line x1="21" y1="12" x2="23" y2="12"/>
+                <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/>
+                <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/>
+              </svg>
+              <svg v-else aria-hidden="true" id="themeIcon" class="w-5 h-5" style="color:var(--ow);" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
+              </svg>
+            </button>
+
+            <!-- Tracking Button -->
+            <button type="button" @click="openQuickTrack" class="relative p-2 rounded-lg nav-icon-btn transition-colors duration-150" title="Lacak Pengiriman" aria-label="Lacak pengiriman pesanan">
+              <svg aria-hidden="true" class="w-5 h-5" style="color:var(--ow);" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M16.5 9.4 7.55 4.24a1.78 1.78 0 0 0-2.5 1.55v12.42a1.78 1.78 0 0 0 2.5 1.55L16.5 14.6a1.78 1.78 0 0 0 0-3.2z"/>
+                <path d="M21 12H11"/>
+                <circle cx="18" cy="18" r="3"/>
+                <path d="m20.2 20.2 1.8 1.8"/>
+              </svg>
+            </button>
+
+            <!-- Wishlist Button -->
+            <button type="button" @click="openWishlist" class="relative p-2 rounded-lg nav-icon-btn transition-colors duration-150" title="Wishlist Saya" aria-label="Lihat wishlist saya">
+              <svg aria-hidden="true" class="w-5 h-5" style="color:var(--ow);" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/>
+              </svg>
+              <span v-if="wishlistCount > 0" class="absolute -top-1 -right-1 w-4 h-4 rounded-full text-[9px] font-bold flex items-center justify-center shadow-sm tabular-nums keep-dark-text"
+                    style="background:var(--pk);color:#060d17;">
+                {{ wishlistCount }}
+              </span>
+            </button>
+
+            <!-- Cart Button -->
+            <Link :href="route('cart.index')" class="relative p-2 rounded-lg nav-icon-btn transition-colors duration-150" title="Keranjang Belanja" aria-label="Keranjang belanja">
+              <svg aria-hidden="true" class="w-5 h-5" style="color:var(--ow);" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z"/>
+                <path d="M3 6h18"/>
+                <path d="M16 10a4 4 0 0 1-8 0"/>
+              </svg>
+              <span v-if="cartCount > 0" class="absolute -top-1 -right-1 w-4 h-4 rounded-full text-[9px] font-bold flex items-center justify-center shadow-sm tabular-nums keep-dark-text"
+                    style="background:var(--pk);color:#060d17;">
+                {{ cartCount }}
               </span>
             </Link>
 
-            <!-- Desktop Nav Links -->
-            <div class="hidden md:flex items-center gap-6">
-              <Link :href="route('home')" class="nav-link" :class="{ active: $page.url === '/' }">Home</Link>
-              <Link :href="route('products.index')" class="nav-link" :class="{ active: $page.url.startsWith('/products') }">Katalog</Link>
-              <Link :href="route('commission.index')" class="nav-link" :class="{ active: $page.url.startsWith('/commission') }">Custom Commission</Link>
-              <a href="/#about" class="nav-link">Profil Studio</a>
-              <Link v-if="$page.props.auth.user" :href="route('orders.index')" class="nav-link" :class="{ active: $page.url.startsWith('/orders') }">Pesanan Saya</Link>
-            </div>
+            <!-- User Dropdown / Login Button -->
+            <template v-if="$page.props.auth.user">
+              <div class="relative" ref="userDropdown">
+                <button type="button" @click="showUserMenu = !showUserMenu"
+                        :aria-expanded="showUserMenu"
+                        aria-haspopup="menu"
+                        class="flex items-center gap-2 p-1.5 rounded-full hover:bg-white/10 transition border border-white/10">
+                  <div class="w-7 h-7 rounded-full flex items-center justify-center text-xs font-bold text-[#060d17] keep-dark-text bg-gradient-to-r from-[#89CFF0] to-[#FF85A1] overflow-hidden">
+                    <img v-if="$page.props.auth.user.avatar" :src="$page.props.auth.user.avatar" :alt="$page.props.auth.user.name" class="w-full h-full object-cover">
+                    <span v-else>{{ $page.props.auth.user.name.charAt(0).toUpperCase() }}</span>
+                  </div>
+                  <span class="text-xs font-semibold text-white hidden md:inline max-w-[90px] truncate">
+                    {{ $page.props.auth.user.name }}
+                  </span>
+                  <svg aria-hidden="true" class="w-3.5 h-3.5 text-gray-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
+                  </svg>
+                </button>
 
-            <!-- Right Actions -->
-            <div class="flex items-center gap-2.5 sm:gap-3">
-              <!-- Quick Order Tracking Button (Lacak Resi) -->
-              <button @click="openQuickTrack" title="Lacak Pesanan / Resi Cepat"
-                      class="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white/5 hover:bg-white/10 text-xs font-semibold text-gray-300 hover:text-white border border-white/10 transition">
-                <span>🚚</span>
-                <span class="hidden sm:inline">Lacak</span>
-              </button>
-
-              <!-- Search Button -->
-              <button @click="showSearch = !showSearch" title="Cari Produk" class="p-2 rounded-xl hover:bg-white/10 text-gray-300 hover:text-white transition">
-                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
-              </button>
-
-              <!-- Wishlist Indicator Button -->
-              <button @click="openWishlist" title="Wishlist Saya" class="p-2 rounded-xl hover:bg-white/10 text-gray-300 hover:text-pink-400 transition relative">
-                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z"/></svg>
-                <span v-if="wishlistCount > 0" class="absolute -top-1 -right-1 w-4 h-4 bg-pink-500 rounded-full text-[10px] text-white flex items-center justify-center font-bold">
-                  {{ wishlistCount }}
-                </span>
-              </button>
-
-              <!-- Cart Button -->
-              <Link :href="route('cart.index')" title="Keranjang Belanja" class="p-2 rounded-xl hover:bg-white/10 text-gray-300 hover:text-white transition relative">
-                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z"/></svg>
-                <span v-if="cartCount > 0" class="absolute -top-1 -right-1 w-5 h-5 bg-gradient-to-r from-[#89CFF0] to-[#FF85A1] text-[#060d17] rounded-full text-xs flex items-center justify-center font-bold shadow">
-                  {{ cartCount }}
-                </span>
-              </Link>
-
-              <!-- User Auth Dropdown -->
-              <template v-if="$page.props.auth.user">
-                <div class="relative" ref="userDropdown">
-                  <button @click="showUserMenu = !showUserMenu"
-                          class="flex items-center gap-2 p-1.5 rounded-2xl hover:bg-white/10 transition border border-white/10">
-                    <div class="w-7 h-7 rounded-xl bg-gradient-to-r from-[#89CFF0] to-[#FF85A1] flex items-center justify-center text-xs font-bold text-[#060d17] overflow-hidden">
-                      <img v-if="$page.props.auth.user.avatar" :src="$page.props.auth.user.avatar" class="w-full h-full object-cover">
-                      <span v-else>{{ $page.props.auth.user.name.charAt(0).toUpperCase() }}</span>
-                    </div>
-                    <span class="text-xs font-semibold text-white hidden sm:inline max-w-[100px] truncate">
-                      {{ $page.props.auth.user.name }}
+                <div v-if="showUserMenu" role="menu" class="absolute right-0 mt-2 w-56 glass-dark rounded-2xl py-2 shadow-2xl border border-white/15 z-50">
+                  <div class="px-4 py-2.5 border-b border-white/10">
+                    <p class="text-xs font-bold text-white">{{ $page.props.auth.user.name }}</p>
+                    <p class="text-[11px] text-gray-400 truncate">{{ $page.props.auth.user.email }}</p>
+                    <span class="inline-block mt-1.5 text-[10px] font-mono px-2 py-0.5 rounded bg-pink-500/20 text-[#FF85A1] font-semibold">
+                      VIP CARAT MEMBER
                     </span>
-                    <span class="text-[10px] text-gray-400">▼</span>
-                  </button>
+                  </div>
 
-                  <div v-if="showUserMenu" class="absolute right-0 mt-2 w-56 glass rounded-2xl py-2 shadow-2xl border border-white/15 z-50 animate-fadeIn">
-                    <div class="px-4 py-2.5 border-b border-white/10">
-                      <p class="text-xs font-bold text-white">{{ $page.props.auth.user.name }}</p>
-                      <p class="text-[11px] text-gray-400 truncate">{{ $page.props.auth.user.email }}</p>
-                      <span class="inline-block mt-1 text-[9px] font-mono px-2 py-0.5 rounded-full bg-pink-500/20 text-[#FF85A1] font-bold">
-                        VIP CARAT MEMBER
-                      </span>
-                    </div>
+                  <div class="py-1">
+                    <Link :href="route('profile.index')" class="flex items-center gap-2.5 px-4 py-2 text-xs text-gray-200 hover:bg-white/10 transition font-medium">
+                      <svg aria-hidden="true" class="w-4 h-4 text-gray-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2" /><circle cx="12" cy="7" r="4" />
+                      </svg>
+                      <span>Profil & Akun Saya</span>
+                    </Link>
+                    <Link :href="route('orders.index')" class="flex items-center gap-2.5 px-4 py-2 text-xs text-gray-200 hover:bg-white/10 transition font-medium">
+                      <svg aria-hidden="true" class="w-4 h-4 text-gray-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4" />
+                      </svg>
+                      <span>Pesanan & Riwayat</span>
+                    </Link>
+                    <Link v-if="$page.props.auth.user.role === 'admin'" :href="route('admin.dashboard')" class="flex items-center gap-2.5 px-4 py-2 text-xs text-yellow-300 hover:bg-white/10 transition font-medium">
+                      <svg aria-hidden="true" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4" />
+                      </svg>
+                      <span>Panel Admin</span>
+                    </Link>
+                  </div>
 
-                    <div class="py-1">
-                      <Link :href="route('profile.index')" class="flex items-center gap-2 px-4 py-2 text-xs text-gray-200 hover:bg-white/10 transition font-medium">
-                        <span>👤</span>
-                        <span>Profil & Akun Saya</span>
-                      </Link>
-                      <Link :href="route('orders.index')" class="flex items-center gap-2 px-4 py-2 text-xs text-gray-200 hover:bg-white/10 transition font-medium">
-                        <span>📦</span>
-                        <span>Pesanan & Riwayat</span>
-                      </Link>
-                      <Link v-if="$page.props.auth.user.role === 'admin'" :href="route('admin.dashboard')" class="flex items-center gap-2 px-4 py-2 text-xs text-yellow-300 hover:bg-white/10 transition font-medium">
-                        <span>⚙️</span>
-                        <span>Panel Admin</span>
-                      </Link>
-                    </div>
-
-                    <div class="pt-1 border-t border-white/10">
-                      <button @click="logout" class="flex items-center gap-2 w-full text-left px-4 py-2 text-xs text-red-400 hover:bg-white/10 transition font-medium">
-                        <span>🚪</span>
-                        <span>Keluar Akun</span>
-                      </button>
-                    </div>
+                  <div class="pt-1 border-t border-white/10">
+                    <button type="button" @click="logout" class="flex items-center gap-2.5 w-full text-left px-4 py-2 text-xs text-red-400 hover:bg-white/10 transition font-medium">
+                      <svg aria-hidden="true" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" />
+                      </svg>
+                      <span>Keluar Akun</span>
+                    </button>
                   </div>
                 </div>
-              </template>
+              </div>
+            </template>
 
-              <!-- Guest Buttons -->
-              <template v-else>
-                <div class="flex items-center gap-2">
-                  <Link :href="route('login')" class="btn-kpop text-xs !py-1.5 !px-3.5 shadow-md">Masuk</Link>
-                </div>
-              </template>
+            <template v-else>
+              <Link :href="route('login')" class="btn-kpop !py-1.5 !px-4 text-xs">
+                MASUK
+              </Link>
+            </template>
 
-              <!-- Mobile Menu Toggle -->
-              <button @click="showMobileMenu = !showMobileMenu" class="md:hidden p-2 rounded-xl hover:bg-white/10 text-gray-300">
-                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/></svg>
-              </button>
-            </div>
+            <!-- Mobile Menu Toggle -->
+            <button type="button" class="lg:hidden p-2 rounded-lg nav-icon-btn" @click="showMobileMenu = !showMobileMenu" aria-label="Menu navigasi" :aria-expanded="showMobileMenu">
+              <svg aria-hidden="true" class="w-5 h-5" style="color:var(--ow);" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <line x1="4" x2="20" y1="12" y2="12"/><line x1="4" x2="20" y1="6" y2="6"/><line x1="4" x2="20" y1="18" y2="18"/>
+              </svg>
+            </button>
           </div>
         </div>
 
         <!-- Mobile Menu -->
-        <div v-if="showMobileMenu" class="md:hidden border-t border-white/10 px-4 py-3 space-y-1 bg-[#0b1929]/95 backdrop-blur-xl">
-          <Link :href="route('home')" class="block py-2 px-3 rounded-xl hover:bg-white/10 text-sm">Home</Link>
-          <Link :href="route('products.index')" class="block py-2 px-3 rounded-xl hover:bg-white/10 text-sm">Katalog Produk</Link>
-          <Link :href="route('commission.index')" class="block py-2 px-3 rounded-xl hover:bg-white/10 text-sm">Custom Commission</Link>
-          <a href="/#about" class="block py-2 px-3 rounded-xl hover:bg-white/10 text-sm">Profil Studio</a>
-          <button @click="openQuickTrack" class="w-full text-left py-2 px-3 rounded-xl hover:bg-white/10 text-sm text-[#89CFF0]">
-            🚚 Lacak Pengiriman
+        <div v-if="showMobileMenu" class="lg:hidden px-4 pb-4 border-t border-white/10 backdrop-blur-xl customer-mobile-menu space-y-1.5 pt-3">
+          <a :href="route('home')" @click.prevent="handleHomeLink('top')" class="block py-2 px-3 rounded-lg hover:bg-white/10 text-xs font-semibold uppercase tracking-wider">Beranda</a>
+          <a href="/#catalog" @click.prevent="handleHomeLink('catalog')" class="block py-2 px-3 rounded-lg hover:bg-white/10 text-xs font-semibold uppercase tracking-wider">Katalog Produk</a>
+          <Link :href="route('commission.index')" @click="showMobileMenu = false" class="block py-2 px-3 rounded-lg hover:bg-white/10 text-xs font-semibold uppercase tracking-wider">Commission</Link>
+          <a href="/#gate" @click.prevent="handleHomeLink('gate')" class="block py-2 px-3 rounded-lg hover:bg-white/10 text-xs font-semibold uppercase tracking-wider">Kontak / Gate</a>
+          <button type="button" @click="openQuickTrack" class="w-full text-left py-2 px-3 rounded-lg hover:bg-white/10 text-xs font-semibold uppercase tracking-wider text-[#89CFF0]">
+            Lacak Pengiriman
+          </button>
+          <button type="button" @click="toggleTheme" class="w-full text-left py-2 px-3 rounded-lg hover:bg-white/10 text-xs font-semibold uppercase tracking-wider">
+            {{ theme === 'light' ? 'Ubah ke Mode Gelap' : 'Ubah ke Mode Terang' }}
           </button>
           <template v-if="$page.props.auth.user">
-            <Link :href="route('profile.index')" class="block py-2 px-3 rounded-xl hover:bg-white/10 text-sm text-pink-300 font-semibold">
-              👤 Profil & Akun Saya
+            <Link :href="route('profile.index')" class="block py-2 px-3 rounded-lg hover:bg-white/10 text-xs font-semibold uppercase tracking-wider text-[#FF85A1]">
+              Profil & Akun Saya
             </Link>
-            <Link :href="route('orders.index')" class="block py-2 px-3 rounded-xl hover:bg-white/10 text-sm">Pesanan Saya</Link>
-            <button @click="logout" class="block w-full text-left py-2 px-3 rounded-xl hover:bg-white/10 text-sm text-red-400">Keluar</button>
+            <Link :href="route('orders.index')" class="block py-2 px-3 rounded-lg hover:bg-white/10 text-xs font-semibold uppercase tracking-wider">Pesanan Saya</Link>
+            <button type="button" @click="logout" class="block w-full text-left py-2 px-3 rounded-lg hover:bg-white/10 text-xs font-semibold uppercase tracking-wider text-red-400">Keluar</button>
           </template>
         </div>
       </nav>
-
-      <!-- ═══ SEARCH OVERLAY ═══ -->
-      <div v-if="showSearch" class="fixed inset-0 z-50 bg-black/80 flex items-start justify-center pt-24 px-4" @click.self="showSearch = false">
-        <div class="glass rounded-3xl p-6 w-full max-w-xl mx-auto animate-slideDown shadow-2xl border border-white/20">
-          <div class="flex items-center justify-between mb-4">
-            <h3 class="text-sm font-bold uppercase tracking-wider text-[#89CFF0]">Pencarian Merch K-Pop</h3>
-            <button @click="showSearch = false" class="text-gray-400 hover:text-white">✕</button>
-          </div>
-          <form @submit.prevent="doSearch">
-            <div class="relative">
-              <input v-model="searchQuery" type="text" placeholder="Ketik nama idol, merch, atau kategori..." autofocus
-                     class="w-full bg-[#060d17]/80 border border-white/20 rounded-2xl px-5 py-3 text-white placeholder-gray-500 focus:outline-none focus:border-[#89CFF0] text-sm" />
-              <button type="submit" class="absolute right-3 top-2.5 px-4 py-1.5 rounded-xl bg-gradient-to-r from-[#89CFF0] to-[#FF85A1] text-[#060d17] font-bold text-xs">
-                Cari
-              </button>
-            </div>
-          </form>
-          <div class="mt-4 flex items-center gap-2 flex-wrap text-xs text-gray-400">
-            <span>Populer:</span>
-            <button @click="searchQuery = 'BabyTEEN'; doSearch()" class="px-2.5 py-1 rounded-lg bg-white/5 hover:bg-white/10 text-gray-300">BabyTEEN</button>
-            <button @click="searchQuery = 'Wonwoo'; doSearch()" class="px-2.5 py-1 rounded-lg bg-white/5 hover:bg-white/10 text-gray-300">Wonwoo Edition</button>
-            <button @click="searchQuery = 'Cahol'; doSearch()" class="px-2.5 py-1 rounded-lg bg-white/5 hover:bg-white/10 text-gray-300">Photocard Holder</button>
-            <button @click="searchQuery = 'Keychain'; doSearch()" class="px-2.5 py-1 rounded-lg bg-white/5 hover:bg-white/10 text-gray-300">Keychain</button>
-          </div>
-        </div>
-      </div>
+      </header>
 
       <!-- ═══ QUICK ORDER TRACKING MODAL ═══ -->
-      <div v-if="showTrackModal" class="fixed inset-0 z-50 bg-black/80 backdrop-blur-md flex items-center justify-center p-4" @click.self="showTrackModal = false">
-        <div class="glass-dark rounded-3xl p-6 sm:p-8 w-full max-w-lg shadow-2xl border border-white/20 animate-fadeIn">
+      <div v-if="showTrackModal" class="fixed inset-0 z-50 bg-black/75 backdrop-blur-md flex items-center justify-center p-4" @click.self="showTrackModal = false">
+        <div role="dialog" aria-modal="true" aria-labelledby="trackModalTitle" class="modal-box !rounded-3xl p-6 sm:p-7">
           <div class="flex items-center justify-between pb-4 border-b border-white/10">
-            <div class="flex items-center gap-2.5">
-              <span class="text-2xl">🚚</span>
+            <div class="flex items-center gap-3">
+              <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-[#89CFF0]/20 to-[#FF85A1]/20 text-[#89CFF0] flex items-center justify-center shrink-0">
+                <svg aria-hidden="true" class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M13 16V6a1 1 0 00-1-1H4a1 1 0 00-1 1v10a1 1 0 001 1h1m8-1a1 1 0 01-1 1H9m4-1V8a1 1 0 011-1h2.586a1 1 0 01.707.293l3.414 3.414a1 1 0 01.293.707V16a1 1 0 01-1 1h-1m-6-1a1 1 0 001 1h1M5 17a2 2 0 104 0m-4 0a2 2 0 114 0m6 0a2 2 0 104 0m-4 0a2 2 0 114 0" />
+                </svg>
+              </div>
               <div>
-                <h3 class="font-display font-bold text-lg text-white">Lacak Pengiriman Pesanan</h3>
+                <h3 id="trackModalTitle" class="font-display font-bold text-lg text-white uppercase tracking-wide">Lacak Pengiriman Pesanan</h3>
                 <p class="text-xs text-gray-400">Masukkan No. Pesanan (misal: NPP-123456 atau 1)</p>
               </div>
             </div>
-            <button @click="showTrackModal = false" class="text-gray-400 hover:text-white p-1">✕</button>
+            <button type="button" @click="showTrackModal = false" aria-label="Tutup dialog pelacakan" class="text-gray-400 hover:text-white p-1.5 rounded-md transition-colors duration-150">
+              <svg aria-hidden="true" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+            </button>
           </div>
 
           <form @submit.prevent="lookupOrder" class="mt-5 flex gap-2">
-            <input v-model="trackInput" type="text" placeholder="Masukkan Nomor Pesanan..." required
-                   class="flex-1 px-4 py-2.5 rounded-xl bg-[#060d17]/80 border border-white/15 text-white text-sm focus:border-[#89CFF0] outline-none">
+            <input v-model="trackInput" type="text" aria-label="Nomor pesanan" placeholder="Masukkan Nomor Pesanan..." required class="inp text-sm flex-1">
             <button type="submit" :disabled="isTrackLoading"
-                    class="px-5 py-2.5 rounded-xl bg-gradient-to-r from-[#89CFF0] to-[#FF85A1] text-[#060d17] font-bold text-xs disabled:opacity-50">
-              {{ isTrackLoading ? 'Mencari...' : 'Lacak 🔍' }}
+                    class="btn-kpop !py-2 !px-5 text-xs disabled:opacity-50 inline-flex items-center gap-1.5">
+              <span>{{ isTrackLoading ? 'Mencari...' : 'Lacak' }}</span>
+              <svg v-if="!isTrackLoading" aria-hidden="true" class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+              </svg>
             </button>
           </form>
 
           <!-- Tracking Result -->
           <div v-if="trackResult" class="mt-6 space-y-4">
-            <div class="p-4 rounded-2xl bg-[#060d17]/60 border border-white/10">
+            <div class="glass rounded-xl p-4 border border-white/10">
               <div class="flex items-center justify-between mb-1.5">
-                <span class="font-mono text-sm font-bold text-[#FF85A1]">{{ trackResult.order_number }}</span>
-                <span class="text-xs px-2.5 py-0.5 rounded-full capitalize bg-blue-500/20 text-[#89CFF0] font-bold">
+                <span class="font-mono text-sm font-bold text-[#FF85A1] tabular-nums">{{ trackResult.order_number }}</span>
+                <span class="text-xs px-2.5 py-0.5 rounded-md capitalize bg-blue-500/20 text-[#89CFF0] font-semibold border border-blue-500/30">
                   {{ trackResult.status }}
                 </span>
               </div>
               <p class="text-xs text-gray-300">
                 Kurir: <span class="text-white font-semibold">{{ trackResult.shipment?.courier_name || 'JNE Express' }}</span>
-                <span v-if="trackResult.shipment?.tracking_number" class="ml-2 font-mono text-[#89CFF0]">
+                <span v-if="trackResult.shipment?.tracking_number" class="ml-2 font-mono text-[#89CFF0] tabular-nums">
                   (Resi: {{ trackResult.shipment.tracking_number }})
                 </span>
               </p>
             </div>
 
-            <!-- Visual 5-Step Progress -->
-            <div class="p-4 rounded-2xl bg-[#0b1929] border border-white/10">
-              <p class="text-[10px] font-bold uppercase tracking-wider text-gray-400 mb-3">Status Pengiriman Real-Time</p>
-              <div class="grid grid-cols-5 gap-1.5 text-center">
-                <div v-for="(step, i) in getLookupSteps(trackResult)" :key="i" class="space-y-1">
-                  <div class="w-7 h-7 mx-auto rounded-full flex items-center justify-center text-xs font-bold"
-                       :class="step.done ? 'bg-pink-500 text-black shadow' : 'bg-white/10 text-gray-500'">
-                    {{ step.done ? '✓' : i + 1 }}
+            <!-- Visual Boarding Pass Style Timeline -->
+            <div class="space-y-2">
+              <p class="text-[11px] font-bold uppercase tracking-wider text-gray-400 mb-2">Timeline Status Pengiriman</p>
+              <div class="space-y-2">
+                <div v-for="(step, i) in getLookupSteps(trackResult)" :key="i"
+                     class="brd !rounded-lg !p-0" :class="step.done ? '' : 'opacity-45'">
+                  <div class="brd-l !w-16 !p-2">
+                    <span class="font-mono text-[8px] tracking-widest text-gray-400">STEP</span>
+                    <span class="font-display text-base font-bold tabular-nums" :class="step.done ? 'text-[#FF85A1]' : 'text-gray-400'">{{ String(i + 1).padStart(2, '0') }}</span>
+                    <span class="font-mono text-[8px] font-bold mt-0.5" :class="step.done ? 'text-[#89CFF0]' : 'text-gray-500'">{{ step.done ? 'DONE' : 'WAIT' }}</span>
                   </div>
-                  <p class="text-[9px] font-bold leading-tight" :class="step.done ? 'text-white' : 'text-gray-500'">
-                    {{ step.label }}
-                  </p>
+                  <div class="brd-r !p-3 flex items-center justify-between">
+                    <p class="text-[11px] font-bold uppercase tracking-wider" :class="step.done ? 'text-white' : 'text-gray-400'">{{ step.label }}</p>
+                    <svg v-if="step.done" aria-hidden="true" class="w-4 h-4 text-[#FF85A1]" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                      <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+                    </svg>
+                  </div>
                 </div>
               </div>
             </div>
           </div>
 
-          <div v-if="trackError" class="mt-4 p-3 rounded-xl bg-red-500/10 border border-red-500/20 text-xs text-red-300 text-center">
+          <div v-if="trackError" class="mt-4 p-3 rounded-lg bg-red-500/10 border border-red-500/20 text-xs text-red-300 text-center">
             {{ trackError }}
           </div>
         </div>
@@ -245,107 +291,112 @@
     </div>
 
     <!-- ═══ FOOTER ═══ -->
-    <footer class="glass-dark mt-20 border-t border-white/10">
-      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
-        <div class="grid grid-cols-1 md:grid-cols-4 gap-8">
+    <footer class="py-10 mt-16 customer-footer" style="background:var(--bk);border-top:1px solid rgba(255,255,255,.05);">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6">
+        <div class="grid sm:grid-cols-2 lg:grid-cols-4 gap-8 mb-8">
+          <!-- Col 1: Brand -->
           <div>
-            <h3 class="text-xl font-bold font-display gradient-text mb-2">NAPIRIPU</h3>
-            <p class="text-xs text-gray-400 leading-relaxed">
-              Official & Fanmade K-Pop Merchandise Studio — Handcrafted with love in Indonesia for Carats & K-Pop fans around the globe ✨
-            </p>
-            <div class="mt-4 flex items-center gap-3">
-              <a href="https://instagram.com/napiripu" target="_blank" class="w-8 h-8 rounded-xl bg-white/10 flex items-center justify-center text-xs hover:bg-pink-500/20 text-pink-300 transition">IG</a>
-              <a href="https://tiktok.com/@napiripu" target="_blank" class="w-8 h-8 rounded-xl bg-white/10 flex items-center justify-center text-xs hover:bg-blue-500/20 text-blue-300 transition">TK</a>
-              <a href="https://wa.me/6281234567890" target="_blank" class="w-8 h-8 rounded-xl bg-white/10 flex items-center justify-center text-xs hover:bg-green-500/20 text-green-300 transition">WA</a>
+            <div class="flex items-center gap-2 mb-3">
+              <div class="w-7 h-7 rounded-lg flex items-center justify-center font-display font-bold text-xs text-[#060d17] keep-dark-text bg-gradient-to-br from-[#89CFF0] to-[#FF85A1] shadow">
+                E
+              </div>
+              <span class="font-display text-lg font-bold">NAPIRIPU<span style="color:var(--accent-pk);">.</span></span>
+            </div>
+            <p class="text-xs leading-relaxed footer-muted max-w-[26ch]">Official &amp; Fanmade K-Pop merchandise, kurasi langsung dari Seoul ke Indonesia.</p>
+          </div>
+
+          <!-- Col 2: Kategori -->
+          <div>
+            <p class="text-xs font-bold tracking-wider uppercase mb-3 font-display" style="color:var(--ow);">Kategori</p>
+            <div class="space-y-2 text-xs footer-links">
+              <p v-for="catName in footerCategories" :key="catName">
+                <a :href="`/?category=${encodeURIComponent(catName)}#catalog`"
+                   @click.prevent="handleHomeLink('catalog', catName)"
+                   class="footer-link transition-colors duration-150">
+                  {{ catName }}
+                </a>
+              </p>
+              <p><Link :href="route('commission.index')" class="footer-link transition-colors duration-150">Custom Commission Porto</Link></p>
             </div>
           </div>
 
+          <!-- Col 3: Bantuan -->
           <div>
-            <h4 class="font-semibold text-white text-sm mb-3">Navigasi Utama</h4>
-            <ul class="space-y-2 text-xs text-gray-400">
-              <li><Link :href="route('home')" class="hover:text-[#89CFF0] transition">Beranda</Link></li>
-              <li><Link :href="route('products.index')" class="hover:text-[#89CFF0] transition">Katalog Produk</Link></li>
-              <li><Link :href="route('commission.index')" class="hover:text-[#89CFF0] transition">Custom Commission (Chibi / Normal)</Link></li>
-              <li><a href="/#about" class="hover:text-[#89CFF0] transition">Profil Studio NAPIRIPU</a></li>
-            </ul>
+            <p class="text-xs font-bold tracking-wider uppercase mb-3 font-display" style="color:var(--ow);">Bantuan</p>
+            <div class="space-y-2 text-xs footer-links">
+              <p><a href="/#catalog" @click.prevent="handleHomeLink('catalog')" class="footer-link transition-colors duration-150">Cara Pesan</a></p>
+              <p><button type="button" @click="openQuickTrack" class="footer-link transition-colors duration-150 text-left">Pengiriman &amp; Lacak Resi</button></p>
+              <p><a href="/#gate" @click.prevent="handleHomeLink('gate')" class="footer-link transition-colors duration-150">Retur &amp; Hubungi Gate</a></p>
+              <p><a href="/#flash" @click.prevent="handleHomeLink('flash')" class="footer-link transition-colors duration-150">Info Flash Drop</a></p>
+            </div>
           </div>
 
+          <!-- Col 4: Ikuti Kami -->
           <div>
-            <h4 class="font-semibold text-white text-sm mb-3">Bantuan & Layanan</h4>
-            <ul class="space-y-2 text-xs text-gray-400">
-              <li><button @click="openQuickTrack" class="hover:text-[#89CFF0] transition text-left">Lacak Pengiriman Resi</button></li>
-              <li><a href="/#faq" class="hover:text-[#89CFF0] transition">FAQ & Panduan Order</a></li>
-              <li><a href="/#gate" class="hover:text-[#89CFF0] transition">Hubungi CS / Admin</a></li>
-            </ul>
-          </div>
+            <p class="text-xs font-bold tracking-wider uppercase mb-3 font-display" style="color:var(--ow);">Ikuti Kami</p>
+            <div class="flex gap-2.5">
+              <!-- Instagram -->
+              <a href="https://www.instagram.com/napiripu?stkn=MTA4emwwYzUyeTAzOQ%3D%3D" target="_blank" rel="noopener" aria-label="Instagram @napiripu" title="Instagram @napiripu"
+                 class="w-10 h-10 rounded-xl flex items-center justify-center transition-all hover:scale-110 footer-social-btn footer-social-ig">
+                <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <rect x="2" y="2" width="20" height="20" rx="5" ry="5"/>
+                  <path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"/>
+                  <line x1="17.5" y1="6.5" x2="17.51" y2="6.5"/>
+                </svg>
+              </a>
 
-          <div>
-            <h4 class="font-semibold text-white text-sm mb-3">Voucher Spesial</h4>
-            <div class="p-3 rounded-2xl bg-white/5 border border-white/10 text-xs space-y-2">
-              <p class="text-gray-300">Gunakan kode promo saat checkout:</p>
-              <div class="flex items-center justify-between p-2 rounded-xl bg-[#060d17] border border-pink-500/30">
-                <span class="font-mono font-bold text-[#FF85A1]">NAPIRIPU26</span>
-                <button @click="copyVoucher('NAPIRIPU26')" class="text-[10px] px-2 py-0.5 rounded bg-pink-500/20 text-pink-300 hover:bg-pink-500/30 font-bold">
-                  Salin
-                </button>
-              </div>
+              <!-- TikTok -->
+              <a href="https://www.tiktok.com/@napiripu?_r=1&_t=ZS-99zh9lRWOsH" target="_blank" rel="noopener" aria-label="TikTok @napiripu" title="TikTok @napiripu"
+                 class="w-10 h-10 rounded-xl flex items-center justify-center transition-all hover:scale-110 footer-social-btn footer-social-tt">
+                <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="currentColor">
+                  <path d="M19.59 6.69a4.83 4.83 0 0 1-3.77-4.25V2h-3.45v13.67a2.89 2.89 0 0 1-5.2 1.74 2.89 2.89 0 0 1 2.31-4.64 2.93 2.93 0 0 1 .88.13V9.4a6.84 6.84 0 0 0-1-.05A6.33 6.33 0 0 0 5.8 20.1a6.34 6.34 0 0 0 10.86-4.43v-7a8.16 8.16 0 0 0 4.77 1.52v-3.4a4.85 4.85 0 0 1-1.84-.1z"/>
+                </svg>
+              </a>
+
+              <!-- X (Twitter) -->
+              <a href="https://x.com/napiripu" target="_blank" rel="noopener" aria-label="X @napiripu" title="X @napiripu"
+                 class="w-10 h-10 rounded-xl flex items-center justify-center transition-all hover:scale-110 footer-social-btn footer-social-x">
+                <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
+                  <path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/>
+                </svg>
+              </a>
             </div>
           </div>
         </div>
 
-        <div class="border-t border-white/10 mt-8 pt-6 flex flex-col sm:flex-row items-center justify-between text-xs text-gray-500 gap-2">
-          <p>© 2026 NAPIRIPU Studio. Semua hak cipta dilindungi.</p>
-          <p class="text-gray-400">Crafted with 💖 for Carats & K-Pop Lovers</p>
+        <!-- Bottom Copyright -->
+        <div class="pt-6 flex flex-col sm:flex-row items-center justify-between gap-3 text-[11px] footer-bottom">
+          <p>© 2026 NAPIRIPU. All rights reserved.</p>
+          <p>NAPIRIPU — Official &amp; Fanmade K-Pop Store</p>
         </div>
       </div>
     </footer>
 
-    <!-- ═══ INTERACTIVE K-POP AMBIENT MUSIC / SOUND PLAYER WIDGET ═══ -->
-    <div class="fixed bottom-5 right-5 z-40 flex items-center gap-2">
-      <div v-if="!isMusicMinimized"
-           class="p-2.5 pl-3.5 pr-3 rounded-2xl glass-dark border border-white/15 shadow-2xl flex items-center gap-3 animate-fadeIn">
-        <!-- Soundwave Equalizer Animation -->
-        <div class="flex items-center gap-0.5 h-4">
-          <div v-for="n in 4" :key="n"
-               class="w-1 bg-gradient-to-t from-[#89CFF0] to-[#FF85A1] rounded-full"
-               :class="isPlayingMusic ? 'animate-pulse' : 'h-1.5'"
-               :style="{ height: isPlayingMusic ? (10 + (n * 3)) + 'px' : '4px', animationDuration: (0.4 + (n * 0.2)) + 's' }"></div>
-        </div>
-        <div>
-          <p class="text-[10px] font-bold text-white tracking-wider">NAPIRIPU Lo-Fi</p>
-          <p class="text-[9px] text-gray-400 font-mono">{{ isPlayingMusic ? 'Playing SVT Beat 🎵' : 'Audio Muted' }}</p>
-        </div>
-        <button @click="toggleMusic" class="w-7 h-7 rounded-full bg-pink-500 text-[#060d17] flex items-center justify-center text-xs font-bold hover:scale-110 transition shadow">
-          {{ isPlayingMusic ? '⏸' : '▶' }}
-        </button>
-        <button @click="isMusicMinimized = true" class="text-[10px] text-gray-400 hover:text-white ml-1">✕</button>
-      </div>
-
-      <button v-else @click="isMusicMinimized = false"
-              class="w-10 h-10 rounded-2xl glass border border-white/15 text-sm flex items-center justify-center hover:scale-110 transition shadow-xl"
-              title="Buka K-Pop Ambient Player">
-        🎵
-      </button>
-    </div>
-
-    <!-- Hidden Audio Element -->
-    <audio ref="audioPlayer" loop src="https://cdn.pixabay.com/download/audio/2022/05/27/audio_1808fbf07a.mp3?filename=lofi-study-112191.mp3"></audio>
-
     <!-- ═══ GLOBAL TOAST NOTIFICATION ═══ -->
     <Transition name="slide-up">
       <div v-if="toast.show"
-           class="fixed bottom-6 left-6 z-50 glass-dark rounded-2xl px-5 py-3 border border-white/20 shadow-2xl flex items-center gap-3 text-xs text-white">
-        <span class="text-base">{{ toast.type === 'success' ? '✨' : 'ℹ️' }}</span>
+           role="status"
+           class="fixed bottom-6 left-6 z-50 glass-dark rounded-xl px-4 py-3 border border-white/15 shadow-xl flex items-center gap-3 text-xs text-white">
+        <svg v-if="toast.type === 'success'" aria-hidden="true" class="w-4 h-4 text-emerald-400 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+        </svg>
+        <svg v-else aria-hidden="true" class="w-4 h-4 text-[#89CFF0] shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <circle cx="12" cy="12" r="10"/><path stroke-linecap="round" stroke-linejoin="round" d="M12 16v-4m0-4h.01"/>
+        </svg>
         <span>{{ toast.message }}</span>
-        <button @click="toast.show = false" class="text-gray-400 hover:text-white ml-2 text-xs">✕</button>
+        <button type="button" @click="toast.show = false" aria-label="Tutup notifikasi" class="text-gray-400 hover:text-white ml-2 p-1 rounded">
+          <svg aria-hidden="true" class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+        </button>
       </div>
     </Transition>
   </div>
 </template>
 
 <script setup>
-import { ref, onMounted, onUnmounted } from 'vue';
+import { ref, computed, nextTick, onMounted, onUnmounted } from 'vue';
 import { Link, router, usePage } from '@inertiajs/vue3';
+import { useEscapeKey } from '@/composables/useEscapeKey';
+import { navigateToHomeSection, getStickyHeaderHeight } from '@/composables/useSmoothSlide';
 
 defineProps({
   cartCount: { type: Number, default: 0 },
@@ -353,12 +404,92 @@ defineProps({
 
 const page = usePage();
 
+const headerRef = ref(null);
 const showAnnouncement = ref(true);
-const showSearch = ref(false);
 const showMobileMenu = ref(false);
 const showUserMenu = ref(false);
 const showTrackModal = ref(false);
-const searchQuery = ref('');
+const activeHomeSection = ref('top');
+
+const isOnHome = computed(() => {
+  const url = page.url || '/';
+  return url === '/' || url.startsWith('/?') || url.startsWith('/#');
+});
+
+const footerCategories = ['BabyTEEN', 'Wonwoo Edition', 'Going SVT Animal', 'SVT Wizard'];
+
+let scrollSpyPausedUntil = 0;
+let scrollSpyRaf = null;
+
+const handleHomeLink = (section, category = null) => {
+  showMobileMenu.value = false;
+  if (isOnHome.value) {
+    activeHomeSection.value = section;
+    scrollSpyPausedUntil = Date.now() + 1900;
+  }
+  navigateToHomeSection(section, category);
+};
+
+const syncActiveHomeSectionFromScroll = () => {
+  if (!isOnHome.value || Date.now() < scrollSpyPausedUntil) return;
+  const headerH = getStickyHeaderHeight();
+  const gateEl = document.getElementById('gate');
+  const catEl = document.getElementById('catSticky') || document.getElementById('catalog');
+
+  const nearBottom = window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 48;
+  if (gateEl && (gateEl.getBoundingClientRect().top <= headerH + window.innerHeight * 0.42 || nearBottom)) {
+    activeHomeSection.value = 'gate';
+    return;
+  }
+  if (catEl && catEl.getBoundingClientRect().top <= headerH + 64) {
+    activeHomeSection.value = 'catalog';
+    return;
+  }
+  activeHomeSection.value = 'top';
+};
+
+const onScrollSpy = () => {
+  if (scrollSpyRaf !== null) return;
+  scrollSpyRaf = requestAnimationFrame(() => {
+    scrollSpyRaf = null;
+    syncActiveHomeSectionFromScroll();
+  });
+};
+
+const handleSectionChanged = (e) => {
+  const payload = typeof e.detail === 'object' && e.detail !== null ? e.detail : { section: e.detail, duration: 1200 };
+  const nextSection = payload.section || 'top';
+  const pauseMs = Number(payload.duration || 1200) + 100;
+  if (nextSection === 'catalog' || nextSection === 'gate' || nextSection === 'top') {
+    activeHomeSection.value = nextSection;
+    scrollSpyPausedUntil = Date.now() + pauseMs;
+  }
+};
+
+useEscapeKey(() => showTrackModal.value, () => { showTrackModal.value = false; });
+useEscapeKey(() => showMobileMenu.value, () => { showMobileMenu.value = false; });
+useEscapeKey(() => showUserMenu.value, () => { showUserMenu.value = false; });
+
+// Announcements list matching template
+const announcements = [
+  { text: 'NEW! SEVENTEEN BabyTEEN Drops — Pre-order sekarang!', color: 'pk' },
+  { text: 'FLASH Sale 40% OFF — Kode: NAPIRIPU26', color: 'bl' },
+  { text: 'Gratis ongkir min. Rp150.000 ke seluruh Indonesia', color: 'pk' },
+  { text: 'Wonwoo Gamer Cat restock — Stok terbatas!', color: 'bl' },
+  { text: 'Member baru: Bonus photocard gratis di pesanan pertama', color: 'pk' },
+];
+
+const updateHeaderHeightVar = () => {
+  nextTick(() => {
+    const h = headerRef.value?.offsetHeight || (showAnnouncement.value ? 102 : 64);
+    document.documentElement.style.setProperty('--header-h', `${h}px`);
+  });
+};
+
+const dismissAnn = () => {
+  showAnnouncement.value = false;
+  updateHeaderHeightVar();
+};
 
 // Wishlist Count
 const wishlistCount = ref(0);
@@ -421,31 +552,12 @@ const lookupOrder = async () => {
 const getLookupSteps = (order) => {
   const st = order.status;
   return [
-    { label: 'Diterima', done: true },
-    { label: 'Lunas', done: ['paid', 'processing', 'shipped', 'delivered', 'completed'].includes(st) || !!order.payment },
-    { label: 'Dikemas', done: ['processing', 'shipped', 'delivered', 'completed'].includes(st) },
-    { label: 'Dikirim', done: ['shipped', 'delivered', 'completed'].includes(st) },
-    { label: 'Selesai', done: ['delivered', 'completed'].includes(st) },
+    { label: 'Pesanan Diterima', done: true },
+    { label: 'Pembayaran Lunas', done: ['paid', 'processing', 'shipped', 'delivered', 'completed'].includes(st) || !!order.payment },
+    { label: 'Sedang Dikemas', done: ['processing', 'shipped', 'delivered', 'completed'].includes(st) },
+    { label: 'Dalam Pengiriman', done: ['shipped', 'delivered', 'completed'].includes(st) },
+    { label: 'Sampai Tujuan', done: ['delivered', 'completed'].includes(st) },
   ];
-};
-
-// Audio Player
-const audioPlayer = ref(null);
-const isPlayingMusic = ref(false);
-const isMusicMinimized = ref(false);
-
-const toggleMusic = () => {
-  if (!audioPlayer.value) return;
-  if (isPlayingMusic.value) {
-    audioPlayer.value.pause();
-    isPlayingMusic.value = false;
-  } else {
-    audioPlayer.value.play().then(() => {
-      isPlayingMusic.value = true;
-    }).catch(() => {
-      isPlayingMusic.value = false;
-    });
-  }
 };
 
 // Global Toast
@@ -460,34 +572,63 @@ const showToast = (message, type = 'success') => {
   }, 3500);
 };
 
-const copyVoucher = (code) => {
-  navigator.clipboard.writeText(code);
-  showToast(`✨ Kode voucher ${code} berhasil disalin!`);
-};
-
-const doSearch = () => {
-  if (searchQuery.value.trim()) {
-    router.get(route('products.index'), { search: searchQuery.value });
-    showSearch.value = false;
-  }
-};
-
 const logout = () => {
   router.post(route('logout'));
   showUserMenu.value = false;
 };
 
-// Event Listeners for Toast & Wishlist
 const handleToastEvent = (e) => {
   if (e.detail?.message) {
     showToast(e.detail.message, e.detail.type || 'success');
   }
 };
 
+const THEME_KEY = 'napiripu_theme';
+const resolveStoredTheme = () => {
+  try {
+    const saved = localStorage.getItem(THEME_KEY);
+    return saved === 'dark' || saved === 'light' ? saved : 'light';
+  } catch (e) {
+    return 'light';
+  }
+};
+
+const theme = ref(resolveStoredTheme());
+
+const applyTheme = (val) => {
+  const next = val === 'dark' ? 'dark' : 'light';
+  theme.value = next;
+  if (typeof document !== 'undefined') {
+    document.documentElement.setAttribute('data-theme', next);
+  }
+  try {
+    localStorage.setItem(THEME_KEY, next);
+  } catch (e) {}
+};
+
+const toggleTheme = () => {
+  applyTheme(theme.value === 'dark' ? 'light' : 'dark');
+};
+
 onMounted(() => {
+  applyTheme(resolveStoredTheme());
+  updateHeaderHeightVar();
   updateWishlistCount();
   window.addEventListener('napiripu-wishlist-updated', updateWishlistCount);
   window.addEventListener('napiripu-toast', handleToastEvent);
+  window.addEventListener('napiripu-section-changed', handleSectionChanged);
+  window.addEventListener('scroll', onScrollSpy, { passive: true });
+  window.addEventListener('resize', updateHeaderHeightVar, { passive: true });
+
+  if (isOnHome.value) {
+    const initialHash = window.location.hash.replace('#', '');
+    if (['catalog', 'gate'].includes(initialHash)) {
+      activeHomeSection.value = initialHash;
+      scrollSpyPausedUntil = Date.now() + 1900;
+    } else {
+      syncActiveHomeSectionFromScroll();
+    }
+  }
 
   if (page.props.flash?.success) {
     showToast(page.props.flash.success, 'success');
@@ -497,23 +638,30 @@ onMounted(() => {
 onUnmounted(() => {
   window.removeEventListener('napiripu-wishlist-updated', updateWishlistCount);
   window.removeEventListener('napiripu-toast', handleToastEvent);
-  if (audioPlayer.value) {
-    audioPlayer.value.pause();
-  }
+  window.removeEventListener('napiripu-section-changed', handleSectionChanged);
+  window.removeEventListener('scroll', onScrollSpy);
+  window.removeEventListener('resize', updateHeaderHeightVar);
+  if (scrollSpyRaf !== null) cancelAnimationFrame(scrollSpyRaf);
+  queueMicrotask(() => {
+    if (typeof document !== 'undefined' && !document.querySelector('.customer-shell')) {
+      document.documentElement.removeAttribute('data-theme');
+    }
+  });
 });
 </script>
 
 <style scoped>
 .nav-link {
-  font-size: 0.875rem;
-  font-weight: 500;
-  color: #c8cdd3;
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  color: var(--ow);
   transition: all 0.2s;
   position: relative;
   padding: 0.25rem 0;
 }
 .nav-link:hover, .nav-link.active {
-  color: #fff;
+  color: var(--wh);
 }
 .nav-link.active::after {
   content: '';
@@ -523,20 +671,13 @@ onUnmounted(() => {
   width: 100%;
   height: 2px;
   border-radius: 2px;
-  background: linear-gradient(135deg, #89CFF0, #FF85A1);
+  background: linear-gradient(90deg, #89CFF0, #FF85A1);
 }
 .slide-up-enter-active, .slide-up-leave-active {
-  transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+  transition: opacity 0.2s cubic-bezier(0.16, 1, 0.3, 1), transform 0.2s cubic-bezier(0.16, 1, 0.3, 1);
 }
 .slide-up-enter-from, .slide-up-leave-to {
   opacity: 0;
   transform: translateY(20px);
-}
-@keyframes marquee {
-  0% { transform: translateX(100%); }
-  100% { transform: translateX(-100%); }
-}
-.animate-marquee {
-  animation: marquee 25s linear infinite;
 }
 </style>

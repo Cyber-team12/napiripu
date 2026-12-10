@@ -8,6 +8,8 @@ use App\Http\Controllers\CartController;
 use App\Http\Controllers\CheckoutController;
 use App\Http\Controllers\OrderController;
 use App\Http\Controllers\CommissionController;
+use App\Http\Controllers\BiteshipWebhookController;
+use App\Http\Controllers\MidtransWebhookController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\Admin\DashboardController as AdminDashboardController;
 use App\Http\Controllers\Admin\ProductController as AdminProductController;
@@ -51,12 +53,16 @@ Route::middleware('auth')->group(function () {
 
     // Checkout
     Route::get('/checkout', [CheckoutController::class, 'index'])->name('checkout.index');
+    Route::get('/checkout/areas', [CheckoutController::class, 'searchAreas'])->name('checkout.areas');
+    Route::post('/checkout/shipping-rates', [CheckoutController::class, 'rates'])->name('checkout.rates');
     Route::post('/checkout', [CheckoutController::class, 'store'])->name('checkout.store');
 
     // Orders
     Route::get('/orders', [OrderController::class, 'index'])->name('orders.index');
     Route::get('/orders/{order}', [OrderController::class, 'show'])->name('orders.show');
     Route::get('/orders/{order}/track', [OrderController::class, 'track'])->name('orders.track');
+    Route::post('/orders/{order}/check-payment', [OrderController::class, 'checkPayment'])->name('orders.check-payment');
+    Route::post('/orders/{order}/refresh-tracking', [OrderController::class, 'refreshTracking'])->name('orders.refresh-tracking');
 
     // Commission
     Route::post('/commission', [CommissionController::class, 'store'])->name('commission.store');
@@ -66,6 +72,10 @@ Route::middleware('auth')->group(function () {
     Route::put('/profile', [ProfileController::class, 'update'])->name('profile.update');
     Route::put('/profile/password', [ProfileController::class, 'updatePassword'])->name('profile.password');
 });
+
+// Midtrans & Biteship Webhooks (CSRF-exempt in bootstrap/app.php)
+Route::post('/midtrans/webhook', [MidtransWebhookController::class, 'handle'])->name('midtrans.webhook');
+Route::post('/biteship/webhook', [BiteshipWebhookController::class, 'handle'])->name('biteship.webhook');
 
 // Public Order Quick Tracking API
 Route::get('/orders/lookup/{orderNumber}', [OrderController::class, 'lookup'])->name('orders.lookup');
@@ -98,9 +108,13 @@ Route::prefix('admin')->middleware(['auth', 'admin'])->name('admin.')->group(fun
     Route::get('/shipping', [AdminShipmentController::class, 'index'])->name('shipping.index');
     Route::post('/shipping', [AdminShipmentController::class, 'store'])->name('shipping.store');
     Route::patch('/shipping/{shipment}', [AdminShipmentController::class, 'update'])->name('shipping.update');
+    Route::post('/shipping/{shipment}/book-biteship', [AdminShipmentController::class, 'bookWithBiteship'])->name('shipping.book-biteship');
+    Route::post('/shipping/{shipment}/sync-biteship', [AdminShipmentController::class, 'syncTracking'])->name('shipping.sync-biteship');
 
     // Customers
     Route::get('/customers', [AdminCustomerController::class, 'index'])->name('customers.index');
+    Route::put('/customers/{customer}', [AdminCustomerController::class, 'update'])->name('customers.update');
+    Route::delete('/customers/{customer}', [AdminCustomerController::class, 'destroy'])->name('customers.destroy');
 
     // Promotions
     Route::get('/promotions', [AdminPromotionController::class, 'index'])->name('promotions.index');

@@ -130,11 +130,11 @@ class HomeController extends Controller
 
         // Announcements
         $announcements = [
-            ['text' => '🔥 NEW! SEVENTEEN BabyTEEN Drops — Pre-order sekarang!', 'color' => 'pk'],
-            ['text' => '⚡ FLASH Sale 40% OFF — Kode: NAPIRIPU26', 'color' => 'bl'],
-            ['text' => '🚚 Gratis ongkir min. Rp150.000 ke seluruh Indonesia', 'color' => 'pk'],
-            ['text' => '✦ Wonwoo Gamer Cat restock — Stok terbatas!', 'color' => 'bl'],
-            ['text' => '🎁 Member baru? Bonus photocard gratis di pesanan pertama', 'color' => 'pk'],
+            ['text' => 'NEW · SEVENTEEN BabyTEEN Drops — Pre-order dibuka', 'color' => 'pk'],
+            ['text' => 'FLASH SALE · Diskon 40% dengan kode NAPIRIPU26', 'color' => 'bl'],
+            ['text' => 'ONGKIR · Gratis ongkir minimal Rp150.000 seluruh Indonesia', 'color' => 'pk'],
+            ['text' => 'RESTOCK · Wonwoo Gamer Cat tersedia dalam jumlah terbatas', 'color' => 'bl'],
+            ['text' => 'MEMBER · Bonus photocard eksklusif untuk pesanan pertama', 'color' => 'pk'],
         ];
 
         $dropDate = '2026-11-15T20:00:00+09:00';

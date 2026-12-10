@@ -6,10 +6,17 @@ use App\Http\Controllers\Controller;
 use App\Models\User;
 use App\Models\Order;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 
 class CustomerController extends Controller
 {
+    private function ensureCustomer(User $customer): void
+    {
+        abort_unless($customer->isCustomer(), 404);
+    }
+
     public function index(Request $request)
     {
         $query = User::where('role', 'customer')
@@ -50,7 +57,42 @@ class CustomerController extends Controller
         return Inertia::render('Admin/Customers', [
             'customers' => $customers,
             'stats' => $stats,
-            'filters' => $request->only(['search']),
+            'filters' => (object) $request->only(['search']),
         ]);
+    }
+
+    public function update(Request $request, User $customer)
+    {
+        $this->ensureCustomer($customer);
+
+        $validated = $request->validate([
+            'name' => ['required', 'string', 'max:255'],
+            'email' => ['required', 'email', 'max:255', Rule::unique('users', 'email')->ignore($customer->id)],
+            'phone' => ['nullable', 'string', 'max:30'],
+            'address' => ['nullable', 'string', 'max:500'],
+            'city' => ['nullable', 'string', 'max:100'],
+            'province' => ['nullable', 'string', 'max:100'],
+            'postal_code' => ['nullable', 'string', 'max:20'],
+            'password' => ['nullable', 'string', 'min:8'],
+        ]);
+
+        if (blank($validated['password'] ?? null)) {
+            unset($validated['password']);
+        }
+
+        $customer->update($validated);
+
+        return back()->with('success', 'Data customer berhasil diperbarui!');
+    }
+
+    public function destroy(User $customer)
+    {
+        $this->ensureCustomer($customer);
+
+        DB::transaction(function () use ($customer) {
+            $customer->delete();
+        });
+
+        return back()->with('success', 'Data customer berhasil dihapus!');
     }
 }

@@ -6,43 +6,50 @@
       <!-- ═══ HEADER / MEMBERSHIP CARD ═══ -->
       <div class="mb-10 grid lg:grid-cols-3 gap-6 items-stretch">
         <!-- Membership Card Graphic -->
-        <div class="lg:col-span-1 p-6 rounded-3xl relative overflow-hidden flex flex-col justify-between shadow-2xl transition-transform hover:scale-[1.01]"
-             style="background: linear-gradient(135deg, #13243f 0%, #0b1929 50%, #1e1330 100%); border: 1px solid rgba(255, 133, 161, 0.3); box-shadow: 0 10px 30px rgba(0,0,0,0.5), inset 0 0 40px rgba(137,207,240,0.1);">
-          <!-- Holographic Shimmer Effect -->
-          <div class="absolute -top-24 -right-24 w-48 h-48 rounded-full bg-pink-500/20 blur-3xl pointer-events-none"></div>
-          <div class="absolute -bottom-24 -left-24 w-48 h-48 rounded-full bg-blue-400/20 blur-3xl pointer-events-none"></div>
+        <div class="lg:col-span-1 p-6 rounded-3xl relative overflow-hidden flex flex-col justify-between vip-card hover:scale-[1.01] transition-transform duration-300">
+          <!-- Holographic Background Orbs -->
+          <div aria-hidden="true" class="pointer-events-none absolute -top-12 -right-12 w-40 h-40 rounded-full opacity-25" style="background:radial-gradient(circle,var(--accent-bl),transparent 70%);filter:blur(40px);"></div>
+          <div aria-hidden="true" class="pointer-events-none absolute -bottom-12 -left-12 w-40 h-40 rounded-full opacity-25" style="background:radial-gradient(circle,var(--accent-pk),transparent 70%);filter:blur(40px);"></div>
 
-          <div>
+          <div class="relative z-10">
             <div class="flex items-center justify-between mb-4">
               <div class="flex items-center gap-2">
-                <span class="text-xs font-mono font-bold tracking-widest px-2.5 py-1 rounded-full bg-pink-500/20 text-[#FF85A1] border border-pink-500/30">
-                  ✨ CARAT VIP MEMBER
+                <span class="text-[11px] font-mono font-bold tracking-widest px-2.5 py-1 rounded-full border"
+                      style="color:var(--accent-pk);border-color:rgba(255,133,161,.35);background:rgba(255,133,161,.12);">
+                  VIP CARAT MEMBER
                 </span>
               </div>
-              <span class="font-display font-bold text-lg gradient-text">NAPIRIPU</span>
+              <div class="flex items-center gap-2">
+                <div class="w-6 h-6 rounded-lg flex items-center justify-center keep-dark-text text-[#060d17] bg-gradient-to-br from-[#89CFF0] to-[#FF85A1] shadow">
+                  <svg aria-hidden="true" width="12" height="12" viewBox="0 0 24 24" fill="currentColor">
+                    <path d="M12 2L14.8 9.2L22 12L14.8 14.8L12 22L9.2 14.8L2 12L9.2 9.2L12 2Z"/>
+                  </svg>
+                </div>
+                <span class="font-display font-bold text-lg text-white">NAPIRIPU<span style="color:var(--accent-pk);">.</span></span>
+              </div>
             </div>
 
             <!-- Member Info -->
             <div class="flex items-center gap-4 mt-6">
-              <div class="relative group cursor-pointer" @click="activeTab = 'biodata'">
-                <div class="w-16 h-16 rounded-2xl p-0.5 bg-gradient-to-tr from-[#89CFF0] to-[#FF85A1] shadow-lg">
-                  <div class="w-full h-full rounded-2xl bg-[#0b1929] overflow-hidden flex items-center justify-center">
-                    <img v-if="user.avatar" :src="user.avatar" alt="Avatar" class="w-full h-full object-cover">
-                    <span v-else class="text-2xl font-bold font-display text-[#89CFF0]">
+              <button type="button" @click="activeTab = 'biodata'" aria-label="Pilih avatar profil" class="relative group cursor-pointer text-left">
+                <div class="w-16 h-16 rounded-2xl p-0.5 bg-gradient-to-tr from-[#89CFF0] to-[#FF85A1] shadow-md transition-transform group-hover:scale-105">
+                  <div class="w-full h-full rounded-[14px] overflow-hidden flex items-center justify-center" style="background:var(--nv2);">
+                    <img v-if="user.avatar" :src="user.avatar" :alt="'Avatar ' + user.name" class="w-full h-full object-cover">
+                    <span v-else class="text-2xl font-bold font-display gradient-text">
                       {{ user.name.charAt(0).toUpperCase() }}
                     </span>
                   </div>
                 </div>
-                <div class="absolute -bottom-1 -right-1 w-6 h-6 rounded-full bg-[#FF85A1] text-[#060d17] flex items-center justify-center text-xs font-bold shadow">
-                  ★
+                <div class="absolute -bottom-1 -right-1 w-6 h-6 rounded-full bg-gradient-to-r from-[#89CFF0] to-[#FF85A1] text-[#060d17] keep-dark-text flex items-center justify-center shadow">
+                  <svg aria-hidden="true" class="w-3 h-3" fill="currentColor" viewBox="0 0 24 24"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>
                 </div>
-              </div>
+              </button>
               <div>
-                <h2 class="text-lg font-bold text-white leading-tight">{{ user.name }}</h2>
+                <h1 class="text-lg font-bold text-white leading-tight">{{ user.name }}</h1>
                 <p class="text-xs text-gray-400 mt-0.5">{{ user.email }}</p>
-                <div class="flex items-center gap-2 mt-2 text-[11px] font-mono text-[#89CFF0]">
+                <div class="flex items-center gap-2 mt-2 text-[11px] font-mono tabular-nums" style="color:var(--accent-bl);">
                   <span>Bias: {{ userBias || 'SEVENTEEN' }}</span>
-                  <span>•</span>
+                  <span aria-hidden="true">•</span>
                   <span>Point: {{ userPoints }} PTS</span>
                 </div>
               </div>
@@ -53,64 +60,81 @@
           <div class="mt-8 pt-4 border-t border-white/10 flex items-center justify-between">
             <div>
               <p class="text-[9px] uppercase tracking-widest text-gray-400 font-mono">Member ID</p>
-              <p class="font-mono text-xs font-bold text-white tracking-wider">NPP-CARAT-{{ String(user.id).padStart(6, '0') }}</p>
+              <p class="font-mono tabular-nums text-xs font-bold text-white tracking-wider">NPP-CARAT-{{ String(user.id).padStart(6, '0') }}</p>
             </div>
-            <!-- Simulated Mini Barcode -->
-            <div class="flex items-center gap-0.5 h-6 opacity-60">
-              <div v-for="n in 24" :key="n" :style="{ width: (n % 3 === 0 ? '3px' : '1.5px'), height: '100%', background: '#fff' }"></div>
+            <!-- Mini Barcode -->
+            <div class="flex items-center gap-0.5 h-6 opacity-60" aria-hidden="true">
+              <div v-for="n in 24" :key="n" :style="{ width: (n % 3 === 0 ? '3px' : '1.5px'), height: '100%', background: 'var(--wh)' }"></div>
             </div>
           </div>
         </div>
 
         <!-- Quick Summary Stats -->
         <div class="lg:col-span-2 grid sm:grid-cols-3 gap-4">
-          <div class="p-5 rounded-2xl bg-[#0b1929]/80 border border-white/10 flex flex-col justify-between hover:border-blue-400/40 transition">
+          <div class="glass-card p-5 flex flex-col justify-between transition-all hover:-translate-y-1">
             <div class="flex items-center justify-between text-gray-400 text-xs">
-              <span>Total Pesanan</span>
-              <span class="p-2 rounded-xl bg-blue-500/10 text-[#89CFF0]">📦</span>
+              <span class="font-semibold uppercase tracking-wider text-[11px]">Total Pesanan</span>
+              <span class="p-2 rounded-lg" style="background:rgba(137,207,240,.14);color:var(--accent-bl);">
+                <svg aria-hidden="true" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"/>
+                </svg>
+              </span>
             </div>
             <div class="mt-4">
-              <p class="text-3xl font-bold font-display text-white">{{ orders.length }}</p>
+              <p class="text-3xl font-bold font-display tabular-nums text-white">{{ orders.length }}</p>
               <p class="text-[11px] text-gray-400 mt-1">Pesanan tersimpan di akun</p>
             </div>
           </div>
 
-          <div class="p-5 rounded-2xl bg-[#0b1929]/80 border border-white/10 flex flex-col justify-between hover:border-pink-400/40 transition">
+          <div class="glass-card p-5 flex flex-col justify-between transition-all hover:-translate-y-1">
             <div class="flex items-center justify-between text-gray-400 text-xs">
-              <span>Dalam Pengiriman</span>
-              <span class="p-2 rounded-xl bg-pink-500/10 text-[#FF85A1]">🚚</span>
+              <span class="font-semibold uppercase tracking-wider text-[11px]">Dalam Pengiriman</span>
+              <span class="p-2 rounded-lg" style="background:rgba(255,133,161,.14);color:var(--accent-pk);">
+                <svg aria-hidden="true" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path d="M14 18V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v11a1 1 0 0 0 1 1h2"/><path d="M15 18H9"/><path d="M19 18h2a1 1 0 0 0 1-1v-3.65a1 1 0 0 0-.22-.624l-3.48-4.35A1 1 0 0 0 17.52 8H14"/><circle cx="17" cy="18" r="2"/><circle cx="7" cy="18" r="2"/>
+                </svg>
+              </span>
             </div>
             <div class="mt-4">
-              <p class="text-3xl font-bold font-display text-pink-400">{{ activeShipmentCount }}</p>
+              <p class="text-3xl font-bold font-display tabular-nums" style="color:var(--accent-pk);">{{ activeShipmentCount }}</p>
               <p class="text-[11px] text-gray-400 mt-1">Paket sedang menuju rumahmu</p>
             </div>
           </div>
 
-          <div class="p-5 rounded-2xl bg-[#0b1929]/80 border border-white/10 flex flex-col justify-between hover:border-amber-400/40 transition">
+          <div class="glass-card p-5 flex flex-col justify-between transition-all hover:-translate-y-1">
             <div class="flex items-center justify-between text-gray-400 text-xs">
-              <span>Voucher Aktif</span>
-              <span class="p-2 rounded-xl bg-amber-500/10 text-amber-300">🎟️</span>
+              <span class="font-semibold uppercase tracking-wider text-[11px]">Promo Aktif</span>
+              <span class="p-2 rounded-lg bg-amber-500/15 text-amber-500">
+                <svg aria-hidden="true" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M2 9a3 3 0 0 1 0 6v2a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-2a3 3 0 0 1 0-6V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2Z"/><path stroke-linecap="round" stroke-linejoin="round" d="M13 5v2m0 4v2m0 4v2"/>
+                </svg>
+              </span>
             </div>
             <div class="mt-4">
-              <p class="text-3xl font-bold font-display text-amber-300">2 Kupon</p>
-              <button @click="copyVoucher('NAPIRIPU26')" class="text-[11px] text-left text-[#89CFF0] hover:underline mt-1 block">
-                Salin: NAPIRIPU26 (Diskon 15%)
+              <p class="text-3xl font-bold font-display tabular-nums text-white">{{ activePromotions?.length || 0 }} Promo</p>
+              <button v-if="activePromotions?.length > 0" type="button" @click="copyVoucher(activePromotions[0].code)" class="text-[11px] text-left hover:underline mt-1 block font-mono" style="color:var(--accent-bl);">
+                Salin: {{ activePromotions[0].code }} ({{ activePromotions[0].type === 'percentage' ? activePromotions[0].value + '%' : formatPrice(activePromotions[0].value) }})
               </button>
+              <p v-else class="text-[11px] text-gray-400 mt-1">Belum ada kode promo aktif</p>
             </div>
           </div>
         </div>
       </div>
 
       <!-- ═══ MAIN INTERACTIVE TABS ═══ -->
-      <div class="bg-[#0b1929]/90 border border-white/10 rounded-3xl p-6 sm:p-8 backdrop-blur-xl shadow-xl">
+      <div class="glass-dark rounded-3xl p-6 sm:p-8 shadow-2xl border border-white/10">
         <!-- Tab Navigation Bar -->
         <div class="flex items-center gap-2 overflow-x-auto pb-4 border-b border-white/10 no-sb" style="scrollbar-width:none;">
-          <button v-for="tab in tabs" :key="tab.id" @click="activeTab = tab.id"
-                  class="flex items-center gap-2 px-5 py-2.5 rounded-xl text-xs font-semibold uppercase tracking-wider transition-all whitespace-nowrap"
-                  :class="activeTab === tab.id ? 'bg-gradient-to-r from-[#89CFF0] to-[#FF85A1] text-[#060d17] font-bold shadow-lg shadow-blue-500/20' : 'text-gray-300 hover:bg-white/5'">
-            <span>{{ tab.icon }}</span>
+          <button v-for="tab in tabs" :key="tab.id" type="button" @click="activeTab = tab.id"
+                  class="flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-semibold uppercase tracking-wider transition-all whitespace-nowrap"
+                  :class="activeTab === tab.id ? 'bg-gradient-to-r from-[#89CFF0] to-[#FF85A1] text-[#060d17] keep-dark-text font-bold shadow-lg' : 'glass text-gray-300 hover:text-white'">
+            <svg v-if="tab.id === 'biodata'" aria-hidden="true" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+            <svg v-else-if="tab.id === 'alamat'" aria-hidden="true" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
+            <svg v-else-if="tab.id === 'wishlist'" aria-hidden="true" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/></svg>
+            <svg v-else-if="tab.id === 'pesanan'" aria-hidden="true" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"/></svg>
+            <svg v-else aria-hidden="true" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
             <span>{{ tab.label }}</span>
-            <span v-if="tab.badge" class="ml-1 px-1.5 py-0.2 rounded-full text-[10px] bg-pink-500 text-white font-bold">
+            <span v-if="tab.badge" class="ml-1 px-1.5 py-0.2 rounded-md text-[10px] bg-pink-600 text-white keep-white font-bold tabular-nums">
               {{ tab.badge }}
             </span>
           </button>
@@ -118,19 +142,19 @@
 
         <!-- ═══ TAB 1: BIODATA & BIAS ═══ -->
         <div v-if="activeTab === 'biodata'" class="pt-8">
-          <h3 class="text-lg font-bold text-white mb-2">Informasi Akun & Idol Favorit</h3>
+          <h3 class="text-lg font-bold text-white mb-2 font-display uppercase tracking-wide">Informasi Akun & Idol Favorit</h3>
           <p class="text-xs text-gray-400 mb-6">Sesuaikan identitas profil dan pilih bias favoritmu untuk personalisasi tokomu.</p>
 
           <form @submit.prevent="submitProfile" class="space-y-6 max-w-2xl">
             <!-- Avatar / Bias Selector -->
             <div>
-              <label class="block text-xs font-bold uppercase tracking-wider text-gray-300 mb-3">Pilih Avatar Bias (K-Pop Idol Icon)</label>
+              <span class="lbl mb-2.5 block">PILIH AVATAR BIAS (K-POP IDOL ICON)</span>
               <div class="flex flex-wrap gap-3">
                 <button v-for="bias in biasPresets" :key="bias.name" type="button"
                         @click="form.avatar = bias.icon"
-                        class="flex items-center gap-2.5 p-2 pr-3.5 rounded-2xl border transition-all text-xs"
-                        :class="form.avatar === bias.icon ? 'border-[#FF85A1] bg-pink-500/10 text-white shadow-md' : 'border-white/10 bg-[#060d17]/50 text-gray-400 hover:border-white/30'">
-                  <img :src="bias.icon" :alt="bias.name" class="w-8 h-8 rounded-xl object-cover">
+                        class="flex items-center gap-2.5 p-2 pr-3.5 rounded-2xl border transition-all text-xs hover:scale-[1.02]"
+                        :class="form.avatar === bias.icon ? 'border-[#FF85A1] bg-pink-500/20 text-white font-semibold shadow' : 'glass text-gray-300 hover:border-white/30'">
+                  <img :src="bias.icon" :alt="bias.name" class="w-8 h-8 rounded-lg object-cover">
                   <span class="font-semibold">{{ bias.name }}</span>
                 </button>
               </div>
@@ -139,75 +163,68 @@
             <!-- Nama & Email -->
             <div class="grid sm:grid-cols-2 gap-4">
               <div>
-                <label class="block text-xs font-semibold text-gray-300 mb-1.5">Nama Lengkap</label>
-                <input v-model="form.name" type="text" required
-                       class="w-full px-4 py-2.5 rounded-xl bg-[#060d17]/70 border border-white/10 text-white text-sm focus:border-[#89CFF0] focus:ring-1 focus:ring-[#89CFF0] outline-none">
-                <span v-if="form.errors.name" class="text-xs text-red-400 mt-1">{{ form.errors.name }}</span>
+                <label for="prof-name" class="lbl mb-1.5">NAMA LENGKAP</label>
+                <input id="prof-name" v-model="form.name" type="text" required class="inp text-sm" :class="{ '!border-red-500': form.errors.name }" placeholder="Nama lengkapmu">
+                <span v-if="form.errors.name" class="text-xs text-red-400 mt-1 block">{{ form.errors.name }}</span>
               </div>
               <div>
-                <label class="block text-xs font-semibold text-gray-300 mb-1.5">Alamat Email</label>
-                <input v-model="form.email" type="email" required
-                       class="w-full px-4 py-2.5 rounded-xl bg-[#060d17]/70 border border-white/10 text-white text-sm focus:border-[#89CFF0] focus:ring-1 focus:ring-[#89CFF0] outline-none">
-                <span v-if="form.errors.email" class="text-xs text-red-400 mt-1">{{ form.errors.email }}</span>
+                <label for="prof-email" class="lbl mb-1.5">ALAMAT EMAIL</label>
+                <input id="prof-email" v-model="form.email" type="email" required class="inp text-sm" :class="{ '!border-red-500': form.errors.email }" placeholder="email@contoh.com">
+                <span v-if="form.errors.email" class="text-xs text-red-400 mt-1 block">{{ form.errors.email }}</span>
               </div>
             </div>
 
             <!-- No. WhatsApp / Telepon -->
             <div>
-              <label class="block text-xs font-semibold text-gray-300 mb-1.5">Nomor WhatsApp / Telepon (Untuk Konfirmasi Pesanan & Resi)</label>
+              <label for="prof-phone" class="lbl mb-1.5">NOMOR WHATSAPP / TELEPON (UNTUK NOTIFIKASI RESI)</label>
               <div class="relative">
-                <span class="absolute left-4 top-2.5 text-sm text-gray-400 font-mono">+62</span>
-                <input v-model="formattedPhone" type="tel" placeholder="812-3456-7890"
-                       class="w-full pl-14 pr-4 py-2.5 rounded-xl bg-[#060d17]/70 border border-white/10 text-white text-sm focus:border-[#89CFF0] focus:ring-1 focus:ring-[#89CFF0] outline-none">
+                <span class="absolute left-4 top-2.5 text-sm text-gray-400 font-mono tabular-nums">+62</span>
+                <input id="prof-phone" v-model="formattedPhone" type="tel" placeholder="812-3456-7890" class="inp text-sm !pl-14" :class="{ '!border-red-500': form.errors.phone }">
               </div>
-              <span v-if="form.errors.phone" class="text-xs text-red-400 mt-1">{{ form.errors.phone }}</span>
+              <span v-if="form.errors.phone" class="text-xs text-red-400 mt-1 block">{{ form.errors.phone }}</span>
             </div>
 
             <button type="submit" :disabled="form.processing"
-                    class="px-6 py-2.5 rounded-xl bg-gradient-to-r from-[#89CFF0] to-[#FF85A1] text-[#060d17] font-bold text-sm transition hover:scale-105 disabled:opacity-50">
-              {{ form.processing ? 'Menyimpan...' : 'Simpan Perubahan ✨' }}
+                    class="btn-kpop !w-auto !py-2.5 !px-6 text-sm disabled:opacity-50">
+              {{ form.processing ? 'Menyimpan...' : 'Simpan Perubahan' }}
             </button>
           </form>
         </div>
 
         <!-- ═══ TAB 2: ALAMAT PENGIRIMAN ═══ -->
         <div v-if="activeTab === 'alamat'" class="pt-8">
-          <h3 class="text-lg font-bold text-white mb-2">Alamat Pengiriman Utama</h3>
+          <h3 class="text-lg font-bold text-white mb-2 font-display uppercase tracking-wide">Alamat Pengiriman Utama</h3>
           <p class="text-xs text-gray-400 mb-6">Alamat ini otomatis digunakan untuk kalkulasi ongkir kilat saat checkout.</p>
 
           <form @submit.prevent="submitProfile" class="space-y-4 max-w-2xl">
             <div class="grid sm:grid-cols-2 gap-4">
               <div>
-                <label class="block text-xs font-semibold text-gray-300 mb-1.5">Provinsi</label>
-                <select v-model="form.province"
-                        class="w-full px-4 py-2.5 rounded-xl bg-[#060d17]/70 border border-white/10 text-white text-sm focus:border-[#89CFF0] outline-none">
+                <label for="prof-province" class="lbl mb-1.5">PROVINSI</label>
+                <select id="prof-province" v-model="form.province" class="inp text-sm">
                   <option value="">— Pilih Provinsi —</option>
                   <option v-for="prov in provinceList" :key="prov" :value="prov">{{ prov }}</option>
                 </select>
               </div>
               <div>
-                <label class="block text-xs font-semibold text-gray-300 mb-1.5">Kota / Kabupaten</label>
-                <input v-model="form.city" type="text" placeholder="Contoh: Jakarta Selatan, Surabaya"
-                       class="w-full px-4 py-2.5 rounded-xl bg-[#060d17]/70 border border-white/10 text-white text-sm focus:border-[#89CFF0] outline-none">
+                <label for="prof-city" class="lbl mb-1.5">KOTA / KABUPATEN</label>
+                <input id="prof-city" v-model="form.city" type="text" placeholder="Contoh: Jakarta Selatan, Surabaya" class="inp text-sm">
               </div>
             </div>
 
             <div class="grid sm:grid-cols-3 gap-4">
               <div class="sm:col-span-2">
-                <label class="block text-xs font-semibold text-gray-300 mb-1.5">Alamat Lengkap (Jalan, No Rumah, RT/RW, Patokan)</label>
-                <textarea v-model="form.address" rows="3" placeholder="Jl. Mawar No. 17, RT 01/RW 02..."
-                          class="w-full px-4 py-2.5 rounded-xl bg-[#060d17]/70 border border-white/10 text-white text-sm focus:border-[#89CFF0] outline-none"></textarea>
+                <label for="prof-address" class="lbl mb-1.5">ALAMAT LENGKAP (JALAN, NO. RUMAH, RT/RW, PATOKAN)</label>
+                <textarea id="prof-address" v-model="form.address" rows="3" placeholder="Jl. Mawar No. 17, RT 01/RW 02..." class="inp text-sm"></textarea>
               </div>
               <div>
-                <label class="block text-xs font-semibold text-gray-300 mb-1.5">Kode Pos</label>
-                <input v-model="form.postal_code" type="text" placeholder="12345"
-                       class="w-full px-4 py-2.5 rounded-xl bg-[#060d17]/70 border border-white/10 text-white text-sm focus:border-[#89CFF0] outline-none">
+                <label for="prof-postal" class="lbl mb-1.5">KODE POS</label>
+                <input id="prof-postal" v-model="form.postal_code" type="text" placeholder="12345" class="inp text-sm">
               </div>
             </div>
 
             <button type="submit" :disabled="form.processing"
-                    class="px-6 py-2.5 rounded-xl bg-gradient-to-r from-[#89CFF0] to-[#FF85A1] text-[#060d17] font-bold text-sm transition hover:scale-105 disabled:opacity-50">
-              {{ form.processing ? 'Menyimpan...' : 'Simpan Alamat 📍' }}
+                    class="btn-kpop !w-auto !py-2.5 !px-6 text-sm disabled:opacity-50">
+              {{ form.processing ? 'Menyimpan...' : 'Simpan Alamat' }}
             </button>
           </form>
         </div>
@@ -216,43 +233,47 @@
         <div v-if="activeTab === 'wishlist'" class="pt-8">
           <div class="flex items-center justify-between mb-6">
             <div>
-              <h3 class="text-lg font-bold text-white">Wishlist Produk Impian</h3>
+              <h3 class="text-lg font-bold text-white font-display uppercase tracking-wide">Wishlist Produk Impian</h3>
               <p class="text-xs text-gray-400 mt-0.5">Produk official & fanmade yang kamu simpan untuk checkout nanti.</p>
             </div>
-            <span class="text-xs px-3 py-1 rounded-full bg-pink-500/20 text-[#FF85A1] font-mono font-bold">
+            <span class="text-xs px-3 py-1 rounded-md font-mono tabular-nums font-bold border" style="color:var(--accent-pk);border-color:rgba(219,39,119,.3);background:rgba(219,39,119,.08);">
               {{ wishlistItems.length }} Favorit
             </span>
           </div>
 
           <div v-if="wishlistItems.length > 0" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4">
             <div v-for="item in wishlistItems" :key="item.id"
-                 class="p-4 rounded-2xl bg-[#060d17]/60 border border-white/10 flex flex-col justify-between group hover:border-pink-500/30 transition">
+                 class="p-card flex flex-col justify-between group">
               <div class="relative overflow-hidden rounded-xl aspect-square mb-3">
-                <img :src="item.img" :alt="item.name" class="w-full h-full object-cover group-hover:scale-105 transition duration-300">
-                <button @click="removeFromWishlist(item.id)" title="Hapus dari wishlist"
-                        class="absolute top-2 right-2 w-7 h-7 rounded-full bg-black/60 text-pink-400 flex items-center justify-center hover:scale-110 transition">
-                  ✕
+                <img :src="item.img" :alt="item.name" class="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105">
+                <button type="button" @click="removeFromWishlist(item.id)" aria-label="Hapus dari wishlist" title="Hapus dari wishlist"
+                        class="absolute top-2 right-2 w-7 h-7 rounded-full bg-black/70 text-white keep-white flex items-center justify-center border border-white/15 hover:bg-red-600 transition-all hover:scale-110">
+                  <svg aria-hidden="true" class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
                 </button>
               </div>
               <div>
-                <span class="text-[9px] font-bold tracking-widest uppercase text-[#89CFF0]">{{ item.group || 'SEVENTEEN' }}</span>
+                <span class="text-[9px] font-bold tracking-widest uppercase font-mono" style="color:var(--accent-bl);">{{ item.group || 'SEVENTEEN' }}</span>
                 <h4 class="text-xs font-semibold text-white line-clamp-2 mt-0.5">{{ item.name }}</h4>
-                <p class="text-xs font-mono font-bold text-[#FF85A1] mt-1.5">{{ formatPrice(item.price) }}</p>
+                <p class="text-xs font-mono tabular-nums font-bold mt-1.5" style="color:var(--accent-pk);">{{ formatPrice(item.price) }}</p>
               </div>
-              <button @click="addWishlistToCart(item)"
-                      class="mt-3 w-full py-2 rounded-xl text-xs font-bold bg-gradient-to-r from-[#89CFF0] to-[#FF85A1] text-[#060d17] hover:scale-105 transition">
+              <button type="button" @click="addWishlistToCart(item)"
+                      class="mt-3 w-full py-2 rounded-lg text-xs font-bold btn-kpop">
                 + Keranjang
               </button>
             </div>
           </div>
 
           <!-- Empty State -->
-          <div v-else class="text-center py-16 text-gray-400">
-            <p class="text-4xl mb-3">💖</p>
+          <div v-else class="text-center py-16 text-gray-400 space-y-3">
+            <div class="w-12 h-12 mx-auto rounded-xl glass flex items-center justify-center">
+              <svg aria-hidden="true" class="w-6 h-6" style="color:var(--accent-pk);" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/>
+              </svg>
+            </div>
             <p class="text-sm font-semibold text-white">Wishlist kamu masih kosong</p>
-            <p class="text-xs text-gray-400 mt-1 max-w-sm mx-auto">Klik ikon hati pada produk di katalog untuk menyimpannya di sini.</p>
-            <Link :href="route('products.index')" class="inline-block mt-4 px-5 py-2 rounded-xl text-xs font-bold bg-blue-500/20 text-[#89CFF0] border border-blue-500/30 hover:bg-blue-500/30 transition">
-              Jelajahi Katalog →
+            <p class="text-xs text-gray-400 max-w-sm mx-auto">Klik ikon hati pada produk di katalog untuk menyimpannya di sini.</p>
+            <Link href="/#catalog" class="inline-block mt-2 px-5 py-2 rounded-lg text-xs font-bold btn-kpop !w-auto">
+              Jelajahi Katalog
             </Link>
           </div>
         </div>
@@ -261,25 +282,25 @@
         <div v-if="activeTab === 'pesanan'" class="pt-8">
           <div class="flex items-center justify-between mb-6">
             <div>
-              <h3 class="text-lg font-bold text-white">Riwayat & Lacak Pengiriman</h3>
+              <h3 class="text-lg font-bold text-white font-display uppercase tracking-wide">Riwayat & Lacak Pengiriman</h3>
               <p class="text-xs text-gray-400 mt-0.5">Pantau status pesanan dan posisi resi paket secara real-time.</p>
             </div>
           </div>
 
           <div v-if="orders.length > 0" class="space-y-4">
             <div v-for="order in orders" :key="order.id"
-                 class="p-5 rounded-2xl bg-[#060d17]/60 border border-white/10 hover:border-white/20 transition">
+                 class="glass rounded-2xl p-5 border border-white/10 transition-all hover:border-[#89CFF0]/40">
               <div class="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-white/10">
                 <div class="flex items-center gap-3">
-                  <span class="font-mono text-sm font-bold text-[#FF85A1]">{{ order.order_number }}</span>
+                  <span class="font-mono tabular-nums text-sm font-bold" style="color:var(--accent-pk);">{{ order.order_number }}</span>
                   <span class="text-xs text-gray-400">{{ formatDate(order.created_at) }}</span>
                 </div>
                 <div class="flex items-center gap-2">
-                  <span class="px-2.5 py-0.5 rounded-full text-xs font-semibold capitalize" :class="statusBadgeClass(order.status)">
+                  <span class="px-2.5 py-0.5 rounded-md text-xs font-semibold capitalize" :class="statusBadgeClass(order.status)">
                     {{ order.status }}
                   </span>
-                  <Link :href="route('orders.show', order.id)" class="text-xs font-semibold text-[#89CFF0] hover:underline">
-                    Detail Pesanan →
+                  <Link :href="route('orders.show', order.id)" class="text-xs font-semibold hover:underline" style="color:var(--accent-bl);">
+                    Detail Pesanan
                   </Link>
                 </div>
               </div>
@@ -287,8 +308,8 @@
               <!-- Item Summary -->
               <div class="py-3 flex flex-wrap items-center justify-between gap-4">
                 <div class="flex items-center gap-3">
-                  <div class="w-12 h-12 rounded-xl bg-white/5 overflow-hidden flex-shrink-0">
-                    <img v-if="order.items?.[0]?.product" :src="getProductImage(order.items[0].product)" class="w-full h-full object-cover">
+                  <div class="w-12 h-12 rounded-lg bg-white/5 overflow-hidden flex-shrink-0 border border-white/10">
+                    <img v-if="order.items?.[0]?.product" :src="getProductImage(order.items[0].product)" :alt="order.items[0].product?.name || 'Produk pesanan'" class="w-full h-full object-cover">
                   </div>
                   <div>
                     <p class="text-xs font-semibold text-white">
@@ -299,7 +320,7 @@
                     </p>
                     <p class="text-[11px] text-gray-400 mt-0.5">
                       Kurir: <span class="text-white">{{ order.shipment?.courier_name || 'JNE Express' }}</span>
-                      <span v-if="order.shipment?.tracking_number" class="ml-2 font-mono text-blue-300">
+                      <span v-if="order.shipment?.tracking_number" class="ml-2 font-mono tabular-nums" style="color:var(--accent-bl);">
                         Resi: {{ order.shipment.tracking_number }}
                       </span>
                     </p>
@@ -307,76 +328,90 @@
                 </div>
                 <div class="text-right">
                   <p class="text-[10px] uppercase text-gray-400 tracking-wider">Total Belanja</p>
-                  <p class="text-sm font-mono font-bold text-[#FF85A1]">{{ formatPrice(order.total_amount) }}</p>
+                  <p class="text-sm font-mono tabular-nums font-bold" style="color:var(--accent-pk);">{{ formatPrice(order.total || order.total_amount || 0) }}</p>
                 </div>
               </div>
 
               <!-- Quick Tracking Drawer Toggle -->
-              <div class="pt-2 border-t border-white/5 flex items-center justify-between">
-                <button @click="toggleOrderTracking(order.id)"
-                        class="text-xs font-semibold flex items-center gap-1.5 text-blue-300 hover:text-blue-200 transition">
-                  <span>{{ expandedTracking === order.id ? 'Tutup Status Pelacakan' : '📍 Lacak Live Status Paket' }}</span>
-                  <span>{{ expandedTracking === order.id ? '▲' : '▼' }}</span>
+              <div class="pt-2 border-t border-white/10 flex items-center justify-between">
+                <button type="button" @click="toggleOrderTracking(order.id)"
+                        class="text-xs font-semibold flex items-center gap-1.5 hover:underline transition-colors duration-150"
+                        style="color:var(--accent-bl);">
+                  <svg aria-hidden="true" class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/>
+                  </svg>
+                  <span>{{ expandedTracking === order.id ? 'Tutup Status Pelacakan' : 'Lacak Live Status Paket' }}</span>
+                  <svg aria-hidden="true" class="w-3.5 h-3.5 transition-transform duration-150" :class="expandedTracking === order.id ? 'rotate-180' : ''" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="m6 9 6 6 6-6"/>
+                  </svg>
                 </button>
-                <Link :href="route('orders.track', order.id)" class="text-xs text-gray-400 hover:text-white">
-                  Buka Pelacakan Penuh →
+                <Link :href="route('orders.track', order.id)" class="text-xs text-gray-400 hover:text-white inline-flex items-center gap-1">
+                  Buka Pelacakan Penuh
+                  <svg aria-hidden="true" class="w-3 h-3" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="m9 18 6-6-6-6"/></svg>
                 </Link>
               </div>
 
-              <!-- Expanded Visual Tracking Stepper -->
+              <!-- Expanded Boarding Pass Style Stepper -->
               <div v-if="expandedTracking === order.id" class="mt-4 pt-4 border-t border-white/10 animate-fadeIn">
-                <div class="grid grid-cols-5 gap-2 text-center">
-                  <div v-for="(step, sIdx) in getTrackingSteps(order)" :key="sIdx" class="space-y-1.5">
-                    <div class="w-8 h-8 mx-auto rounded-full flex items-center justify-center text-xs font-bold transition"
-                         :class="step.done ? 'bg-pink-500 text-black shadow-lg shadow-pink-500/30' : 'bg-white/10 text-gray-400'">
-                      {{ step.done ? '✓' : sIdx + 1 }}
+                <p class="text-[10px] font-bold uppercase tracking-wider text-gray-400 mb-3">BOARDING PASS TIMELINE PENGIRIMAN</p>
+                <div class="grid sm:grid-cols-5 gap-2.5">
+                  <div v-for="(step, sIdx) in getTrackingSteps(order)" :key="sIdx"
+                       class="brd !rounded-xl !p-0" :class="step.done ? '' : 'opacity-45'">
+                    <div class="brd-l !w-16 !p-2.5">
+                      <span class="font-mono text-[8px] tracking-widest text-gray-400">STEP</span>
+                      <span class="font-display text-base font-bold tabular-nums" :style="step.done ? { color: 'var(--accent-pk)' } : {}">{{ String(sIdx + 1).padStart(2, '0') }}</span>
+                      <span class="font-mono text-[8px] font-bold mt-1" :style="step.done ? { color: 'var(--accent-bl)' } : {}">{{ step.done ? 'DONE' : 'WAIT' }}</span>
                     </div>
-                    <p class="text-[10px] font-bold uppercase tracking-wider" :class="step.done ? 'text-white' : 'text-gray-500'">
-                      {{ step.label }}
-                    </p>
+                    <div class="brd-r !p-3 flex items-center justify-between">
+                      <p class="text-[10px] font-bold uppercase tracking-wider leading-snug" :class="step.done ? 'text-white' : 'text-gray-400'">{{ step.label }}</p>
+                      <svg v-if="step.done" aria-hidden="true" class="w-3.5 h-3.5 shrink-0" style="color:var(--accent-pk);" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/>
+                      </svg>
+                    </div>
                   </div>
                 </div>
               </div>
             </div>
           </div>
 
-          <div v-else class="text-center py-16 text-gray-400">
-            <p class="text-4xl mb-3">📦</p>
+          <div v-else class="text-center py-16 text-gray-400 space-y-3">
+            <div class="w-12 h-12 mx-auto rounded-xl glass flex items-center justify-center">
+              <svg aria-hidden="true" class="w-6 h-6" style="color:var(--accent-bl);" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"/>
+              </svg>
+            </div>
             <p class="text-sm font-semibold text-white">Belum ada riwayat pesanan</p>
-            <p class="text-xs text-gray-400 mt-1">Pesanan kamu akan muncul di sini setelah kamu melakukan checkout.</p>
-            <Link :href="route('products.index')" class="inline-block mt-4 px-5 py-2 rounded-xl text-xs font-bold bg-gradient-to-r from-[#89CFF0] to-[#FF85A1] text-[#060d17]">
-              Mulai Belanja →
+            <p class="text-xs text-gray-400">Pesanan kamu akan muncul di sini setelah kamu melakukan checkout.</p>
+            <Link href="/#catalog" class="inline-block mt-2 px-5 py-2 rounded-lg text-xs font-bold btn-kpop !w-auto">
+              Mulai Belanja
             </Link>
           </div>
         </div>
 
         <!-- ═══ TAB 5: GANTI PASSWORD ═══ -->
         <div v-if="activeTab === 'keamanan'" class="pt-8">
-          <h3 class="text-lg font-bold text-white mb-2">Keamanan & Ubah Password</h3>
+          <h3 class="text-lg font-bold text-white mb-2 font-display uppercase tracking-wide">Keamanan & Ubah Password</h3>
           <p class="text-xs text-gray-400 mb-6">Pastikan akunmu tetap aman dengan kata sandi yang kuat.</p>
 
           <form @submit.prevent="submitPassword" class="space-y-4 max-w-md">
             <div>
-              <label class="block text-xs font-semibold text-gray-300 mb-1.5">Password Saat Ini</label>
-              <input v-model="pwdForm.current_password" type="password" required
-                     class="w-full px-4 py-2.5 rounded-xl bg-[#060d17]/70 border border-white/10 text-white text-sm focus:border-[#89CFF0] outline-none">
-              <span v-if="pwdForm.errors.current_password" class="text-xs text-red-400 mt-1">{{ pwdForm.errors.current_password }}</span>
+              <label for="prof-cur-pwd" class="lbl mb-1.5">PASSWORD SAAT INI</label>
+              <input id="prof-cur-pwd" v-model="pwdForm.current_password" type="password" required class="inp text-sm" :class="{ '!border-red-500': pwdForm.errors.current_password }" placeholder="Masukkan password saat ini">
+              <span v-if="pwdForm.errors.current_password" class="text-xs text-red-400 mt-1 block">{{ pwdForm.errors.current_password }}</span>
             </div>
             <div>
-              <label class="block text-xs font-semibold text-gray-300 mb-1.5">Password Baru (Min. 8 Karakter)</label>
-              <input v-model="pwdForm.password" type="password" required
-                     class="w-full px-4 py-2.5 rounded-xl bg-[#060d17]/70 border border-white/10 text-white text-sm focus:border-[#89CFF0] outline-none">
-              <span v-if="pwdForm.errors.password" class="text-xs text-red-400 mt-1">{{ pwdForm.errors.password }}</span>
+              <label for="prof-new-pwd" class="lbl mb-1.5">PASSWORD BARU (MIN. 8 KARAKTER)</label>
+              <input id="prof-new-pwd" v-model="pwdForm.password" type="password" required class="inp text-sm" :class="{ '!border-red-500': pwdForm.errors.password }" placeholder="Minimal 8 karakter">
+              <span v-if="pwdForm.errors.password" class="text-xs text-red-400 mt-1 block">{{ pwdForm.errors.password }}</span>
             </div>
             <div>
-              <label class="block text-xs font-semibold text-gray-300 mb-1.5">Konfirmasi Password Baru</label>
-              <input v-model="pwdForm.password_confirmation" type="password" required
-                     class="w-full px-4 py-2.5 rounded-xl bg-[#060d17]/70 border border-white/10 text-white text-sm focus:border-[#89CFF0] outline-none">
+              <label for="prof-conf-pwd" class="lbl mb-1.5">KONFIRMASI PASSWORD BARU</label>
+              <input id="prof-conf-pwd" v-model="pwdForm.password_confirmation" type="password" required class="inp text-sm" placeholder="Ulangi password baru">
             </div>
 
             <button type="submit" :disabled="pwdForm.processing"
-                    class="px-6 py-2.5 rounded-xl bg-gradient-to-r from-[#89CFF0] to-[#FF85A1] text-[#060d17] font-bold text-sm transition hover:scale-105 disabled:opacity-50">
-              {{ pwdForm.processing ? 'Menyimpan...' : 'Perbarui Password 🔒' }}
+                    class="btn-kpop !w-auto !py-2.5 !px-6 text-sm disabled:opacity-50">
+              {{ pwdForm.processing ? 'Menyimpan...' : 'Perbarui Password' }}
             </button>
           </form>
         </div>
@@ -400,26 +435,30 @@ const props = defineProps({
     type: Array,
     default: () => [],
   },
+  activePromotions: {
+    type: Array,
+    default: () => [],
+  },
 });
 
 const activeTab = ref('biodata');
 const expandedTracking = ref(null);
 
 const tabs = [
-  { id: 'biodata', label: 'Biodata & Bias', icon: '👤' },
-  { id: 'alamat', label: 'Alamat Pengiriman', icon: '📍' },
-  { id: 'wishlist', label: 'Wishlist Saya', icon: '💖', badge: '' },
-  { id: 'pesanan', label: 'Pesanan & Resi', icon: '📦' },
-  { id: 'keamanan', label: 'Keamanan', icon: '🔒' },
+  { id: 'biodata', label: 'Biodata & Bias' },
+  { id: 'alamat', label: 'Alamat Pengiriman' },
+  { id: 'wishlist', label: 'Wishlist Saya', badge: '' },
+  { id: 'pesanan', label: 'Pesanan & Resi' },
+  { id: 'keamanan', label: 'Keamanan' },
 ];
 
 // Bias Presets
 const biasPresets = [
-  { name: 'Wonwoo 🐱', icon: '/images/Shopee (Dijual)/SEVENTEEN (PLEDIS ENTERTAIMENT)/Wonwoo Edition/Wonwoo Gamer Cat/id-11134207-822wj-mpa9euxgvjf04d@resize_w900_nl.webp' },
-  { name: 'Jeonghan 👼', icon: '/images/Commission-Porto/CHIBI/Carabiner/SEVENTEEN/Carabiner_Jeonghan.jpeg' },
-  { name: 'Hoshi 🐯', icon: '/images/Commission-Porto/CHIBI/FanArt/SEVENTEEN/Hoshi_as_Bokuto_Haikyuu.jpeg' },
-  { name: 'BabyTEEN 🍼', icon: '/images/Shopee (Dijual)/SEVENTEEN (PLEDIS ENTERTAIMENT)/BabyTEEN/id-11134201-81ztf-mtknc51xpp1g23@resize_w900_nl.webp' },
-  { name: 'SVT Wizard 🪄', icon: '/images/Shopee (Dijual)/SEVENTEEN (PLEDIS ENTERTAIMENT)/SEVENTEEN Wizard/id-11134207-7ra0g-mdela9ib4ya446.webp' },
+  { name: 'Wonwoo', icon: '/images/Shopee (Dijual)/SEVENTEEN (PLEDIS ENTERTAIMENT)/Wonwoo Edition/Wonwoo Gamer Cat/id-11134207-822wj-mpa9euxgvjf04d@resize_w900_nl.webp' },
+  { name: 'Jeonghan', icon: '/images/Commission-Porto/CHIBI/Carabiner/SEVENTEEN/Carabiner_Jeonghan.jpeg' },
+  { name: 'Hoshi', icon: '/images/Commission-Porto/CHIBI/FanArt/SEVENTEEN/Hoshi_as_Bokuto_Haikyuu.jpeg' },
+  { name: 'BabyTEEN', icon: '/images/Shopee (Dijual)/SEVENTEEN (PLEDIS ENTERTAIMENT)/BabyTEEN/id-11134201-81ztf-mtknc51xpp1g23@resize_w900_nl.webp' },
+  { name: 'SVT Wizard', icon: '/images/Shopee (Dijual)/SEVENTEEN (PLEDIS ENTERTAIMENT)/SEVENTEEN Wizard/id-11134207-7ra0g-mdela9ib4ya446.webp' },
 ];
 
 const provinceList = [
@@ -497,6 +536,7 @@ const loadWishlist = () => {
 const removeFromWishlist = (id) => {
   wishlistItems.value = wishlistItems.value.filter(i => i.id !== id);
   localStorage.setItem('napiripu_wishlist', JSON.stringify(wishlistItems.value));
+  window.dispatchEvent(new CustomEvent('napiripu-wishlist-updated'));
 };
 
 const addWishlistToCart = (item) => {
@@ -505,6 +545,11 @@ const addWishlistToCart = (item) => {
     quantity: 1,
   }, {
     preserveScroll: true,
+    onSuccess: () => {
+      window.dispatchEvent(new CustomEvent('napiripu-toast', {
+        detail: { message: `${item.name} berhasil ditambahkan ke keranjang!`, type: 'success' }
+      }));
+    }
   });
 };
 
@@ -518,13 +563,23 @@ const pwdForm = useForm({
 const submitProfile = () => {
   form.put(route('profile.update'), {
     preserveScroll: true,
+    onSuccess: () => {
+      window.dispatchEvent(new CustomEvent('napiripu-toast', {
+        detail: { message: 'Profil kamu berhasil diperbarui!', type: 'success' }
+      }));
+    }
   });
 };
 
 const submitPassword = () => {
   pwdForm.put(route('profile.password'), {
     preserveScroll: true,
-    onSuccess: () => pwdForm.reset(),
+    onSuccess: () => {
+      pwdForm.reset();
+      window.dispatchEvent(new CustomEvent('napiripu-toast', {
+        detail: { message: 'Password kamu berhasil diubah!', type: 'success' }
+      }));
+    },
   });
 };
 
@@ -545,7 +600,9 @@ const getTrackingSteps = (order) => {
 
 const copyVoucher = (code) => {
   navigator.clipboard.writeText(code);
-  alert(`✨ Kode voucher ${code} berhasil disalin! Gunakan saat checkout.`);
+  window.dispatchEvent(new CustomEvent('napiripu-toast', {
+    detail: { message: `Kode voucher ${code} berhasil disalin!`, type: 'success' }
+  }));
 };
 
 const formatPrice = (n) => 'Rp ' + Number(n).toLocaleString('id-ID');
@@ -561,15 +618,15 @@ const getProductImage = (product) => {
 
 const statusBadgeClass = (status) => {
   const map = {
-    pending: 'bg-yellow-500/20 text-yellow-300 border border-yellow-500/30',
-    paid: 'bg-blue-500/20 text-blue-300 border border-blue-500/30',
-    processing: 'bg-purple-500/20 text-purple-300 border border-purple-500/30',
-    shipped: 'bg-indigo-500/20 text-indigo-300 border border-indigo-500/30',
-    delivered: 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30',
-    completed: 'bg-green-500/20 text-green-300 border border-green-500/30',
-    cancelled: 'bg-red-500/20 text-red-300 border border-red-500/30',
+    pending: 'bg-amber-500/15 text-amber-400 border border-amber-500/30',
+    paid: 'bg-sky-500/15 text-sky-400 border border-sky-500/30',
+    processing: 'bg-sky-500/15 text-sky-400 border border-sky-500/30',
+    shipped: 'bg-cyan-500/15 text-cyan-400 border border-cyan-500/30',
+    delivered: 'bg-emerald-500/15 text-emerald-400 border border-emerald-500/30',
+    completed: 'bg-emerald-500/15 text-emerald-400 border border-emerald-500/30',
+    cancelled: 'bg-red-500/15 text-red-400 border border-red-500/30',
   };
-  return map[status] || 'bg-gray-500/20 text-gray-300';
+  return map[status] || 'bg-gray-500/15 text-gray-300';
 };
 
 onMounted(() => {

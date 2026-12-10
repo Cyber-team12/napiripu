@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Order;
 use App\Models\Product;
+use App\Models\Promotion;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\Rules\Password;
@@ -30,10 +31,22 @@ class ProfileController extends Controller
             ->take(6)
             ->get();
 
+        // Active promotions from database
+        $activePromotions = Promotion::where('is_active', true)
+            ->where(function ($q) {
+                $q->whereNull('starts_at')->orWhere('starts_at', '<=', now());
+            })
+            ->where(function ($q) {
+                $q->whereNull('ends_at')->orWhere('ends_at', '>=', now());
+            })
+            ->orderByDesc('id')
+            ->get(['id', 'name', 'code', 'type', 'value']);
+
         return Inertia::render('Customer/Profile', [
             'user' => $user,
             'orders' => $orders,
             'suggestedProducts' => $suggestedProducts,
+            'activePromotions' => $activePromotions,
         ]);
     }
 

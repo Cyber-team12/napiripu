@@ -3,92 +3,106 @@
     <Head title="Admin - Promosi" />
 
     <!-- Toolbar -->
-    <div class="report-toolbar mb-4">
-      <p class="text-xs" style="color:var(--ow)">{{ activeCount }} promosi aktif</p>
-      <button class="btn-r" @click="showModal = true">
-        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>
+    <div class="report-toolbar mb-5">
+      <p class="text-sm font-medium text-gray-300">
+        <span class="font-mono font-bold adm-num">{{ activeCount }}</span> promosi aktif
+      </p>
+      <button type="button" class="btn-r" @click="showModal = true">
+        <svg aria-hidden="true" class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>
         Tambah Promosi
       </button>
     </div>
 
     <!-- Promo Cards Grid -->
-    <div class="grid sm:grid-cols-2 lg:grid-cols-3 gap-3 mb-6">
+    <div class="grid sm:grid-cols-2 lg:grid-cols-3 gap-4 mb-6">
       <div v-for="p in promotions.data" :key="p.id" class="card relative">
-        <div class="flex items-start justify-between mb-2">
+        <div class="flex items-start justify-between mb-3">
           <span class="bdg" :class="p.is_active ? 'bdg-ok' : 'bdg-er'">
             {{ p.is_active ? 'Active' : 'Inactive' }}
           </span>
-          <div class="flex items-center gap-1">
-            <button class="btn-i" @click="toggleActive(p)" style="width:24px;height:24px" :title="p.is_active ? 'Nonaktifkan' : 'Aktifkan'">
-              <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <div class="flex items-center gap-1.5">
+            <button type="button" class="btn-i" @click="toggleActive(p)" :title="p.is_active ? 'Nonaktifkan' : 'Aktifkan'" :aria-label="(p.is_active ? 'Nonaktifkan promosi ' : 'Aktifkan promosi ') + p.name">
+              <svg aria-hidden="true" class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path v-if="p.is_active" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 9v6m4-6v6m7-3a9 9 0 11-18 0 9 9 0 0118 0z" />
                 <path v-else stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z" />
               </svg>
             </button>
-            <button class="btn-i" @click="deletePromo(p)" style="width:24px;height:24px" title="Hapus">
-              <svg class="w-3 h-3 text-red-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+            <button type="button" class="btn-i" @click="deletePromo(p)" title="Hapus" :aria-label="'Hapus promosi ' + p.name">
+              <svg aria-hidden="true" class="w-4 h-4 text-red-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
             </button>
           </div>
         </div>
 
-        <p class="font-semibold text-sm text-white">{{ p.name }}</p>
-        <p class="text-[10px] mt-1" style="color:var(--pk)">
-          {{ formatType(p.type) }} {{ p.value ? '— ' + (p.type === 'percentage' ? p.value + '% off' : 'Rp ' + formatPrice(p.value)) : '' }}
+        <p class="font-semibold text-base text-white">{{ p.name }}</p>
+        <p class="text-sm mt-1.5 font-medium text-gray-300">
+          {{ formatType(p.type) }}
+          <span v-if="p.value" class="font-mono font-bold adm-num">
+            — {{ p.type === 'percentage' ? p.value + '% off' : 'Rp ' + formatPrice(p.value) }}
+          </span>
         </p>
-        <p class="text-[10px] mt-1" style="color:var(--ow);opacity:.6">
-          {{ formatDate(p.starts_at) }} → {{ formatDate(p.ends_at) }}
+        <p class="text-xs sm:text-sm mt-1.5 text-gray-400">
+          {{ formatDate(p.starts_at) }} - {{ formatDate(p.ends_at) }}
         </p>
-        <p class="text-[10px] mt-1 text-gray-400">
-          Kode: <span class="font-mono text-[#89CFF0] font-bold">{{ p.code }}</span>
+        <p class="text-xs sm:text-sm mt-1.5 text-gray-400">
+          Kode: <span class="font-mono text-white font-bold">{{ p.code }}</span>
           <span v-if="p.description"> · {{ p.description }}</span>
         </p>
       </div>
 
-      <div v-if="!promotions.data || promotions.data.length === 0" class="card sm:col-span-2 lg:col-span-3 py-12 text-center text-gray-500">
+      <div v-if="!promotions.data || promotions.data.length === 0" class="card sm:col-span-2 lg:col-span-3 py-12 text-center text-gray-400">
         Belum ada promosi dibuat
       </div>
     </div>
 
+    <AdminPagination v-if="promotions.links?.length > 3" :paginator="promotions" />
+
     <!-- Add Promo Modal -->
     <div v-if="showModal" class="modal-overlay open" @click.self="showModal = false">
-      <div class="modal-box max-w-md">
+      <div role="dialog" aria-modal="true" aria-labelledby="admPromoModalTitle" class="modal-box max-w-md">
         <div class="p-6">
-          <h3 class="font-display text-base font-bold uppercase mb-4 text-white">Tambah Promosi</h3>
+          <div class="flex items-center justify-between mb-4">
+            <h3 id="admPromoModalTitle" class="font-display text-base font-bold uppercase text-white">Tambah Promosi</h3>
+            <button type="button" class="text-gray-400 hover:text-white p-1.5 rounded-lg" aria-label="Tutup modal promosi" @click="showModal = false">
+              <svg aria-hidden="true" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+            </button>
+          </div>
 
           <form @submit.prevent="submitPromo" class="space-y-3">
             <div>
-              <label class="lbl">Nama Promosi *</label>
-              <input v-model="form.name" class="inp" placeholder="cth: Flash Sale 40% OFF" required />
+              <label for="promo-name" class="lbl">Nama Promosi *</label>
+              <input id="promo-name" v-model="form.name" class="inp" :class="{ '!border-red-500': form.errors.name }" placeholder="cth: Flash Sale 40% OFF" required />
+              <p v-if="form.errors.name" class="text-xs text-red-400 mt-1">{{ form.errors.name }}</p>
             </div>
             <div>
-              <label class="lbl">Kode Promo *</label>
-              <input v-model="form.code" class="inp" placeholder="cth: NAPIRIPU40" required />
+              <label for="promo-code" class="lbl">Kode Promo *</label>
+              <input id="promo-code" v-model="form.code" class="inp" :class="{ '!border-red-500': form.errors.code }" placeholder="cth: NAPIRIPU40" required />
+              <p v-if="form.errors.code" class="text-xs text-red-400 mt-1">{{ form.errors.code }}</p>
             </div>
             <div>
-              <label class="lbl">Tipe Promosi</label>
-              <select v-model="form.type" class="inp">
+              <label for="promo-type" class="lbl">Tipe Promosi</label>
+              <select id="promo-type" v-model="form.type" class="inp">
                 <option value="percentage">Diskon Persentase (%)</option>
                 <option value="fixed">Diskon Nominal (Rp)</option>
                 <option value="free_shipping">Gratis Ongkir</option>
               </select>
             </div>
             <div>
-              <label class="lbl">Nilai Diskon</label>
-              <input v-model.number="form.value" type="number" class="inp" min="0" required />
+              <label for="promo-val" class="lbl">Nilai Diskon</label>
+              <input id="promo-val" v-model.number="form.value" type="number" class="inp" min="0" required />
             </div>
             <div class="grid grid-cols-2 gap-2">
               <div>
-                <label class="lbl">Mulai</label>
-                <input v-model="form.starts_at" type="date" class="inp" />
+                <label for="promo-start" class="lbl">Mulai</label>
+                <input id="promo-start" v-model="form.starts_at" type="date" class="inp" />
               </div>
               <div>
-                <label class="lbl">Berakhir</label>
-                <input v-model="form.ends_at" type="date" class="inp" />
+                <label for="promo-end" class="lbl">Berakhir</label>
+                <input id="promo-end" v-model="form.ends_at" type="date" class="inp" />
               </div>
             </div>
             <div>
-              <label class="lbl">Produk / Scope / Deskripsi</label>
-              <input v-model="form.description" class="inp" placeholder="Semua Produk / Minimal Rp 150.000" />
+              <label for="promo-desc" class="lbl">Produk / Scope / Deskripsi</label>
+              <input id="promo-desc" v-model="form.description" class="inp" placeholder="Semua Produk / Minimal Rp 150.000" />
             </div>
 
             <div class="flex gap-2 pt-4">
@@ -110,12 +124,15 @@
 import { ref, computed } from 'vue';
 import { Head, router, useForm } from '@inertiajs/vue3';
 import AdminLayout from '@/Layouts/AdminLayout.vue';
+import AdminPagination from '@/Components/AdminPagination.vue';
+import { useEscapeKey } from '@/composables/useEscapeKey';
 
 const props = defineProps({
   promotions: Object,
 });
 
 const showModal = ref(false);
+useEscapeKey(() => showModal.value, () => { showModal.value = false; });
 
 const activeCount = computed(() => {
   return (props.promotions?.data || []).filter(p => p.is_active).length;

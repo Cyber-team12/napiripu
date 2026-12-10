@@ -1,72 +1,64 @@
 <template>
-  <div class="p-card group relative flex flex-col justify-between transition-all duration-300 hover:-translate-y-1">
+  <div class="p-card group flex flex-col justify-between">
     <!-- Image & Overlay Actions -->
     <div class="relative overflow-hidden rounded-t-xl" style="aspect-ratio:3/4">
       <Link :href="href" class="block w-full h-full">
-        <img :src="imageUrl" :alt="product.name" class="p-img w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" loading="lazy">
+        <img :src="imageUrl" :alt="product.name" class="p-img w-full h-full object-cover" loading="lazy">
       </Link>
 
       <!-- Badge (SALE, NEW, HOT, LIMITED) -->
-      <span v-if="badge" class="absolute top-2.5 left-2.5 tag shadow-md" :class="badgeCls">{{ badge }}</span>
+      <span v-if="badge" class="tag absolute top-2 left-2" :class="badgeCls">{{ badge }}</span>
 
       <!-- Discount Tag -->
-      <span v-if="discount" class="absolute top-2.5 right-12 text-[9px] font-bold px-2 py-0.5 rounded-md shadow" style="background:rgba(251,191,36,.18);color:#fbbf24;backdrop-filter:blur(4px);border:1px solid rgba(251,191,36,.3)">
+      <span v-if="discount" class="absolute top-2 right-12 text-[9px] font-bold px-2 py-1 rounded-md backdrop-blur-sm tabular-nums" style="background:rgba(11,25,41,.78);color:#fbbf24">
         -{{ discount }}%
       </span>
 
       <!-- Interactive Wishlist Heart Button -->
       <button @click.stop="toggleWishlist" type="button"
-              class="absolute top-2.5 right-2.5 w-8 h-8 rounded-full flex items-center justify-center backdrop-blur-md transition-all duration-200 hover:scale-115 active:scale-95 shadow-lg"
-              :style="isWishlisted ? 'background:rgba(255,133,161,.25);border:1px solid #FF85A1;' : 'background:rgba(11,25,41,.65);border:1px solid rgba(255,255,255,.1);'">
-        <svg class="w-4 h-4 transition-colors" :fill="isWishlisted ? '#FF85A1' : 'none'" :stroke="isWishlisted ? '#FF85A1' : '#c8cdd3'" stroke-width="2" viewBox="0 0 24 24">
-          <path stroke-linecap="round" stroke-linejoin="round" d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/>
+              :aria-label="isWishlisted ? 'Hapus dari wishlist' : 'Simpan ke wishlist'"
+              :aria-pressed="isWishlisted"
+              class="wh-btn absolute top-2 right-2 w-8 h-8 rounded-full flex items-center justify-center backdrop-blur-sm transition-all hover:scale-110"
+              :class="{ active: isWishlisted }"
+              style="background:rgba(11,25,41,.65)">
+        <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" :fill="isWishlisted ? 'var(--pk)' : 'none'" :stroke="isWishlisted ? 'var(--pk)' : '#f1f5f9'" stroke-width="2">
+          <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/>
         </svg>
       </button>
 
-      <!-- Bottom Quick Actions Bar (Slides Up on Desktop Hover) -->
-      <div class="absolute bottom-2.5 left-2.5 right-2.5 flex items-center gap-1.5 opacity-0 group-hover:opacity-100 transition-all duration-200 translate-y-2 group-hover:translate-y-0">
+      <!-- Bottom Quick Action (+ KERANJANG) -->
+      <div class="p-quick absolute bottom-2 left-2 right-2">
         <button @click.stop="quickAddToCart" type="button" :disabled="isAdding"
-                class="flex-1 py-2 px-3 rounded-xl text-[11px] font-bold uppercase tracking-wider transition-all duration-150 flex items-center justify-center gap-1.5 shadow-lg hover:brightness-110 active:scale-95"
-                style="background:linear-gradient(135deg,rgba(137,207,240,.95),rgba(255,133,161,.95));color:#060d17;">
-          <span v-if="isAdding" class="animate-spin text-xs">⏳</span>
-          <span v-else>+ KERANJANG</span>
-        </button>
-        <button @click.stop="$emit('quick-view', product)" type="button" title="Lihat Cepat"
-                class="w-8 h-8 rounded-xl flex items-center justify-center transition-all bg-[#0b1929]/80 backdrop-blur-md text-[#89CFF0] hover:bg-white/20 border border-white/10 shadow-lg">
-          👁️
+                class="w-full py-2 rounded-lg text-[11px] font-bold tracking-wider uppercase backdrop-blur-sm transition-all hover:scale-[1.02] keep-dark-text shadow-md"
+                style="background:linear-gradient(135deg,rgba(137,207,240,.92),rgba(255,133,161,.92));color:#060d17">
+          {{ isAdding ? 'MENAMBAH...' : '+ KERANJANG' }}
         </button>
       </div>
-
-      <!-- Flash sale accent line -->
-      <div v-if="isFlashSale" class="absolute bottom-0 left-0 right-0 h-1" style="background:linear-gradient(90deg,var(--bl),var(--pk));"></div>
     </div>
 
     <!-- Product Details -->
     <div class="p-3 sm:p-4 flex-1 flex flex-col justify-between">
       <div>
-        <span class="text-[10px] font-bold tracking-widest uppercase" style="color:var(--bl)">
+        <span class="text-[10px] font-bold tracking-wider uppercase" style="color:var(--accent-bl)">
           {{ product.group || 'SEVENTEEN' }} · {{ product.category?.name || 'Merch' }}
         </span>
         <Link :href="href">
-          <h3 class="text-xs sm:text-sm font-semibold mt-1 leading-snug line-clamp-2 hover:text-[#89CFF0] transition-colors">
+          <h3 class="text-xs sm:text-sm font-semibold mt-1 leading-snug line-clamp-2 hover:text-[#89CFF0] transition-colors duration-150">
             {{ product.name }}
           </h3>
         </Link>
-        <div class="flex items-center gap-1 mt-1.5">
-          <span v-for="s in 5" :key="s" :style="{ color: s <= Math.round(product.rating_avg || 5) ? '#fbbf24' : 'rgba(255,255,255,.15)', fontSize: '.7rem' }">★</span>
-          <span class="text-[10px] ml-1" style="color:var(--ow);opacity:.5">({{ product.rating_count || 120 }})</span>
+        <div class="flex items-center gap-0.5 mt-1.5" :aria-label="`Rating ${product.rating_avg || 5} dari 5`">
+          <svg v-for="s in 5" :key="s" aria-hidden="true" class="w-3 h-3" viewBox="0 0 20 20" fill="currentColor"
+               :class="s <= Math.round(product.rating_avg || 5) ? 'text-amber-400' : 'star-empty'">
+            <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z" />
+          </svg>
+          <span class="text-[10px] ml-1 tabular-nums" style="color:var(--ow);opacity:.75">({{ product.rating_count || 120 }})</span>
         </div>
       </div>
 
-      <div class="flex items-center justify-between gap-2 mt-3 pt-2 border-t border-white/5">
-        <div class="flex items-center gap-1.5 flex-wrap">
-          <span class="font-mono text-xs sm:text-sm font-bold" style="color:var(--pk)">{{ formatPrice(sellingPrice) }}</span>
-          <span v-if="product.sale_price" class="font-mono text-[10px] line-through" style="color:var(--ow);opacity:.4">{{ formatPrice(product.price) }}</span>
-        </div>
-        <button @click.stop="quickAddToCart" type="button"
-                class="sm:hidden p-1.5 rounded-lg bg-pink-500/20 text-[#FF85A1] border border-pink-500/30 text-xs">
-          +🛒
-        </button>
+      <div class="flex items-center gap-2 mt-2">
+        <span class="font-mono text-sm font-bold tabular-nums" style="color:var(--accent-pk)">{{ formatPrice(sellingPrice) }}</span>
+        <span v-if="product.sale_price" class="font-mono text-[11px] line-through tabular-nums" style="color:var(--ow);opacity:.65">{{ formatPrice(product.price) }}</span>
       </div>
     </div>
   </div>
@@ -135,7 +127,7 @@ const quickAddToCart = () => {
     onFinish: () => {
       isAdding.value = false;
       window.dispatchEvent(new CustomEvent('napiripu-toast', {
-        detail: { message: `✨ ${props.product.name} berhasil ditambahkan ke keranjang!`, type: 'success' }
+        detail: { message: `${props.product.name} berhasil ditambahkan ke keranjang.`, type: 'success' }
       }));
     },
   });
@@ -177,7 +169,7 @@ const toggleWishlist = () => {
       });
       isWishlisted.value = true;
       window.dispatchEvent(new CustomEvent('napiripu-toast', {
-        detail: { message: `♥ ${props.product.name} disimpan ke wishlist!`, type: 'success' }
+        detail: { message: `${props.product.name} disimpan ke wishlist.`, type: 'success' }
       }));
     }
     localStorage.setItem('napiripu_wishlist', JSON.stringify(list));

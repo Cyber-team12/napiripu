@@ -14,7 +14,9 @@ class InventoryController extends Controller
     {
         $products = Product::select('id', 'name', 'slug', 'stock', 'low_stock_threshold', 'sold_count', 'status', 'images')
             ->orderBy('stock')
-            ->get();
+            ->paginate(10, ['*'], 'products_page')
+            ->onEachSide(1)
+            ->withQueryString();
 
         $stats = [
             'total_stock' => Product::sum('stock'),
@@ -35,8 +37,9 @@ class InventoryController extends Controller
                 DB::raw("'Penjualan' as note")
             )
             ->orderByDesc('orders.created_at')
-            ->limit(20)
-            ->get();
+            ->paginate(10, ['*'], 'log_page')
+            ->onEachSide(1)
+            ->withQueryString();
 
         return Inertia::render('Admin/Inventory', [
             'products' => $products,

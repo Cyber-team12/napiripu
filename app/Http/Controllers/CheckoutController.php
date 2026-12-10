@@ -6,27 +6,141 @@ use App\Models\Cart;
 use App\Models\Order;
 use App\Models\OrderItem;
 use App\Models\Payment;
+use App\Models\Product;
 use App\Models\Promotion;
+use App\Services\BiteshipService;
+use App\Services\MidtransService;
+use App\Services\OrderPaymentService;
+use App\Services\OrderShipmentService;
+use Carbon\Carbon;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 use Inertia\Inertia;
+use RuntimeException;
 
 class CheckoutController extends Controller
 {
-    public function index(Request $request)
-    {
+    public function index(
+        Request $request,
+        MidtransService $midtrans,
+        OrderPaymentService $orderPaymentService,
+        OrderShipmentService $orderShipmentService,
+        BiteshipService $biteship
+    ) {
+        $orderPaymentService->cancelExpiredOrders();
+
         $cart = Cart::where('user_id', $request->user()->id)
             ->with('items.product')
-            ->firstOrFail();
+            ->first();
+
+        if (!$cart || $cart->items->isEmpty()) {
+            return redirect()->route('cart.index')
+                ->with('error', 'Keranjang belanjamu masih kosong.');
+        }
 
         return Inertia::render('Customer/Checkout', [
             'cart' => $cart,
             'user' => $request->user(),
+            'midtransConfigured' => $midtrans->isConfigured(),
+            'biteshipConfigured' => $biteship->isConfigured(),
+            'biteshipTestMode' => $biteship->isTestMode(),
+            'totalWeight' => $orderShipmentService->calculateCartWeight($cart),
         ]);
     }
 
-    public function store(Request $request)
+    public function searchAreas(Request $request, BiteshipService $biteship): JsonResponse
     {
+        $request->validate([
+            'q' => 'required|string|min:2|max:100',
+        ]);
+
+        if (!$biteship->isConfigured()) {
+            return response()->json(['success' => true, 'areas' => []]);
+        }
+
+        try {
+            return response()->json([
+                'success' => true,
+                'areas' => $biteship->searchAreas((string) $request->query('q')),
+            ]);
+        } catch (\Throwable $e) {
+            return response()->json([
+                'success' => false,
+                'message' => $e->getMessage(),
+                'areas' => [],
+            ], 422);
+        }
+    }
+
+    public function rates(
+        Request $request,
+        BiteshipService $biteship,
+        OrderShipmentService $orderShipmentService
+    ): JsonResponse {
+        $validated = $request->validate([
+            'destination_postal_code' => 'nullable|string|max:10',
+            'destination_area_id' => 'nullable|string|max:100',
+            'couriers' => 'nullable|string|max:200',
+        ]);
+
+        $postal = preg_replace('/\D/', '', (string) ($validated['destination_postal_code'] ?? ''));
+        $areaId = trim((string) ($validated['destination_area_id'] ?? ''));
+
+        if ($areaId === '' && strlen($postal) < 5) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Masukkan kode pos 5 digit atau pilih area tujuan terlebih dahulu.',
+                'rates' => [],
+            ], 422);
+        }
+
+        $cart = Cart::where('user_id', $request->user()->id)
+            ->with('items.product')
+            ->first();
+
+        if (!$cart || $cart->items->isEmpty()) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Keranjang belanjamu masih kosong.',
+                'rates' => [],
+            ], 422);
+        }
+
+        $totalWeight = $orderShipmentService->calculateCartWeight($cart);
+
+        try {
+            $rates = $biteship->getRates([
+                'destination_postal_code' => $postal !== '' ? (int) $postal : 0,
+                'destination_area_id' => $areaId,
+                'couriers' => $validated['couriers'] ?? null,
+                'items' => $this->buildCartRateItems($cart),
+            ]);
+
+            return response()->json([
+                'success' => true,
+                'rates' => $rates,
+                'weight' => $totalWeight,
+            ]);
+        } catch (\Throwable $e) {
+            Log::warning('Biteship cek ongkir gagal', ['error' => $e->getMessage()]);
+
+            return response()->json([
+                'success' => false,
+                'message' => $e->getMessage(),
+                'rates' => [],
+            ], 422);
+        }
+    }
+
+    public function store(
+        Request $request,
+        MidtransService $midtrans,
+        OrderPaymentService $orderPaymentService,
+        BiteshipService $biteship
+    ) {
         $request->validate([
             'shipping_name' => 'required|string|max:255',
             'shipping_phone' => 'required|string|max:20',
@@ -34,26 +148,29 @@ class CheckoutController extends Controller
             'shipping_city' => 'required|string|max:100',
             'shipping_province' => 'required|string|max:100',
             'shipping_postal_code' => 'required|string|max:10',
-            'shipping_courier' => 'required|string',
-            'shipping_service' => 'required|string',
-            'payment_method' => 'required|string',
+            'shipping_area_id' => 'nullable|string|max:100',
+            'shipping_courier' => 'required|string|max:50',
+            'shipping_service' => 'required|string|max:50',
+            'payment_method' => 'required|in:qris',
             'notes' => 'nullable|string',
             'promo_code' => 'nullable|string',
         ]);
 
+        // Release stock from any expired unpaid QRIS orders before validating stock
+        $orderPaymentService->cancelExpiredOrders();
+
         $cart = Cart::where('user_id', $request->user()->id)
             ->with('items.product')
-            ->firstOrFail();
+            ->first();
 
-        if ($cart->items->isEmpty()) {
+        if (!$cart || $cart->items->isEmpty()) {
             return back()->with('error', 'Keranjang kosong.');
         }
 
-        $subtotal = $cart->items->sum(fn($item) => $item->price * $item->quantity);
+        $subtotal = (int) $cart->items->sum(fn ($item) => $item->price * $item->quantity);
         $discountAmount = 0;
         $promotionId = null;
 
-        // Apply promo code
         if ($request->filled('promo_code')) {
             $promo = Promotion::where('code', $request->promo_code)
                 ->where('is_active', true)
@@ -62,75 +179,137 @@ class CheckoutController extends Controller
             if ($promo && $subtotal >= $promo->min_purchase) {
                 $promotionId = $promo->id;
                 $discountAmount = match ($promo->type) {
-                    'percentage' => min(
-                        $subtotal * $promo->value / 100,
+                    'percentage' => (int) min(
+                        round($subtotal * $promo->value / 100),
                         $promo->max_discount ?? PHP_INT_MAX
                     ),
-                    'fixed' => $promo->value,
+                    'fixed' => (int) $promo->value,
                     default => 0,
                 };
-                $promo->increment('usage_count');
+                $discountAmount = min($discountAmount, $subtotal);
             }
         }
 
-        $shippingCost = $this->calculateShipping($request);
-        $total = $subtotal - $discountAmount + $shippingCost;
+        $shippingCost = $this->resolveShippingCost($request, $cart, $biteship);
+        $total = max(0, $subtotal - $discountAmount + $shippingCost);
 
-        $order = Order::create([
-            'order_number' => 'NP-' . strtoupper(Str::random(8)),
-            'user_id' => $request->user()->id,
-            'promotion_id' => $promotionId,
-            'status' => 'pending',
-            'subtotal' => $subtotal,
-            'discount_amount' => $discountAmount,
-            'shipping_cost' => $shippingCost,
-            'total' => $total,
-            'shipping_name' => $request->shipping_name,
-            'shipping_phone' => $request->shipping_phone,
-            'shipping_address' => $request->shipping_address,
-            'shipping_city' => $request->shipping_city,
-            'shipping_province' => $request->shipping_province,
-            'shipping_postal_code' => $request->shipping_postal_code,
-            'shipping_courier' => $request->shipping_courier,
-            'shipping_service' => $request->shipping_service,
-            'notes' => $request->notes,
-        ]);
+        DB::beginTransaction();
+        try {
+            if ($promotionId) {
+                Promotion::whereKey($promotionId)->increment('usage_count');
+            }
 
-        foreach ($cart->items as $item) {
-            OrderItem::create([
-                'order_id' => $order->id,
-                'product_id' => $item->product_id,
-                'product_name' => $item->product->name,
-                'price' => $item->price,
-                'quantity' => $item->quantity,
-                'variant_options' => $item->variant_options,
-                'subtotal' => $item->price * $item->quantity,
+            $order = Order::create([
+                'order_number' => 'NP-' . strtoupper(Str::random(8)),
+                'user_id' => $request->user()->id,
+                'promotion_id' => $promotionId,
+                'status' => 'pending',
+                'subtotal' => $subtotal,
+                'discount_amount' => $discountAmount,
+                'shipping_cost' => $shippingCost,
+                'total' => $total,
+                'shipping_name' => $request->shipping_name,
+                'shipping_phone' => $request->shipping_phone,
+                'shipping_address' => $request->shipping_address,
+                'shipping_city' => $request->shipping_city,
+                'shipping_province' => $request->shipping_province,
+                'shipping_postal_code' => $request->shipping_postal_code,
+                'shipping_courier' => $request->shipping_courier,
+                'shipping_service' => $request->shipping_service,
+                'notes' => $request->notes,
             ]);
 
-            $item->product->decrement('stock', $item->quantity);
-            $item->product->increment('sold_count', $item->quantity);
+            foreach ($cart->items as $item) {
+                $product = Product::whereKey($item->product_id)->lockForUpdate()->first();
+                if (!$product || $product->stock < $item->quantity) {
+                    $available = $product?->stock ?? 0;
+                    throw new RuntimeException("Stok produk \"{$item->product?->name}\" tidak mencukupi (tersisa {$available}).");
+                }
+
+                OrderItem::create([
+                    'order_id' => $order->id,
+                    'product_id' => $item->product_id,
+                    'product_name' => $product->name,
+                    'price' => $item->price,
+                    'quantity' => $item->quantity,
+                    'variant_options' => $item->variant_options,
+                    'subtotal' => $item->price * $item->quantity,
+                ]);
+
+                $product->decrement('stock', $item->quantity);
+                $product->increment('sold_count', $item->quantity);
+            }
+
+            // Generate dynamic Midtrans QRIS charge (15-minute expiry)
+            $midtransResponse = $midtrans->createQrisCharge($order);
+
+            // Midtrans returns expiry_time in Asia/Jakarta (+07:00) without offset
+            $expiredAt = !empty($midtransResponse['expiry_time'])
+                ? Carbon::parse($midtransResponse['expiry_time'], 'Asia/Jakarta')->utc()
+                : now()->addMinutes(MidtransService::EXPIRY_MINUTES);
+
+            Payment::create([
+                'order_id' => $order->id,
+                'payment_method' => 'qris',
+                'payment_channel' => 'midtrans_qris',
+                'transaction_id' => $midtransResponse['transaction_id'] ?? null,
+                'status' => 'pending',
+                'amount' => $total,
+                'midtrans_response' => $midtransResponse,
+                'expired_at' => $expiredAt,
+            ]);
+
+            $cart->items()->delete();
+            DB::commit();
+
+            return redirect()->route('orders.show', $order)
+                ->with('success', 'Pesanan dibuat! Scan QRIS dalam 15 menit untuk menyelesaikan pembayaran.');
+        } catch (\Throwable $e) {
+            DB::rollBack();
+            Log::warning('Checkout QRIS gagal', [
+                'user_id' => $request->user()->id,
+                'error' => $e->getMessage(),
+            ]);
+
+            return back()->with('error', $e->getMessage());
         }
-
-        Payment::create([
-            'order_id' => $order->id,
-            'payment_method' => $request->payment_method,
-            'status' => 'pending',
-            'amount' => $total,
-            'expired_at' => now()->addHours(24),
-        ]);
-
-        // Clear cart
-        $cart->items()->delete();
-
-        return redirect()->route('orders.show', $order)
-            ->with('success', 'Pesanan berhasil dibuat!');
     }
 
-    private function calculateShipping(Request $request): int
+    private function resolveShippingCost(Request $request, Cart $cart, BiteshipService $biteship): int
     {
-        // Simplified shipping calculation
-        // In production, integrate with Biteship API
-        $baseCost = match ($request->shipping_courier) {
+        $courierCode = strtolower(trim((string) $request->shipping_courier));
+        $serviceCode = strtolower(trim((string) $request->shipping_service));
+        $postal = preg_replace('/\D/', '', (string) $request->shipping_postal_code);
+        $areaId = trim((string) $request->input('shipping_area_id', ''));
+
+        if ($biteship->isConfigured() && ($areaId !== '' || strlen($postal) >= 5)) {
+            try {
+                $rates = $biteship->getRates([
+                    'destination_postal_code' => $postal !== '' ? (int) $postal : 0,
+                    'destination_area_id' => $areaId,
+                    'couriers' => $courierCode,
+                    'items' => $this->buildCartRateItems($cart),
+                ]);
+
+                $exactMatch = collect($rates)->first(
+                    fn (array $r) => $r['courier_code'] === $courierCode && $r['courier_service_code'] === $serviceCode
+                );
+                if ($exactMatch) {
+                    return (int) $exactMatch['price'];
+                }
+
+                $courierMatch = collect($rates)->first(fn (array $r) => $r['courier_code'] === $courierCode);
+                if ($courierMatch) {
+                    return (int) $courierMatch['price'];
+                }
+            } catch (\Throwable $e) {
+                Log::warning('Fallback ongkir statis karena gagal cek tarif Biteship saat checkout', [
+                    'error' => $e->getMessage(),
+                ]);
+            }
+        }
+
+        return match ($courierCode) {
             'jne' => 15000,
             'jnt' => 12000,
             'sicepat' => 13000,
@@ -138,7 +317,24 @@ class CheckoutController extends Controller
             'pos' => 10000,
             default => 15000,
         };
+    }
 
-        return $baseCost;
+    /**
+     * @return array<int, array<string, mixed>>
+     */
+    private function buildCartRateItems(Cart $cart): array
+    {
+        return $cart->items->map(function ($item) {
+            return [
+                'name' => $item->product?->name ?? 'K-Pop Merchandise',
+                'description' => 'NAPIRIPU Merchandise',
+                'value' => max(1, (int) $item->price),
+                'length' => 20,
+                'width' => 15,
+                'height' => 5,
+                'weight' => max(1, (int) ($item->product?->weight ?: OrderShipmentService::DEFAULT_ITEM_WEIGHT_GRAMS)),
+                'quantity' => max(1, (int) $item->quantity),
+            ];
+        })->values()->all();
     }
 }

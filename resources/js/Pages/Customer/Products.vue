@@ -10,11 +10,13 @@
             <p class="text-xs text-gray-400 mt-1">Jelajahi {{ products.total || products.data.length }} merchandise official & fanmade eksklusif</p>
           </div>
           <div class="flex items-center gap-3 flex-wrap">
-            <input v-model="searchInput" @keyup.enter="applyFilters" type="text" placeholder="Cari nama produk..."
-              class="bg-white/10 border border-white/20 rounded-xl px-4 py-2 text-sm text-white placeholder-gray-400 focus:outline-none focus:border-[#89CFF0] w-48 sm:w-64" />
-            <select v-model="sortBy" @change="applyFilters"
-              class="bg-[#0b1929] border border-white/20 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-[#89CFF0]">
-              <option value="">Urutkan</option>
+            <label for="catalogSearch" class="sr-only">Cari nama produk</label>
+            <input id="catalogSearch" v-model="searchInput" @keyup.enter="applyFilters" type="text" placeholder="Cari nama produk..."
+              class="inp !w-48 sm:!w-64 !py-2 min-h-[38px]" />
+            <label for="catalogSort" class="sr-only">Urutkan produk</label>
+            <select id="catalogSort" v-model="sortBy" @change="applyFilters"
+              class="text-sm px-3 py-2 rounded-lg border outline-none !w-auto min-w-[148px] min-h-[38px]">
+              <option value="default">Urutkan</option>
               <option value="newest">Terbaru</option>
               <option value="price_asc">Harga Terendah</option>
               <option value="price_desc">Harga Tertinggi</option>
@@ -25,8 +27,8 @@
 
         <!-- Category Tabs -->
         <div class="flex flex-wrap gap-2 mb-8">
-          <button @click="filterCategory(null)" class="category-tab" :class="{ active: !selectedCategory }">Semua Kategori</button>
-          <button v-for="cat in categories" :key="cat.id" @click="filterCategory(cat.slug)"
+          <button type="button" @click="filterCategory(null)" class="category-tab" :class="{ active: !selectedCategory }">Semua Kategori</button>
+          <button v-for="cat in categories" :key="cat.id" type="button" @click="filterCategory(cat.slug)"
             class="category-tab" :class="{ active: selectedCategory === cat.slug }">
             {{ cat.name }}
           </button>
@@ -39,62 +41,64 @@
                        @quick-view="openQuickView" />
         </div>
 
-        <div v-if="products.data.length === 0" class="text-center py-20 text-gray-400">
-          <p class="text-4xl mb-4">🔍</p>
-          <p class="text-lg">Tidak ada produk ditemukan</p>
-          <button @click="resetFilters" class="mt-4 px-4 py-2 rounded-xl text-xs font-bold bg-white/10 text-white hover:bg-white/20">
+        <div v-if="products.data.length === 0" class="text-center py-20 text-gray-400 space-y-3">
+          <div class="w-14 h-14 mx-auto rounded-full glass flex items-center justify-center">
+            <svg aria-hidden="true" class="w-6 h-6" style="color:var(--accent-bl);" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+              <circle cx="11" cy="11" r="8"/><path stroke-linecap="round" d="m21 21-4.3-4.3"/>
+            </svg>
+          </div>
+          <p class="text-base font-medium">Tidak ada produk ditemukan</p>
+          <button type="button" @click="resetFilters" class="px-4 py-2 rounded-xl text-xs font-bold border border-white/15 text-white hover:bg-white/10 transition">
             Reset Pencarian
           </button>
         </div>
 
         <!-- Pagination -->
-        <div v-if="products.links?.length > 3" class="flex justify-center gap-2 mt-10">
-          <template v-for="link in products.links" :key="link.label">
-            <Link v-if="link.url" :href="link.url" class="px-3.5 py-1.5 rounded-xl text-xs transition"
-              :class="link.active ? 'bg-gradient-to-r from-[#89CFF0] to-[#FF85A1] text-[#060d17] font-bold shadow' : 'bg-white/10 text-gray-300 hover:bg-white/20'"
-              v-html="link.label" />
-            <span v-else class="px-3.5 py-1.5 text-xs text-gray-600" v-html="link.label" />
-          </template>
+        <div v-if="products.links?.length > 3" class="mt-10 flex justify-center">
+          <AdminPagination :paginator="products" variant="customer" />
         </div>
       </div>
     </section>
 
     <!-- ═══ QUICK VIEW MODAL ═══ -->
-    <div v-if="quickViewProduct" class="fixed inset-0 z-50 bg-black/85 backdrop-blur-md flex items-center justify-center p-4" @click.self="quickViewProduct = null">
-      <div class="glass-dark rounded-3xl p-6 sm:p-8 w-full max-w-2xl shadow-2xl border border-white/20 animate-fadeIn relative max-h-[90vh] overflow-y-auto">
-        <button @click="quickViewProduct = null" class="absolute top-4 right-4 text-gray-400 hover:text-white p-2">✕</button>
+    <div v-if="quickViewProduct" class="fixed inset-0 z-50 bg-black/80 backdrop-blur-md flex items-center justify-center p-4" @click.self="quickViewProduct = null">
+      <div role="dialog" aria-modal="true" aria-labelledby="productsQuickViewTitle"
+           class="glass-dark rounded-3xl p-6 sm:p-8 w-full max-w-2xl shadow-2xl border border-white/15 animate-fadeIn relative max-h-[90vh] overflow-y-auto">
+        <button type="button" @click="quickViewProduct = null" aria-label="Tutup pratinjau produk" class="absolute top-4 right-4 text-gray-400 hover:text-white p-2 rounded-lg transition">
+          <svg aria-hidden="true" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+        </button>
 
         <div class="grid sm:grid-cols-2 gap-6 items-center">
           <div class="relative rounded-2xl overflow-hidden aspect-square border border-white/10">
             <img :src="getProductImage(quickViewProduct)" :alt="quickViewProduct.name" class="w-full h-full object-cover">
           </div>
           <div class="space-y-3">
-            <span class="text-[10px] font-bold tracking-widest uppercase text-[#89CFF0]">
+            <span class="text-[10px] font-bold tracking-widest uppercase" style="color:var(--accent-bl);">
               {{ quickViewProduct.group || 'SEVENTEEN' }} · {{ quickViewProduct.category?.name || 'Merch' }}
             </span>
-            <h3 class="text-lg font-bold text-white leading-tight">{{ quickViewProduct.name }}</h3>
+            <h3 id="productsQuickViewTitle" class="text-lg font-bold text-white leading-tight">{{ quickViewProduct.name }}</h3>
             
             <div class="flex items-center gap-2">
-              <span class="font-mono text-xl font-bold text-[#FF85A1]">
+              <span class="font-mono tabular-nums text-xl font-bold" style="color:var(--accent-pk);">
                 {{ formatPrice(quickViewProduct.sale_price || quickViewProduct.price) }}
               </span>
-              <span v-if="quickViewProduct.sale_price" class="font-mono text-xs line-through text-gray-500">
+              <span v-if="quickViewProduct.sale_price" class="font-mono tabular-nums text-xs line-through text-gray-500">
                 {{ formatPrice(quickViewProduct.price) }}
               </span>
             </div>
 
             <p class="text-xs text-gray-300 leading-relaxed">
-              {{ quickViewProduct.description || 'Merchandise official & fanmade premium dengan akrilik berkualitas tinggi dan finishing laser anti gores.' }}
+              {{ quickViewProduct.description || 'Merchandise fanmade dengan hasil cetak rapi dan bahan awet untuk koleksi harian.' }}
             </p>
 
             <div class="pt-3 border-t border-white/10 flex items-center gap-3">
-              <div class="flex items-center border border-white/10 rounded-xl bg-[#060d17]">
-                <button @click="modalQty = Math.max(1, modalQty - 1)" class="px-3 py-1.5 text-sm text-gray-400 hover:text-white">−</button>
-                <span class="px-2 text-xs font-mono font-bold">{{ modalQty }}</span>
-                <button @click="modalQty++" class="px-3 py-1.5 text-sm text-gray-400 hover:text-white">+</button>
+              <div class="flex items-center border border-white/15 rounded-xl" style="background:var(--bg);">
+                <button type="button" @click="modalQty = Math.max(1, modalQty - 1)" aria-label="Kurangi jumlah" class="px-3 py-1.5 text-sm text-gray-400 hover:text-white">−</button>
+                <span class="px-2 text-xs font-mono tabular-nums font-bold">{{ modalQty }}</span>
+                <button type="button" @click="modalQty++" aria-label="Tambah jumlah" class="px-3 py-1.5 text-sm text-gray-400 hover:text-white">+</button>
               </div>
-              <button @click="modalAddToCart"
-                      class="flex-1 py-2.5 rounded-xl font-bold text-xs bg-gradient-to-r from-[#89CFF0] to-[#FF85A1] text-[#060d17] hover:scale-105 transition shadow-lg">
+              <button type="button" @click="modalAddToCart"
+                      class="flex-1 py-2.5 px-4 rounded-xl bg-gradient-to-r from-[#89CFF0] to-[#FF85A1] text-[#060d17] keep-dark-text font-bold text-xs tracking-wider uppercase hover:scale-[1.02] transition-all shadow-lg">
                 + Tambah Keranjang
               </button>
             </div>
@@ -107,9 +111,11 @@
 
 <script setup>
 import { ref } from 'vue';
-import { Head, Link, router, usePage } from '@inertiajs/vue3';
+import { Head, router, usePage } from '@inertiajs/vue3';
 import CustomerLayout from '@/Layouts/CustomerLayout.vue';
 import ProductCard from '@/Components/ProductCard.vue';
+import AdminPagination from '@/Components/AdminPagination.vue';
+import { useEscapeKey } from '@/composables/useEscapeKey';
 
 const props = defineProps({
   products: Object,
@@ -118,18 +124,20 @@ const props = defineProps({
 });
 
 const page = usePage();
-const searchInput = ref(props.filters?.search || '');
-const sortBy = ref(props.filters?.sort || '');
-const selectedCategory = ref(props.filters?.category || null);
+const searchInput = ref(typeof props.filters?.search === 'string' ? props.filters.search : '');
+const sortBy = ref(typeof props.filters?.sort === 'string' && props.filters.sort ? props.filters.sort : 'default');
+const selectedCategory = ref(typeof props.filters?.category === 'string' && props.filters.category ? props.filters.category : null);
 
 // Quick View State
 const quickViewProduct = ref(null);
 const modalQty = ref(1);
 
+useEscapeKey(() => !!quickViewProduct.value, () => { quickViewProduct.value = null; });
+
 const applyFilters = () => {
   router.get(route('products.index'), {
     search: searchInput.value || undefined,
-    sort: sortBy.value || undefined,
+    sort: sortBy.value && sortBy.value !== 'default' ? sortBy.value : undefined,
     category: selectedCategory.value || undefined,
   }, { preserveState: true });
 };
@@ -141,7 +149,7 @@ const filterCategory = (slug) => {
 
 const resetFilters = () => {
   searchInput.value = '';
-  sortBy.value = '';
+  sortBy.value = 'default';
   selectedCategory.value = null;
   applyFilters();
 };
@@ -165,7 +173,7 @@ const modalAddToCart = () => {
       const name = quickViewProduct.value.name;
       quickViewProduct.value = null;
       window.dispatchEvent(new CustomEvent('napiripu-toast', {
-        detail: { message: `✨ ${name} (${modalQty.value}x) ditambahkan ke keranjang!`, type: 'success' }
+        detail: { message: `${name} (${modalQty.value}x) ditambahkan ke keranjang!`, type: 'success' }
       }));
     },
   });
