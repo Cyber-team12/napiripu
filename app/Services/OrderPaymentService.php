@@ -5,10 +5,13 @@ namespace App\Services;
 use App\Models\Order;
 use App\Models\Payment;
 use App\Models\Product;
+use App\Support\SafeCache;
 use Illuminate\Support\Facades\DB;
 
 class OrderPaymentService
 {
+    public const MIDTRANS_METHODS = ['qris', 'bca_va'];
+
     private OrderShipmentService $orderShipmentService;
 
     public function __construct(?OrderShipmentService $orderShipmentService = null)
@@ -20,7 +23,7 @@ class OrderPaymentService
      */
     public function cancelAndRestoreStock(Order $order, string $paymentStatus = 'expired', ?array $midtransPayload = null): bool
     {
-        return DB::transaction(function () use ($order, $paymentStatus, $midtransPayload) {
+        $cancelled = DB::transaction(function () use ($order, $paymentStatus, $midtransPayload) {
             $lockedOrder = Order::whereKey($order->id)
                 ->with(['items', 'payment'])
                 ->lockForUpdate()
@@ -57,6 +60,12 @@ class OrderPaymentService
 
             return true;
         });
+
+        if ($cancelled) {
+            SafeCache::forgetStorefrontAndAnalytics();
+        }
+
+        return $cancelled;
     }
 
     /**
@@ -77,7 +86,9 @@ class OrderPaymentService
             return;
         }
 
-        DB::transaction(function () use ($order, $payload, $txStatus, $fraudStatus) {
+        $paidUpdated = false;
+
+        DB::transaction(function () use ($order, $payload, $txStatus, $fraudStatus, &$paidUpdated) {
             $lockedOrder = Order::whereKey($order->id)
                 ->with('payment')
                 ->lockForUpdate()
@@ -108,9 +119,14 @@ class OrderPaymentService
                     $lockedOrder->update(['status' => 'confirmed']);
                 }
 
+                $paymentLabel = $payment->payment_method === 'bca_va'
+                    ? 'Pembayaran BCA Virtual Account'
+                    : 'Pembayaran QRIS';
+
                 $this->orderShipmentService->ensureShipmentForOrder($lockedOrder, [
-                    'history_note' => 'Pembayaran QRIS terkonfirmasi, pesanan siap diproses untuk pengiriman.',
+                    'history_note' => "{$paymentLabel} terkonfirmasi, pesanan siap diproses untuk pengiriman.",
                 ]);
+                $paidUpdated = true;
                 return;
             }
 
@@ -121,15 +137,19 @@ class OrderPaymentService
                 ]);
             }
         });
+
+        if ($paidUpdated) {
+            SafeCache::forgetStorefrontAndAnalytics();
+        }
     }
 
     /**
-     * Cancel all pending QRIS orders whose payment expiry timestamp has passed.
+     * Cancel all pending Midtrans orders whose payment expiry timestamp has passed.
      */
     public function cancelExpiredOrders(): int
     {
         $expiredPayments = Payment::where('status', 'pending')
-            ->where('payment_method', 'qris')
+            ->whereIn('payment_method', self::MIDTRANS_METHODS)
             ->whereNotNull('expired_at')
             ->where('expired_at', '<=', now())
             ->whereHas('order', fn ($q) => $q->where('status', 'pending'))
@@ -147,7 +167,7 @@ class OrderPaymentService
     }
 
     /**
-     * Immediately cancel a single QRIS order if its pending payment deadline has passed.
+     * Immediately cancel a single pending Midtrans order if its payment deadline has passed.
      */
     public function cancelOrderIfExpired(Order $order): Order
     {
@@ -156,7 +176,7 @@ class OrderPaymentService
         if (
             $order->status === 'pending'
             && $order->payment
-            && $order->payment->payment_method === 'qris'
+            && in_array($order->payment->payment_method, self::MIDTRANS_METHODS, true)
             && $order->payment->status === 'pending'
             && $order->payment->expired_at
             && $order->payment->expired_at->isPast()
@@ -169,7 +189,7 @@ class OrderPaymentService
     }
 
     /**
-     * Enforce local expiry and, if still pending QRIS, synchronize status with Midtrans API.
+     * Enforce local expiry and, if still pending Midtrans payment, synchronize status with Midtrans API.
      */
     public function syncOrderWithMidtrans(Order $order, MidtransService $midtrans, bool $throwOnError = false): Order
     {
@@ -180,7 +200,7 @@ class OrderPaymentService
             $order->status === 'pending'
             && $order->payment
             && $order->payment->status === 'pending'
-            && $order->payment->payment_method === 'qris'
+            && in_array($order->payment->payment_method, self::MIDTRANS_METHODS, true)
             && $midtrans->isConfigured()
         ) {
             try {
@@ -198,7 +218,7 @@ class OrderPaymentService
     }
 
     /**
-     * Sync pending QRIS orders (optionally scoped to a user) after cancelling expired ones.
+     * Sync pending Midtrans orders (optionally scoped to a user) after cancelling expired ones.
      */
     public function syncPendingQrisOrders(MidtransService $midtrans, ?int $userId = null, int $limit = 10): void
     {
@@ -209,7 +229,7 @@ class OrderPaymentService
         }
 
         $query = Order::where('status', 'pending')
-            ->whereHas('payment', fn ($q) => $q->where('payment_method', 'qris')->where('status', 'pending'))
+            ->whereHas('payment', fn ($q) => $q->whereIn('payment_method', self::MIDTRANS_METHODS)->where('status', 'pending'))
             ->with('payment')
             ->latest('id')
             ->limit($limit);

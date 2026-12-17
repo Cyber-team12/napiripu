@@ -64,6 +64,7 @@ class PaymentController extends Controller
         $orderShipmentService->ensureShipmentForOrder($payment->order, [
             'history_note' => 'Pembayaran diverifikasi admin, pesanan siap diproses untuk pengiriman.',
         ]);
+        \App\Support\SafeCache::forgetAdminSummaries();
 
         return back()->with('success', 'Status pembayaran diperbarui!');
     }

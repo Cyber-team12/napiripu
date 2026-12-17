@@ -3,60 +3,69 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
-use App\Models\Product;
-use Illuminate\Support\Facades\DB;
+use App\Services\SalesAnalyticsService;
+use App\Support\SafeCache;
+use Barryvdh\DomPDF\Facade\Pdf;
+use Illuminate\Http\Request;
 use Inertia\Inertia;
 
 class AnalyticsController extends Controller
 {
-    public function index()
+    public function index(Request $request, SalesAnalyticsService $analyticsService)
     {
-        $totalSold = (int) Product::sum('sold_count');
-        $totalStock = (int) Product::sum('stock');
-        $totalSku = (int) Product::count();
+        $filters = $this->validateDateFilters($request);
+        $startDate = $filters['start_date'] ?? null;
+        $endDate = $filters['end_date'] ?? null;
 
-        // Top 10 best-selling products with stock details
-        $topProducts = Product::with('category')
-            ->orderByDesc('sold_count')
-            ->limit(10)
-            ->get(['id', 'category_id', 'name', 'stock', 'low_stock_threshold', 'sold_count', 'price']);
-
-        $topProduct = $topProducts->first();
-
-        // Best-selling categories ranked by units sold, along with remaining stock
-        $byCategory = Product::join('categories', 'products.category_id', '=', 'categories.id')
-            ->select(
-                'categories.name',
-                DB::raw('SUM(products.sold_count) as sold'),
-                DB::raw('SUM(products.stock) as stock')
-            )
-            ->groupBy('categories.name')
-            ->orderByDesc('sold')
-            ->get()
-            ->map(fn ($c) => [
-                'name' => $c->name,
-                'sold' => (int) $c->sold,
-                'stock' => (int) $c->stock,
-            ]);
-
-        $topCategory = $byCategory->first();
-
-        $stats = [
-            'top_product_name' => $topProduct?->name ?? '-',
-            'top_product_sold' => (int) ($topProduct?->sold_count ?? 0),
-            'top_product_stock' => (int) ($topProduct?->stock ?? 0),
-            'top_category_name' => $topCategory['name'] ?? '-',
-            'top_category_sold' => (int) ($topCategory['sold'] ?? 0),
-            'top_category_stock' => (int) ($topCategory['stock'] ?? 0),
-            'total_sold' => $totalSold,
-            'total_stock' => $totalStock,
-            'total_sku' => $totalSku,
-        ];
+        if (!$startDate && !$endDate) {
+            $analytics = SafeCache::remember(
+                SafeCache::KEY_ANALYTICS,
+                300,
+                fn () => $analyticsService->buildReport()
+            );
+        } else {
+            $analytics = $analyticsService->buildReport($startDate, $endDate);
+        }
 
         return Inertia::render('Admin/Analytics', [
-            'stats' => $stats,
-            'byCategory' => $byCategory,
-            'topProducts' => $topProducts,
+            ...$analytics,
+            'filters' => [
+                'start_date' => $startDate ?? '',
+                'end_date' => $endDate ?? '',
+            ],
+        ]);
+    }
+
+    /**
+     * Generate and download a formatted sales & revenue report as PDF via DomPDF.
+     */
+    public function exportPdf(Request $request, SalesAnalyticsService $analyticsService)
+    {
+        $filters = $this->validateDateFilters($request);
+        $startDate = $filters['start_date'] ?? null;
+        $endDate = $filters['end_date'] ?? null;
+
+        $report = $analyticsService->buildReport($startDate, $endDate);
+        $report['exportedBy'] = $request->user()?->name ?? 'Admin NAPIRIPU';
+
+        $pdf = Pdf::loadView('reports.sales-analytics-pdf', $report)
+            ->setPaper('a4', 'portrait');
+
+        $suffix = ($startDate || $endDate)
+            ? ($startDate ?: 'awal') . '-sd-' . ($endDate ?: 'sekarang')
+            : now('Asia/Jakarta')->format('Ymd-His');
+
+        return $pdf->download("laporan-omset-penjualan-{$suffix}.pdf");
+    }
+
+    /**
+     * @return array<string, string|null>
+     */
+    private function validateDateFilters(Request $request): array
+    {
+        return $request->validate([
+            'start_date' => ['nullable', 'date'],
+            'end_date' => ['nullable', 'date', 'after_or_equal:start_date'],
         ]);
     }
 }

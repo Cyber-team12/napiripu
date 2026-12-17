@@ -122,11 +122,25 @@ const formatPrice = (price) => new Intl.NumberFormat('id-ID').format(price);
 
 const addToCart = () => {
   adding.value = true;
+  const addedQty = qty.value;
   router.post(route('cart.add'), {
     product_id: props.product.id,
-    quantity: qty.value,
+    quantity: addedQty,
   }, {
-    onFinish: () => adding.value = false,
+    preserveScroll: true,
+    onSuccess: () => {
+      window.dispatchEvent(new CustomEvent('napiripu-toast', {
+        detail: {
+          message: `"${props.product.name}" (${addedQty}x) berhasil ditambahkan ke keranjang!`,
+          type: 'success',
+          actionHref: route('cart.index'),
+          actionLabel: 'Lihat Keranjang',
+        }
+      }));
+    },
+    onFinish: () => {
+      adding.value = false;
+    },
   });
 };
 </script>

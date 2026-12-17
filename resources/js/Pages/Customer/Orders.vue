@@ -52,6 +52,10 @@
 import { Head, Link } from '@inertiajs/vue3';
 import CustomerLayout from '@/Layouts/CustomerLayout.vue';
 import AdminPagination from '@/Components/AdminPagination.vue';
+import {
+  customerOrderStatusBadgeClass as statusClass,
+  customerOrderStatusLabel as statusLabel,
+} from '@/utils/orderStatus';
 
 const props = defineProps({ orders: Object });
 
@@ -67,18 +71,4 @@ const itemImage = (item) => {
   }
   return 'https://placehold.co/60x60/13243f/89CFF0?text=Item';
 };
-
-const statusClass = (s) => ({
-  'bg-amber-500/15 text-amber-400': s === 'pending',
-  'bg-sky-500/15 text-sky-400': s === 'confirmed' || s === 'processing',
-  'bg-cyan-500/15 text-cyan-400': s === 'shipped',
-  'bg-emerald-500/15 text-emerald-400': s === 'delivered' || s === 'completed',
-  'bg-red-500/15 text-red-400': s === 'cancelled' || s === 'refunded',
-}[s] || 'bg-gray-500/15 text-gray-400');
-
-const statusLabel = (s) => ({
-  pending: 'Menunggu', confirmed: 'Dikonfirmasi', processing: 'Diproses',
-  shipped: 'Dikirim', delivered: 'Diterima', completed: 'Selesai',
-  cancelled: 'Dibatalkan', refunded: 'Refund',
-}[s] || s);
 </script>

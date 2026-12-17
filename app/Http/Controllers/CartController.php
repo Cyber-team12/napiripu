@@ -30,6 +30,7 @@ class CartController extends Controller
 
         $product = Product::findOrFail($request->product_id);
         $cart = $this->getOrCreateCart($request);
+        $qty = (int) $request->quantity;
 
         $existingItem = $cart->items()
             ->where('product_id', $product->id)
@@ -37,18 +38,18 @@ class CartController extends Controller
 
         if ($existingItem) {
             $existingItem->update([
-                'quantity' => $existingItem->quantity + $request->quantity,
+                'quantity' => $existingItem->quantity + $qty,
             ]);
         } else {
             $cart->items()->create([
                 'product_id' => $product->id,
-                'quantity' => $request->quantity,
+                'quantity' => $qty,
                 'variant_options' => $request->variant_options,
                 'price' => $product->sale_price ?? $product->price,
             ]);
         }
 
-        return back()->with('success', 'Produk ditambahkan ke keranjang!');
+        return back()->with('success', "\"{$product->name}\" ({$qty}x) berhasil ditambahkan ke keranjang!");
     }
 
     public function updateItem(Request $request, CartItem $cartItem)

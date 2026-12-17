@@ -296,8 +296,8 @@
                   <span class="text-xs text-gray-400">{{ formatDate(order.created_at) }}</span>
                 </div>
                 <div class="flex items-center gap-2">
-                  <span class="px-2.5 py-0.5 rounded-md text-xs font-semibold capitalize" :class="statusBadgeClass(order.status)">
-                    {{ order.status }}
+                  <span class="px-2.5 py-0.5 rounded-full text-xs font-semibold" :class="statusBadgeClass(order.status)">
+                    {{ statusLabel(order.status) }}
                   </span>
                   <Link :href="route('orders.show', order.id)" class="text-xs font-semibold hover:underline" style="color:var(--accent-bl);">
                     Detail Pesanan
@@ -318,11 +318,14 @@
                         + {{ order.items.length - 1 }} produk lainnya
                       </span>
                     </p>
-                    <p class="text-[11px] text-gray-400 mt-0.5">
-                      Kurir: <span class="text-white">{{ order.shipment?.courier_name || 'JNE Express' }}</span>
+                    <p v-if="canTrackOrderShipment(order)" class="text-[11px] text-gray-400 mt-0.5">
+                      Kurir: <span class="text-white">{{ order.shipment?.courier_name || order.shipping_courier?.toUpperCase() || 'Menunggu proses' }}</span>
                       <span v-if="order.shipment?.tracking_number" class="ml-2 font-mono tabular-nums" style="color:var(--accent-bl);">
                         Resi: {{ order.shipment.tracking_number }}
                       </span>
+                    </p>
+                    <p v-else class="text-[11px] mt-0.5" :class="isOrderPaymentFailed(order) ? 'text-red-400' : 'text-gray-400'">
+                      {{ isOrderPaymentFailed(order) ? 'Tidak ada pengiriman (dibatalkan / belum dibayar)' : 'Menunggu konfirmasi pembayaran sebelum pengiriman dibuat' }}
                     </p>
                   </div>
                 </div>
@@ -333,7 +336,7 @@
               </div>
 
               <!-- Quick Tracking Drawer Toggle -->
-              <div class="pt-2 border-t border-white/10 flex items-center justify-between">
+              <div v-if="canTrackOrderShipment(order)" class="pt-2 border-t border-white/10 flex items-center justify-between">
                 <button type="button" @click="toggleOrderTracking(order.id)"
                         class="text-xs font-semibold flex items-center gap-1.5 hover:underline transition-colors duration-150"
                         style="color:var(--accent-bl);">
@@ -352,7 +355,7 @@
               </div>
 
               <!-- Expanded Boarding Pass Style Stepper -->
-              <div v-if="expandedTracking === order.id" class="mt-4 pt-4 border-t border-white/10 animate-fadeIn">
+              <div v-if="canTrackOrderShipment(order) && expandedTracking === order.id" class="mt-4 pt-4 border-t border-white/10 animate-fadeIn">
                 <p class="text-[10px] font-bold uppercase tracking-wider text-gray-400 mb-3">BOARDING PASS TIMELINE PENGIRIMAN</p>
                 <div class="grid sm:grid-cols-5 gap-2.5">
                   <div v-for="(step, sIdx) in getTrackingSteps(order)" :key="sIdx"
@@ -424,6 +427,11 @@
 import { ref, computed, onMounted } from 'vue';
 import { Head, Link, useForm, router } from '@inertiajs/vue3';
 import CustomerLayout from '@/Layouts/CustomerLayout.vue';
+import { canTrackOrderShipment, isOrderPaymentFailed } from '@/utils/shipmentStatus';
+import {
+  customerOrderStatusBadgeClass as statusBadgeClass,
+  customerOrderStatusLabel as statusLabel,
+} from '@/utils/orderStatus';
 
 const props = defineProps({
   user: Object,
@@ -589,9 +597,10 @@ const toggleOrderTracking = (orderId) => {
 
 const getTrackingSteps = (order) => {
   const st = order.status;
+  const paid = order.payment?.status === 'paid' || ['confirmed', 'processing', 'shipped', 'delivered', 'completed'].includes(st);
   return [
     { label: 'Pesanan Diterima', done: true },
-    { label: 'Pembayaran Valid', done: ['paid', 'processing', 'shipped', 'delivered', 'completed'].includes(st) || !!order.payment },
+    { label: 'Pembayaran Valid', done: paid },
     { label: 'Sedang Dikemas', done: ['processing', 'shipped', 'delivered', 'completed'].includes(st) },
     { label: 'Dalam Pengiriman', done: ['shipped', 'delivered', 'completed'].includes(st) },
     { label: 'Sampai Tujuan', done: ['delivered', 'completed'].includes(st) },
@@ -614,19 +623,6 @@ const getProductImage = (product) => {
     if (imgs && imgs.length > 0) return '/' + imgs[0];
   }
   return '/images/Shopee (Dijual)/SEVENTEEN (PLEDIS ENTERTAIMENT)/Wonwoo Edition/Wonwoo Birthday Edition/id-11134207-81ztg-mfc49bp9soi171@resize_w900_nl.webp';
-};
-
-const statusBadgeClass = (status) => {
-  const map = {
-    pending: 'bg-amber-500/15 text-amber-400 border border-amber-500/30',
-    paid: 'bg-sky-500/15 text-sky-400 border border-sky-500/30',
-    processing: 'bg-sky-500/15 text-sky-400 border border-sky-500/30',
-    shipped: 'bg-cyan-500/15 text-cyan-400 border border-cyan-500/30',
-    delivered: 'bg-emerald-500/15 text-emerald-400 border border-emerald-500/30',
-    completed: 'bg-emerald-500/15 text-emerald-400 border border-emerald-500/30',
-    cancelled: 'bg-red-500/15 text-red-400 border border-red-500/30',
-  };
-  return map[status] || 'bg-gray-500/15 text-gray-300';
 };
 
 onMounted(() => {

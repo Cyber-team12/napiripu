@@ -3,33 +3,42 @@
     <Head title="Admin - Customer" />
 
     <!-- Stat Cards -->
-    <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-5">
-      <div class="card relative">
-        <div class="gl absolute top-0 left-[14px] right-[14px]"></div>
-        <p class="stat-label">Total Customer</p>
-        <p class="font-display text-2xl sm:text-3xl font-bold mt-1.5 adm-num">{{ stats.total_customers }}</p>
-      </div>
-      <div class="card relative">
-        <div class="gl absolute top-0 left-[14px] right-[14px]"></div>
-        <p class="stat-label">Total Revenue</p>
-        <p class="font-display text-2xl sm:text-3xl font-bold mt-1.5 adm-num">Rp {{ formatPrice(stats.total_revenue) }}</p>
-      </div>
-      <div class="card relative">
-        <div class="gl absolute top-0 left-[14px] right-[14px]"></div>
-        <p class="stat-label">Avg. per Customer</p>
-        <p class="font-display text-2xl sm:text-3xl font-bold mt-1.5 adm-num">Rp {{ formatPrice(stats.avg_spent) }}</p>
-      </div>
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 mb-5">
+      <AdminStatCard
+        label="Total Customer"
+        :value="stats.total_customers"
+        :icon="UsersIcon"
+        tone="bl"
+      />
+      <AdminStatCard
+        label="Total Revenue"
+        :value="'Rp ' + formatPrice(stats.total_revenue)"
+        :icon="BanknotesIcon"
+        tone="ok"
+      />
+      <AdminStatCard
+        label="Avg. per Customer"
+        :value="'Rp ' + formatPrice(stats.avg_spent)"
+        :icon="ChartBarIcon"
+        tone="pk"
+        class="sm:col-span-2 lg:col-span-1"
+      />
     </div>
 
     <!-- Toolbar -->
     <div class="report-toolbar mb-4">
-      <label for="adm-cust-search" class="sr-only">Cari customer</label>
-      <input id="adm-cust-search" v-model="search" @input="debounceFilter" type="text" class="inp" placeholder="Cari nama, email, no. telepon..." style="max-width:300px" />
+      <div class="inp-icon-wrap w-full sm:w-80">
+        <span class="inp-icon-left">
+          <MagnifyingGlassIcon aria-hidden="true" class="w-4 h-4" />
+        </span>
+        <label for="adm-cust-search" class="sr-only">Cari customer</label>
+        <input id="adm-cust-search" v-model="search" @input="debounceFilter" type="text" class="inp inp-icon !w-full h-[42px]" placeholder="Cari nama, email, no. telepon..." />
+      </div>
     </div>
 
     <!-- Customer Table Card -->
     <div class="card overflow-x-auto">
-      <p class="section-kicker">Daftar Customer</p>
+      <AdminSectionHeading title="Daftar Customer" :icon="UsersIcon" tone="bl" class="mb-4" />
       <table class="tbl">
         <thead>
           <tr>
@@ -64,19 +73,21 @@
             <td>
               <div class="flex items-center gap-1.5">
                 <button type="button" class="btn-i" @click="selectedCustomer = cu" title="Detail Customer" aria-label="Lihat detail customer">
-                  <svg aria-hidden="true" class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/></svg>
+                  <EyeIcon aria-hidden="true" class="w-4 h-4" />
                 </button>
                 <button type="button" class="btn-i" @click="openEditModal(cu)" title="Edit Customer" aria-label="Edit data customer">
-                  <svg aria-hidden="true" class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"/></svg>
+                  <PencilSquareIcon aria-hidden="true" class="w-4 h-4" />
                 </button>
                 <button type="button" class="btn-i" @click="confirmDelete(cu)" title="Hapus Customer" aria-label="Hapus customer">
-                  <svg aria-hidden="true" class="w-4 h-4 text-red-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
+                  <TrashIcon aria-hidden="true" class="w-4 h-4 text-red-400" />
                 </button>
               </div>
             </td>
           </tr>
           <tr v-if="!customers.data || customers.data.length === 0">
-            <td colspan="8" class="py-8 text-center text-gray-400">Tidak ada customer ditemukan</td>
+            <td colspan="8">
+              <AdminEmptyState :icon="UsersIcon" message="Tidak ada customer ditemukan" />
+            </td>
           </tr>
         </tbody>
       </table>
@@ -247,6 +258,18 @@ import { ref } from 'vue';
 import { Head, router, useForm } from '@inertiajs/vue3';
 import AdminLayout from '@/Layouts/AdminLayout.vue';
 import AdminPagination from '@/Components/AdminPagination.vue';
+import AdminStatCard from '@/Components/AdminStatCard.vue';
+import AdminSectionHeading from '@/Components/AdminSectionHeading.vue';
+import AdminEmptyState from '@/Components/AdminEmptyState.vue';
+import {
+  BanknotesIcon,
+  ChartBarIcon,
+  EyeIcon,
+  MagnifyingGlassIcon,
+  PencilSquareIcon,
+  TrashIcon,
+  UsersIcon,
+} from '@heroicons/vue/24/outline';
 import { useEscapeKey } from '@/composables/useEscapeKey';
 
 const props = defineProps({

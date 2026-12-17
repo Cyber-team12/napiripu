@@ -147,9 +147,9 @@
               </div>
             </div>
 
-            <!-- Payment Method: Midtrans QRIS Only -->
+            <!-- Payment Method: Midtrans QRIS & BCA Virtual Account -->
             <div class="glass rounded-2xl p-6">
-              <div class="flex items-center justify-between gap-2 mb-4">
+              <div class="flex items-center justify-between gap-2 mb-4 flex-wrap">
                 <h2 class="text-lg font-semibold text-white flex items-center gap-2">
                   <svg aria-hidden="true" class="w-5 h-5" style="color:var(--accent-pk);" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                     <rect width="20" height="14" x="2" y="5" rx="2"/><line x1="2" x2="22" y1="10" y2="10"/>
@@ -157,29 +157,70 @@
                   Metode Pembayaran
                 </h2>
                 <span class="text-xs px-2.5 py-1 rounded-full font-semibold" style="background:rgba(137,207,240,.14);color:var(--accent-bl);">
-                  Midtrans QRIS · 15 Menit
+                  {{ form.payment_method === 'bca_va' ? 'Midtrans BCA VA · 20 Menit' : 'Midtrans QRIS · 20 Menit' }}
                 </span>
               </div>
 
-              <div class="p-4 rounded-xl border border-[#FF85A1]/40 bg-[#FF85A1]/10 flex items-start gap-3.5">
-                <div class="w-11 h-11 rounded-lg border border-white/15 flex items-center justify-center shrink-0" style="background:var(--card-bg);">
-                  <svg aria-hidden="true" class="w-6 h-6" style="color:var(--accent-pk);" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" d="M3 4h6v6H3V4zm12 0h6v6h-6V4zM3 14h6v6H3v-6zm12 2h2v2h-2v-2zm4-2h2v4h-2v-4zm-4 4h6v2h-6v-2z"/>
-                  </svg>
-                </div>
-                <div class="flex-1 min-w-0">
-                  <p class="text-sm font-bold text-white">QRIS (Semua E-Wallet &amp; m-Banking)</p>
-                  <p class="text-xs text-gray-300 mt-1 leading-relaxed">
-                    Bayar instan via GoPay, OVO, DANA, ShopeePay, LinkAja, maupun Mobile Banking. Kode QRIS berlaku <strong>15 menit</strong> — jika melewati batas waktu, pesanan otomatis dibatalkan dan stok produk kembali.
-                  </p>
-                </div>
+              <div class="space-y-3" role="radiogroup" aria-label="Pilih metode pembayaran">
+                <button
+                  type="button"
+                  role="radio"
+                  :aria-checked="form.payment_method === 'qris'"
+                  @click="form.payment_method = 'qris'"
+                  class="w-full text-left p-4 rounded-xl border transition-all duration-150 flex items-start gap-3.5 cursor-pointer"
+                  :class="form.payment_method === 'qris'
+                    ? 'border-[#FF85A1]/60 bg-[#FF85A1]/10'
+                    : 'border-white/10 hover:border-white/25 bg-white/5'"
+                >
+                  <div class="w-11 h-11 rounded-lg border border-white/15 flex items-center justify-center shrink-0" style="background:var(--card-bg);">
+                    <svg aria-hidden="true" class="w-6 h-6" style="color:var(--accent-pk);" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                      <path stroke-linecap="round" stroke-linejoin="round" d="M3 4h6v6H3V4zm12 0h6v6h-6V4zM3 14h6v6H3v-6zm12 2h2v2h-2v-2zm4-2h2v4h-2v-4zm-4 4h6v2h-6v-2z"/>
+                    </svg>
+                  </div>
+                  <div class="flex-1 min-w-0">
+                    <div class="flex items-center justify-between gap-2 flex-wrap">
+                      <p class="text-sm font-bold text-white">QRIS (Semua E-Wallet &amp; m-Banking)</p>
+                      <span class="text-[11px] font-semibold px-2 py-0.5 rounded-full" style="background:rgba(255,133,161,.16);color:var(--accent-pk);">Instan · 20 Menit</span>
+                    </div>
+                    <p class="text-xs text-gray-300 mt-1 leading-relaxed">
+                      Bayar instan via GoPay, OVO, DANA, ShopeePay, LinkAja, maupun Mobile Banking. Kode QRIS berlaku <strong>20 menit</strong> — jika melewati batas waktu, pesanan otomatis dibatalkan dan stok produk kembali.
+                    </p>
+                  </div>
+                </button>
+
+                <button
+                  type="button"
+                  role="radio"
+                  :aria-checked="form.payment_method === 'bca_va'"
+                  @click="form.payment_method = 'bca_va'"
+                  class="w-full text-left p-4 rounded-xl border transition-all duration-150 flex items-start gap-3.5 cursor-pointer"
+                  :class="form.payment_method === 'bca_va'
+                    ? 'border-[#89CFF0]/60 bg-[#89CFF0]/10'
+                    : 'border-white/10 hover:border-white/25 bg-white/5'"
+                >
+                  <div class="w-11 h-11 rounded-lg border border-white/15 flex items-center justify-center shrink-0" style="background:var(--card-bg);">
+                    <svg aria-hidden="true" class="w-6 h-6" style="color:var(--accent-bl);" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                      <path stroke-linecap="round" stroke-linejoin="round" d="M3 10h18M4 6h16a1 1 0 011 1v10a1 1 0 01-1 1H4a1 1 0 01-1-1V7a1 1 0 011-1zm3 8h4"/>
+                    </svg>
+                  </div>
+                  <div class="flex-1 min-w-0">
+                    <div class="flex items-center justify-between gap-2 flex-wrap">
+                      <p class="text-sm font-bold text-white">BCA Virtual Account</p>
+                      <span class="text-[11px] font-semibold px-2 py-0.5 rounded-full" style="background:rgba(137,207,240,.16);color:var(--accent-bl);">Verifikasi Otomatis · 20 Menit</span>
+                    </div>
+                    <p class="text-xs text-gray-300 mt-1 leading-relaxed">
+                      Transfer ke nomor Virtual Account BCA via myBCA, BCA mobile, KlikBCA, atau ATM BCA tanpa perlu konfirmasi manual. Batas pembayaran berlaku <strong>20 menit</strong> — jika melewati batas waktu, pesanan otomatis dibatalkan dan stok produk kembali.
+                    </p>
+                  </div>
+                </button>
               </div>
+              <p v-if="form.errors.payment_method" class="text-xs text-red-400 mt-2">{{ form.errors.payment_method }}</p>
 
               <div
                 v-if="!midtransConfigured"
                 class="mt-3 rounded-lg border border-amber-400/40 bg-amber-500/10 px-3.5 py-2.5 text-xs text-amber-200"
               >
-                Perhatian: <code>MIDTRANS_SERVER_KEY</code> belum diatur di <code>.env</code>. Lengkapi konfigurasi Midtrans sebelum memproses pembayaran QRIS live/sandbox.
+                Perhatian: <code>MIDTRANS_SERVER_KEY</code> belum diatur di <code>.env</code>. Lengkapi konfigurasi Midtrans sebelum memproses pembayaran QRIS atau BCA Virtual Account live/sandbox.
               </div>
             </div>
 
@@ -223,7 +264,9 @@
                 </div>
               </div>
               <button type="submit" :disabled="form.processing" class="btn-kpop w-full mt-6 py-3 disabled:opacity-50">
-                {{ form.processing ? 'Membuat QRIS...' : 'Bayar dengan QRIS' }}
+                {{ form.processing
+                  ? (form.payment_method === 'bca_va' ? 'Membuat Virtual Account...' : 'Membuat QRIS...')
+                  : (form.payment_method === 'bca_va' ? 'Buat BCA Virtual Account' : 'Bayar dengan QRIS') }}
               </button>
             </div>
           </div>

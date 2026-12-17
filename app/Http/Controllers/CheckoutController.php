@@ -12,6 +12,7 @@ use App\Services\BiteshipService;
 use App\Services\MidtransService;
 use App\Services\OrderPaymentService;
 use App\Services\OrderShipmentService;
+use App\Support\SafeCache;
 use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -151,12 +152,12 @@ class CheckoutController extends Controller
             'shipping_area_id' => 'nullable|string|max:100',
             'shipping_courier' => 'required|string|max:50',
             'shipping_service' => 'required|string|max:50',
-            'payment_method' => 'required|in:qris',
+            'payment_method' => 'required|in:qris,bca_va',
             'notes' => 'nullable|string',
             'promo_code' => 'nullable|string',
         ]);
 
-        // Release stock from any expired unpaid QRIS orders before validating stock
+        // Release stock from any expired unpaid Midtrans orders before validating stock
         $orderPaymentService->cancelExpiredOrders();
 
         $cart = Cart::where('user_id', $request->user()->id)
@@ -168,30 +169,22 @@ class CheckoutController extends Controller
         }
 
         $subtotal = (int) $cart->items->sum(fn ($item) => $item->price * $item->quantity);
+        $shippingCost = $this->resolveShippingCost($request, $cart, $biteship);
         $discountAmount = 0;
         $promotionId = null;
 
         if ($request->filled('promo_code')) {
-            $promo = Promotion::where('code', $request->promo_code)
-                ->where('is_active', true)
-                ->first();
+            $promoCode = strtoupper(trim((string) $request->promo_code));
+            $promo = Promotion::where('code', $promoCode)->first();
 
-            if ($promo && $subtotal >= $promo->min_purchase) {
+            if ($promo && $promo->isValid($request->user()->id) && $subtotal >= $promo->min_purchase) {
                 $promotionId = $promo->id;
-                $discountAmount = match ($promo->type) {
-                    'percentage' => (int) min(
-                        round($subtotal * $promo->value / 100),
-                        $promo->max_discount ?? PHP_INT_MAX
-                    ),
-                    'fixed' => (int) $promo->value,
-                    default => 0,
-                };
-                $discountAmount = min($discountAmount, $subtotal);
+                $discountAmount = $promo->calculateDiscount($subtotal, $shippingCost);
             }
         }
 
-        $shippingCost = $this->resolveShippingCost($request, $cart, $biteship);
         $total = max(0, $subtotal - $discountAmount + $shippingCost);
+        $paymentMethod = (string) $request->payment_method;
 
         DB::beginTransaction();
         try {
@@ -240,8 +233,10 @@ class CheckoutController extends Controller
                 $product->increment('sold_count', $item->quantity);
             }
 
-            // Generate dynamic Midtrans QRIS charge (15-minute expiry)
-            $midtransResponse = $midtrans->createQrisCharge($order);
+            $isBcaVa = $paymentMethod === 'bca_va';
+            $midtransResponse = $isBcaVa
+                ? $midtrans->createBcaVaCharge($order)
+                : $midtrans->createQrisCharge($order);
 
             // Midtrans returns expiry_time in Asia/Jakarta (+07:00) without offset
             $expiredAt = !empty($midtransResponse['expiry_time'])
@@ -250,8 +245,8 @@ class CheckoutController extends Controller
 
             Payment::create([
                 'order_id' => $order->id,
-                'payment_method' => 'qris',
-                'payment_channel' => 'midtrans_qris',
+                'payment_method' => $paymentMethod,
+                'payment_channel' => $isBcaVa ? 'midtrans_bca_va' : 'midtrans_qris',
                 'transaction_id' => $midtransResponse['transaction_id'] ?? null,
                 'status' => 'pending',
                 'amount' => $total,
@@ -261,13 +256,19 @@ class CheckoutController extends Controller
 
             $cart->items()->delete();
             DB::commit();
+            SafeCache::forgetStorefrontAndAnalytics();
+
+            $successMessage = $isBcaVa
+                ? 'Pesanan dibuat! Selesaikan transfer BCA Virtual Account dalam 20 menit.'
+                : 'Pesanan dibuat! Scan QRIS dalam 20 menit untuk menyelesaikan pembayaran.';
 
             return redirect()->route('orders.show', $order)
-                ->with('success', 'Pesanan dibuat! Scan QRIS dalam 15 menit untuk menyelesaikan pembayaran.');
+                ->with('success', $successMessage);
         } catch (\Throwable $e) {
             DB::rollBack();
-            Log::warning('Checkout QRIS gagal', [
+            Log::warning('Checkout Midtrans gagal', [
                 'user_id' => $request->user()->id,
+                'payment_method' => $paymentMethod,
                 'error' => $e->getMessage(),
             ]);
 

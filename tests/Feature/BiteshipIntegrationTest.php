@@ -193,7 +193,7 @@ class BiteshipIntegrationTest extends TestCase
                 'status_code' => '201',
                 'transaction_id' => 'mid-tx-999',
                 'qr_string' => '000201010212',
-                'expiry_time' => now()->addMinutes(15)->timezone('Asia/Jakarta')->format('Y-m-d H:i:s'),
+                'expiry_time' => now()->addMinutes(20)->timezone('Asia/Jakarta')->format('Y-m-d H:i:s'),
             ], 201),
         ]);
 

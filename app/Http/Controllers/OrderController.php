@@ -43,6 +43,7 @@ class OrderController extends Controller
             'order' => $order,
             'qrCodeUrl' => $midtrans->extractQrCodeUrl($midtransResponse),
             'qrString' => is_array($midtransResponse) ? ($midtransResponse['qr_string'] ?? null) : null,
+            'bcaVaNumber' => $midtrans->extractBcaVaNumber($midtransResponse),
             'midtransConfigured' => $midtrans->isConfigured(),
         ]);
     }
@@ -52,7 +53,7 @@ class OrderController extends Controller
         $this->authorize('view', $order);
 
         $order = $orderPaymentService->cancelOrderIfExpired($order);
-        $order->load('shipment');
+        $order->load('shipment', 'payment');
 
         return Inertia::render('Customer/OrderTracking', [
             'order' => $order,

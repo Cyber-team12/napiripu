@@ -4,76 +4,85 @@
 
     <!-- Toolbar -->
     <div class="report-toolbar mb-4">
-      <div>
-        <h3 class="report-heading">Pengiriman</h3>
-        <p class="report-subtitle">Kelola ekspedisi, nomor resi, berat paket, dan riwayat tracking pesanan.</p>
-      </div>
-      <div class="report-actions">
-        <label for="adm-ship-search" class="sr-only">Cari resi, order, atau customer</label>
-        <input
-          id="adm-ship-search"
-          v-model="search"
-          @input="debounceFilter"
-          type="text"
-          class="inp"
-          placeholder="Cari resi, order ID, customer..."
-          style="max-width:240px"
-        />
-        <label for="adm-ship-status" class="sr-only">Filter status pengiriman</label>
-        <select id="adm-ship-status" v-model="filterStatus" @change="applyFilter" class="inp" style="max-width:190px">
-          <option value="">Semua Status</option>
-          <option v-for="st in shipmentStatuses" :key="st.value" :value="st.value">{{ st.label }}</option>
-        </select>
-        <button
-          type="button"
-          class="btn-r whitespace-nowrap"
-          @click="openCreateModal(ordersReadyToShip[0] || null)"
-        >
-          <svg aria-hidden="true" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
-          </svg>
-          <span>Buat Pengiriman</span>
-          <span
-            v-if="ordersReadyToShip.length > 0"
-            class="ml-0.5 px-1.5 py-0.5 rounded-full text-[10px] font-mono bg-black/25 keep-white"
-          >
-            {{ ordersReadyToShip.length }}
+      <div class="flex items-center gap-2.5 flex-wrap w-full sm:w-auto">
+        <div class="inp-icon-wrap w-full sm:w-64">
+          <span class="inp-icon-left">
+            <MagnifyingGlassIcon aria-hidden="true" class="w-4 h-4" />
           </span>
-        </button>
+          <label for="adm-ship-search" class="sr-only">Cari resi, order, atau customer</label>
+          <input
+            id="adm-ship-search"
+            v-model="search"
+            @input="debounceFilter"
+            type="text"
+            class="inp inp-icon !w-full h-[42px]"
+            placeholder="Cari resi, order ID, customer..."
+          />
+        </div>
+        <div class="inp-icon-wrap w-full sm:w-48">
+          <span class="inp-icon-left">
+            <FunnelIcon aria-hidden="true" class="w-4 h-4" />
+          </span>
+          <label for="adm-ship-status" class="sr-only">Filter status pengiriman</label>
+          <select id="adm-ship-status" v-model="filterStatus" @change="applyFilter" class="inp inp-icon !w-full h-[42px]">
+            <option value="">Semua Status</option>
+            <option v-for="st in shipmentStatuses" :key="st.value" :value="st.value">{{ st.label }}</option>
+          </select>
+        </div>
       </div>
+      <button
+        type="button"
+        class="btn-r whitespace-nowrap shrink-0 h-[42px]"
+        @click="openCreateModal(ordersReadyToShip[0] || null)"
+      >
+        <PlusIcon aria-hidden="true" class="w-4 h-4" />
+        <span>Buat Pengiriman</span>
+        <span
+          v-if="ordersReadyToShip.length > 0"
+          class="ml-0.5 px-1.5 py-0.5 rounded-full text-[10px] font-mono bg-black/25 keep-white"
+        >
+          {{ ordersReadyToShip.length }}
+        </span>
+      </button>
     </div>
 
     <!-- Stat Cards -->
     <div class="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-5">
-      <div class="card relative">
-        <div class="gl absolute top-0 left-[14px] right-[14px]"></div>
-        <p class="stat-label">Siap Kirim</p>
-        <p class="font-display text-2xl sm:text-3xl font-bold mt-1.5 adm-num">{{ stats.ready }}</p>
-      </div>
-      <div class="card relative">
-        <div class="gl absolute top-0 left-[14px] right-[14px]"></div>
-        <p class="stat-label">Dalam Pengiriman</p>
-        <p class="font-display text-2xl sm:text-3xl font-bold mt-1.5 adm-num">{{ stats.shipped }}</p>
-      </div>
-      <div class="card relative">
-        <div class="gl absolute top-0 left-[14px] right-[14px]"></div>
-        <p class="stat-label">Terkirim</p>
-        <p class="font-display text-2xl sm:text-3xl font-bold mt-1.5 adm-num">{{ stats.delivered }}</p>
-      </div>
-      <div class="card relative">
-        <div class="gl absolute top-0 left-[14px] right-[14px]"></div>
-        <p class="stat-label">Belum Verifikasi</p>
-        <p class="font-display text-2xl sm:text-3xl font-bold mt-1.5 adm-num">{{ stats.unpaid }}</p>
-      </div>
+      <AdminStatCard
+        label="Siap Kirim"
+        :value="stats.ready"
+        :icon="ArchiveBoxIcon"
+        tone="bl"
+      />
+      <AdminStatCard
+        label="Dalam Pengiriman"
+        :value="stats.shipped"
+        :icon="TruckIcon"
+        tone="in"
+      />
+      <AdminStatCard
+        label="Terkirim"
+        :value="stats.delivered"
+        :icon="CheckCircleIcon"
+        tone="ok"
+      />
+      <AdminStatCard
+        label="Belum Verifikasi"
+        :value="stats.unpaid"
+        :icon="ClockIcon"
+        tone="wa"
+      />
     </div>
 
     <!-- Orders Paid & Ready for Shipment Creation -->
     <div v-if="ordersReadyToShip.length > 0" class="card mb-5 border-l-4 border-[#89CFF0]">
       <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
-        <div>
-          <p class="section-kicker !mb-0">Pesanan Lunas Belum Punya Data Pengiriman ({{ ordersReadyToShip.length }})</p>
-          <p class="text-xs text-gray-400 mt-0.5">Buat data pengiriman untuk memproses packing &amp; nomor resi.</p>
-        </div>
+        <AdminSectionHeading
+          :title="'Pesanan Lunas Belum Punya Data Pengiriman (' + ordersReadyToShip.length + ')'"
+          subtitle="Buat data pengiriman untuk memproses packing & nomor resi."
+          :icon="ClipboardDocumentCheckIcon"
+          tone="bl"
+        />
       </div>
       <div class="grid sm:grid-cols-2 lg:grid-cols-3 gap-3">
         <div
@@ -90,10 +99,11 @@
           </div>
           <button
             type="button"
-            class="btn-r !py-1.5 !px-3 !text-xs shrink-0"
+            class="btn-r !py-1.5 !px-3 !text-xs shrink-0 inline-flex items-center gap-1"
             @click="openCreateModal(ord)"
           >
-            Buat Resi
+            <PlusIcon aria-hidden="true" class="w-3.5 h-3.5" />
+            <span>Buat Resi</span>
           </button>
         </div>
       </div>
@@ -101,8 +111,8 @@
 
     <!-- Table Card -->
     <div class="card overflow-x-auto">
-      <div class="flex items-center justify-between gap-2 mb-3 flex-wrap">
-        <p class="section-kicker !mb-0">Daftar Pengiriman</p>
+      <div class="flex items-center justify-between gap-2 mb-4 flex-wrap">
+        <AdminSectionHeading title="Daftar Pengiriman" :icon="TruckIcon" tone="bl" />
         <span class="bdg" :class="biteshipConfigured ? 'bdg-ok' : 'bdg-bl'">
           {{ biteshipConfigured ? (biteshipTestMode ? 'Biteship API Aktif · Mode Test' : 'Biteship API Aktif · Live') : 'Mode Lokal · API Biteship Nonaktif' }}
         </span>
@@ -155,10 +165,7 @@
                     aria-label="Salin nomor resi"
                     @click="copyText(ship.tracking_number)"
                   >
-                    <svg aria-hidden="true" class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                      <rect width="14" height="14" x="8" y="8" rx="2" />
-                      <path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2" />
-                    </svg>
+                    <DocumentDuplicateIcon aria-hidden="true" class="w-3.5 h-3.5" />
                   </button>
                   <a
                     v-if="ship.tracking_url"
@@ -169,9 +176,7 @@
                     title="Buka Halaman Lacak Biteship"
                     aria-label="Buka link tracking Biteship"
                   >
-                    <svg aria-hidden="true" class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                      <path stroke-linecap="round" stroke-linejoin="round" d="M18 13v6a2 2 0 01-2 2H5a2 2 0 01-2-2V8a2 2 0 012-2h6M15 3h6v6M10 14L21 3" />
-                    </svg>
+                    <ArrowTopRightOnSquareIcon aria-hidden="true" class="w-3.5 h-3.5" />
                   </a>
                 </div>
                 <p v-if="ship.biteship_order_id" class="text-[10px] font-mono text-emerald-400 truncate max-w-[165px]" :title="ship.biteship_order_id">
@@ -199,9 +204,7 @@
                   title="Update &amp; Detail Pengiriman"
                   :aria-label="'Update pengiriman ' + (ship.order?.order_number || '')"
                 >
-                  <svg aria-hidden="true" class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16V6a1 1 0 00-1-1H4a1 1 0 00-1 1v10a1 1 0 001 1h1m8-1a1 1 0 01-1 1H9m4-1V8a1 1 0 011-1h2.586a1 1 0 01.707.293l3.414 3.414a1 1 0 01.293.707V16a1 1 0 01-1 1h-1m-6-1a1 1 0 001 1h1M5 17a2 2 0 104 0m-4 0a2 2 0 114 0m6 0a2 2 0 104 0m-4 0a2 2 0 114 0" />
-                  </svg>
+                  <TruckIcon aria-hidden="true" class="w-4 h-4" />
                 </button>
                 <button
                   v-if="biteshipConfigured && !ship.biteship_order_id"
@@ -216,18 +219,21 @@
                 <button
                   v-else-if="biteshipConfigured && (ship.biteship_order_id || ship.tracking_number)"
                   type="button"
-                  class="btn-g !py-1 !px-2 !text-[11px] whitespace-nowrap"
+                  class="btn-g !py-1 !px-2 !text-[11px] whitespace-nowrap inline-flex items-center gap-1"
                   :disabled="busyShipmentId === ship.id"
                   title="Sinkronkan status tracking dari Biteship API"
                   @click="syncShipmentTracking(ship)"
                 >
-                  {{ busyShipmentId === ship.id ? '...' : 'Sync' }}
+                  <ArrowPathIcon aria-hidden="true" class="w-3 h-3" />
+                  <span>{{ busyShipmentId === ship.id ? '...' : 'Sync' }}</span>
                 </button>
               </div>
             </td>
           </tr>
           <tr v-if="!shipments.data || shipments.data.length === 0">
-            <td colspan="7" class="py-8 text-center text-gray-400">Belum ada data pengiriman</td>
+            <td colspan="7">
+              <AdminEmptyState :icon="TruckIcon" message="Belum ada data pengiriman" />
+            </td>
           </tr>
         </tbody>
       </table>
@@ -474,6 +480,22 @@ import { ref } from 'vue';
 import { Head, Link, router, useForm } from '@inertiajs/vue3';
 import AdminLayout from '@/Layouts/AdminLayout.vue';
 import AdminPagination from '@/Components/AdminPagination.vue';
+import AdminStatCard from '@/Components/AdminStatCard.vue';
+import AdminSectionHeading from '@/Components/AdminSectionHeading.vue';
+import AdminEmptyState from '@/Components/AdminEmptyState.vue';
+import {
+  ArchiveBoxIcon,
+  ArrowPathIcon,
+  ArrowTopRightOnSquareIcon,
+  CheckCircleIcon,
+  ClipboardDocumentCheckIcon,
+  ClockIcon,
+  DocumentDuplicateIcon,
+  FunnelIcon,
+  MagnifyingGlassIcon,
+  PlusIcon,
+  TruckIcon,
+} from '@heroicons/vue/24/outline';
 import { useEscapeKey } from '@/composables/useEscapeKey';
 import {
   SHIPMENT_STATUSES,

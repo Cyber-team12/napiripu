@@ -103,9 +103,9 @@
                 <path d="M3 6h18"/>
                 <path d="M16 10a4 4 0 0 1-8 0"/>
               </svg>
-              <span v-if="cartCount > 0" class="absolute -top-1 -right-1 w-4 h-4 rounded-full text-[9px] font-bold flex items-center justify-center shadow-sm tabular-nums keep-dark-text"
+              <span v-if="effectiveCartCount > 0" class="absolute -top-1 -right-1 w-4 h-4 rounded-full text-[9px] font-bold flex items-center justify-center shadow-sm tabular-nums keep-dark-text"
                     style="background:var(--pk);color:#060d17;">
-                {{ cartCount }}
+                {{ effectiveCartCount }}
               </span>
             </Link>
 
@@ -244,20 +244,23 @@
             <div class="glass rounded-xl p-4 border border-white/10">
               <div class="flex items-center justify-between mb-1.5">
                 <span class="font-mono text-sm font-bold text-[#FF85A1] tabular-nums">{{ trackResult.order_number }}</span>
-                <span class="text-xs px-2.5 py-0.5 rounded-md capitalize bg-blue-500/20 text-[#89CFF0] font-semibold border border-blue-500/30">
-                  {{ trackResult.status }}
+                <span class="text-xs px-2.5 py-0.5 rounded-full font-semibold" :class="customerOrderStatusBadgeClass(trackResult.status)">
+                  {{ customerOrderStatusLabel(trackResult.status) }}
                 </span>
               </div>
-              <p class="text-xs text-gray-300">
-                Kurir: <span class="text-white font-semibold">{{ trackResult.shipment?.courier_name || 'JNE Express' }}</span>
+              <p v-if="canTrackOrderShipment(trackResult)" class="text-xs text-gray-300">
+                Kurir: <span class="text-white font-semibold">{{ trackResult.shipment?.courier_name || trackResult.shipping_courier?.toUpperCase() || 'Menunggu proses' }}</span>
                 <span v-if="trackResult.shipment?.tracking_number" class="ml-2 font-mono text-[#89CFF0] tabular-nums">
                   (Resi: {{ trackResult.shipment.tracking_number }})
                 </span>
               </p>
+              <p v-else class="text-xs" :class="isOrderPaymentFailed(trackResult) ? 'text-red-400' : 'text-gray-400'">
+                {{ isOrderPaymentFailed(trackResult) ? 'Tidak ada pengiriman — pesanan ini dibatalkan atau pembayaran gagal/kedaluwarsa.' : 'Pengiriman belum dibuat karena menunggu konfirmasi pembayaran.' }}
+              </p>
             </div>
 
             <!-- Visual Boarding Pass Style Timeline -->
-            <div class="space-y-2">
+            <div v-if="canTrackOrderShipment(trackResult)" class="space-y-2">
               <p class="text-[11px] font-bold uppercase tracking-wider text-gray-400 mb-2">Timeline Status Pengiriman</p>
               <div class="space-y-2">
                 <div v-for="(step, i) in getLookupSteps(trackResult)" :key="i"
@@ -376,15 +379,28 @@
     <Transition name="slide-up">
       <div v-if="toast.show"
            role="status"
-           class="fixed bottom-6 left-6 z-50 glass-dark rounded-xl px-4 py-3 border border-white/15 shadow-xl flex items-center gap-3 text-xs text-white">
+           class="fixed bottom-6 right-6 z-50 glass-dark rounded-xl px-4 py-3 border shadow-xl flex items-center gap-3 text-xs text-white max-w-sm"
+           :class="toast.type === 'error' ? 'border-red-500/45' : 'border-emerald-500/40'">
         <svg v-if="toast.type === 'success'" aria-hidden="true" class="w-4 h-4 text-emerald-400 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
           <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+        </svg>
+        <svg v-else-if="toast.type === 'error'" aria-hidden="true" class="w-4 h-4 text-red-400 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+          <circle cx="12" cy="12" r="10"/><path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4m0 4h.01"/>
         </svg>
         <svg v-else aria-hidden="true" class="w-4 h-4 text-[#89CFF0] shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
           <circle cx="12" cy="12" r="10"/><path stroke-linecap="round" stroke-linejoin="round" d="M12 16v-4m0-4h.01"/>
         </svg>
-        <span>{{ toast.message }}</span>
-        <button type="button" @click="toast.show = false" aria-label="Tutup notifikasi" class="text-gray-400 hover:text-white ml-2 p-1 rounded">
+        <span class="flex-1 leading-snug">{{ toast.message }}</span>
+        <Link
+          v-if="toast.actionHref"
+          :href="toast.actionHref"
+          @click="toast.show = false"
+          class="px-2.5 py-1 rounded-lg text-[11px] font-bold whitespace-nowrap transition bg-[#89CFF0]/20 hover:bg-[#89CFF0]/30 shrink-0"
+          style="color:var(--accent-bl);"
+        >
+          {{ toast.actionLabel || 'Lihat' }}
+        </Link>
+        <button type="button" @click="toast.show = false" aria-label="Tutup notifikasi" class="text-gray-400 hover:text-white p-1 rounded shrink-0">
           <svg aria-hidden="true" class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
         </button>
       </div>
@@ -393,16 +409,19 @@
 </template>
 
 <script setup>
-import { ref, computed, nextTick, onMounted, onUnmounted } from 'vue';
+import { ref, computed, nextTick, watch, onMounted, onUnmounted } from 'vue';
 import { Link, router, usePage } from '@inertiajs/vue3';
 import { useEscapeKey } from '@/composables/useEscapeKey';
 import { navigateToHomeSection, getStickyHeaderHeight } from '@/composables/useSmoothSlide';
+import { canTrackOrderShipment, isOrderPaymentFailed } from '@/utils/shipmentStatus';
+import { customerOrderStatusBadgeClass, customerOrderStatusLabel } from '@/utils/orderStatus';
 
-defineProps({
+const props = defineProps({
   cartCount: { type: Number, default: 0 },
 });
 
 const page = usePage();
+const effectiveCartCount = computed(() => Number(props.cartCount || page.props.cartCount || 0));
 
 const headerRef = ref(null);
 const showAnnouncement = ref(true);
@@ -470,13 +489,11 @@ useEscapeKey(() => showTrackModal.value, () => { showTrackModal.value = false; }
 useEscapeKey(() => showMobileMenu.value, () => { showMobileMenu.value = false; });
 useEscapeKey(() => showUserMenu.value, () => { showUserMenu.value = false; });
 
-// Announcements list matching template
 const announcements = [
   { text: 'NEW! SEVENTEEN BabyTEEN Drops — Pre-order sekarang!', color: 'pk' },
-  { text: 'FLASH Sale 40% OFF — Kode: NAPIRIPU26', color: 'bl' },
-  { text: 'Gratis ongkir min. Rp150.000 ke seluruh Indonesia', color: 'pk' },
-  { text: 'Wonwoo Gamer Cat restock — Stok terbatas!', color: 'bl' },
-  { text: 'Member baru: Bonus photocard gratis di pesanan pertama', color: 'pk' },
+  { text: 'COMMISSION — Open slot ilustrasi chibi & custom fanmade merch!', color: 'bl' },
+  { text: 'Wonwoo Gamer Cat restock — Stok terbatas!', color: 'pk' },
+  { text: 'Pengiriman real-time seluruh Indonesia via kurir ekspedisi resmi', color: 'bl' },
 ];
 
 const updateHeaderHeightVar = () => {
@@ -551,9 +568,10 @@ const lookupOrder = async () => {
 
 const getLookupSteps = (order) => {
   const st = order.status;
+  const paid = order.payment?.status === 'paid' || ['confirmed', 'processing', 'shipped', 'delivered', 'completed'].includes(st);
   return [
     { label: 'Pesanan Diterima', done: true },
-    { label: 'Pembayaran Lunas', done: ['paid', 'processing', 'shipped', 'delivered', 'completed'].includes(st) || !!order.payment },
+    { label: 'Pembayaran Lunas', done: paid },
     { label: 'Sedang Dikemas', done: ['processing', 'shipped', 'delivered', 'completed'].includes(st) },
     { label: 'Dalam Pengiriman', done: ['shipped', 'delivered', 'completed'].includes(st) },
     { label: 'Sampai Tujuan', done: ['delivered', 'completed'].includes(st) },
@@ -561,15 +579,35 @@ const getLookupSteps = (order) => {
 };
 
 // Global Toast
-const toast = ref({ show: false, message: '', type: 'success' });
+const toast = ref({ show: false, message: '', type: 'success', actionHref: '', actionLabel: '' });
 let toastTimeout = null;
+let lastCustomToastAt = 0;
 
-const showToast = (message, type = 'success') => {
+const resolveToastAction = (message, type, extra = {}) => {
+  if (extra.actionHref) {
+    return { actionHref: extra.actionHref, actionLabel: extra.actionLabel || 'Lihat' };
+  }
+  const onCartPage = (page.url || '').startsWith('/cart');
+  if (!onCartPage && type === 'success' && typeof message === 'string' && message.toLowerCase().includes('keranjang')) {
+    return { actionHref: route('cart.index'), actionLabel: 'Lihat Keranjang' };
+  }
+  return { actionHref: '', actionLabel: '' };
+};
+
+const showToast = (message, type = 'success', extra = {}) => {
+  if (!message) return;
+  if (extra.fromFlash && Date.now() - lastCustomToastAt < 400) {
+    return;
+  }
+  if (!extra.fromFlash) {
+    lastCustomToastAt = Date.now();
+  }
   if (toastTimeout) clearTimeout(toastTimeout);
-  toast.value = { show: true, message, type };
+  const action = resolveToastAction(message, type, extra);
+  toast.value = { show: true, message, type, ...action };
   toastTimeout = setTimeout(() => {
     toast.value.show = false;
-  }, 3500);
+  }, 4000);
 };
 
 const logout = () => {
@@ -579,9 +617,24 @@ const logout = () => {
 
 const handleToastEvent = (e) => {
   if (e.detail?.message) {
-    showToast(e.detail.message, e.detail.type || 'success');
+    showToast(e.detail.message, e.detail.type || 'success', {
+      actionHref: e.detail.actionHref,
+      actionLabel: e.detail.actionLabel,
+    });
   }
 };
+
+watch(
+  () => page.props.flash,
+  (flash) => {
+    if (flash?.success) {
+      showToast(flash.success, 'success', { fromFlash: true });
+    } else if (flash?.error) {
+      showToast(flash.error, 'error', { fromFlash: true });
+    }
+  },
+  { deep: false }
+);
 
 const THEME_KEY = 'napiripu_theme';
 const resolveStoredTheme = () => {
@@ -631,7 +684,9 @@ onMounted(() => {
   }
 
   if (page.props.flash?.success) {
-    showToast(page.props.flash.success, 'success');
+    showToast(page.props.flash.success, 'success', { fromFlash: true });
+  } else if (page.props.flash?.error) {
+    showToast(page.props.flash.error, 'error', { fromFlash: true });
   }
 });
 

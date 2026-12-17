@@ -4,35 +4,39 @@
 
     <!-- Stat Cards -->
     <div class="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-5">
-      <div class="card relative">
-        <div class="gl absolute top-0 left-[14px] right-[14px]"></div>
-        <p class="stat-label">Total Stok</p>
-        <p class="font-display text-2xl sm:text-3xl font-bold mt-1.5 adm-num">{{ stats.total_stock?.toLocaleString('id-ID') }}</p>
-      </div>
-      <div class="card relative">
-        <div class="gl absolute top-0 left-[14px] right-[14px]"></div>
-        <p class="stat-label">Stok Menipis</p>
-        <p class="font-display text-2xl sm:text-3xl font-bold mt-1.5 adm-num">{{ stats.low_stock }}</p>
-      </div>
-      <div class="card relative">
-        <div class="gl absolute top-0 left-[14px] right-[14px]"></div>
-        <p class="stat-label">Stok Habis</p>
-        <p class="font-display text-2xl sm:text-3xl font-bold mt-1.5 adm-num">{{ stats.out_of_stock }}</p>
-      </div>
-      <div class="card relative">
-        <div class="gl absolute top-0 left-[14px] right-[14px]"></div>
-        <p class="stat-label">Total SKU</p>
-        <p class="font-display text-2xl sm:text-3xl font-bold mt-1.5 adm-num">{{ stats.total_sku }}</p>
-      </div>
+      <AdminStatCard
+        label="Total Stok"
+        :value="stats.total_stock?.toLocaleString('id-ID')"
+        :icon="ArchiveBoxIcon"
+        tone="bl"
+      />
+      <AdminStatCard
+        label="Stok Menipis"
+        :value="stats.low_stock"
+        :icon="ExclamationTriangleIcon"
+        tone="wa"
+      />
+      <AdminStatCard
+        label="Stok Habis"
+        :value="stats.out_of_stock"
+        :icon="ArchiveBoxXMarkIcon"
+        tone="er"
+      />
+      <AdminStatCard
+        label="Total SKU"
+        :value="stats.total_sku"
+        :icon="QrCodeIcon"
+        tone="pu"
+      />
     </div>
 
     <div class="grid lg:grid-cols-2 gap-4">
       <!-- Stock Table -->
       <div class="card flex flex-col justify-between">
         <div>
-          <div class="flex items-center justify-between gap-2 mb-3.5">
-            <p class="section-kicker !mb-0">Stok Produk</p>
-            <span v-if="products.total" class="text-xs text-gray-400">
+          <div class="flex items-center justify-between gap-2 mb-4">
+            <AdminSectionHeading title="Stok Produk" :icon="CubeIcon" tone="bl" />
+            <span v-if="products.total" class="text-xs text-gray-400 shrink-0">
               Hal. <span class="font-mono font-bold adm-num">{{ products.current_page }}</span> /
               <span class="font-mono font-bold adm-num">{{ products.last_page }}</span>
             </span>
@@ -53,11 +57,16 @@
                   <td class="font-mono font-semibold adm-num">{{ p.stock }}</td>
                   <td><span class="bdg" :class="stockBadgeClass(p)">{{ stockStatusLabel(p) }}</span></td>
                   <td>
-                    <button type="button" class="btn-r !py-1.5 !px-3 !text-xs" @click="openAdjust(p)">Adjust</button>
+                    <button type="button" class="btn-r !py-1.5 !px-3 !text-xs inline-flex items-center gap-1" @click="openAdjust(p)">
+                      <WrenchIcon aria-hidden="true" class="w-3.5 h-3.5" />
+                      <span>Adjust</span>
+                    </button>
                   </td>
                 </tr>
                 <tr v-if="!products.data?.length">
-                  <td colspan="4" class="text-center text-gray-400 py-6">Tidak ada data produk</td>
+                  <td colspan="4">
+                    <AdminEmptyState :icon="CubeIcon" message="Tidak ada data produk" />
+                  </td>
                 </tr>
               </tbody>
             </table>
@@ -69,9 +78,9 @@
       <!-- Inventory Log -->
       <div class="card flex flex-col justify-between">
         <div>
-          <div class="flex items-center justify-between gap-2 mb-3.5">
-            <p class="section-kicker !mb-0">Riwayat Perubahan</p>
-            <span v-if="inventoryLog.total" class="text-xs text-gray-400">
+          <div class="flex items-center justify-between gap-2 mb-4">
+            <AdminSectionHeading title="Riwayat Perubahan" :icon="ClockIcon" tone="pk" />
+            <span v-if="inventoryLog.total" class="text-xs text-gray-400 shrink-0">
               Hal. <span class="font-mono font-bold adm-num">{{ inventoryLog.current_page }}</span> /
               <span class="font-mono font-bold adm-num">{{ inventoryLog.last_page }}</span>
             </span>
@@ -96,7 +105,9 @@
                   <td>{{ log.note }}</td>
                 </tr>
                 <tr v-if="!inventoryLog.data?.length">
-                  <td colspan="5" class="text-center text-gray-400 py-6">Belum ada riwayat</td>
+                  <td colspan="5">
+                    <AdminEmptyState :icon="ClipboardDocumentListIcon" message="Belum ada riwayat perubahan stok" />
+                  </td>
                 </tr>
               </tbody>
             </table>
@@ -113,7 +124,7 @@
           <div class="flex items-center justify-between mb-3">
             <h3 id="admInvAdjustTitle" class="font-display text-lg font-bold uppercase text-white">Adjust Stok: {{ adjustProduct.name }}</h3>
             <button type="button" class="text-gray-400 hover:text-white p-1.5 rounded-lg" aria-label="Tutup modal adjust stok" @click="adjustProduct = null">
-              <svg aria-hidden="true" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+              <XMarkIcon aria-hidden="true" class="w-4 h-4" />
             </button>
           </div>
           <p class="text-sm mb-4 text-gray-300">Stok saat ini: <strong class="font-mono adm-num">{{ adjustProduct.stock }}</strong></p>
@@ -149,8 +160,22 @@ import { ref } from 'vue';
 import { Head, useForm } from '@inertiajs/vue3';
 import AdminLayout from '@/Layouts/AdminLayout.vue';
 import AdminPagination from '@/Components/AdminPagination.vue';
+import AdminStatCard from '@/Components/AdminStatCard.vue';
+import AdminSectionHeading from '@/Components/AdminSectionHeading.vue';
+import AdminEmptyState from '@/Components/AdminEmptyState.vue';
 import { stockBadgeClass, stockStatusLabel } from '@/utils/stockStatus';
 import { useEscapeKey } from '@/composables/useEscapeKey';
+import {
+  ArchiveBoxIcon,
+  ArchiveBoxXMarkIcon,
+  ClipboardDocumentListIcon,
+  ClockIcon,
+  CubeIcon,
+  ExclamationTriangleIcon,
+  QrCodeIcon,
+  WrenchIcon,
+  XMarkIcon,
+} from '@heroicons/vue/24/outline';
 
 const props = defineProps({
   products: Object,

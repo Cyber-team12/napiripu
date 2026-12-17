@@ -5,43 +5,55 @@ namespace App\Http\Controllers;
 use App\Models\Category;
 use App\Models\Product;
 use App\Models\Promotion;
+use App\Support\SafeCache;
 use Inertia\Inertia;
 
 class HomeController extends Controller
 {
     public function index()
     {
-        $categories = Category::where('is_active', true)
-            ->orderBy('sort_order')
-            ->get();
+        $storefront = SafeCache::remember(SafeCache::KEY_STOREFRONT, 300, function () {
+            return [
+                'categories' => Category::where('is_active', true)
+                    ->orderBy('sort_order')
+                    ->get()
+                    ->toArray(),
+                'allProducts' => Product::where('status', 'active')
+                    ->with('category')
+                    ->orderBy('id')
+                    ->get()
+                    ->toArray(),
+                'flashSaleProducts' => Product::where('status', 'active')
+                    ->where('is_flash_sale', true)
+                    ->whereNotNull('flash_sale_ends_at')
+                    ->where('flash_sale_ends_at', '>', now())
+                    ->with('category')
+                    ->limit(8)
+                    ->get()
+                    ->toArray(),
+                'featuredProducts' => Product::where('status', 'active')
+                    ->where('is_featured', true)
+                    ->with('category')
+                    ->limit(8)
+                    ->get()
+                    ->toArray(),
+                'activePromo' => Promotion::where('is_active', true)
+                    ->where(function ($q) {
+                        $q->whereNull('starts_at')->orWhere('starts_at', '<=', now());
+                    })
+                    ->where(function ($q) {
+                        $q->whereNull('ends_at')->orWhere('ends_at', '>=', now());
+                    })
+                    ->first()
+                    ?->toArray(),
+            ];
+        });
 
-        $allProducts = Product::where('status', 'active')
-            ->with('category')
-            ->orderBy('id')
-            ->get();
-
-        $flashSaleProducts = Product::where('status', 'active')
-            ->where('is_flash_sale', true)
-            ->whereNotNull('flash_sale_ends_at')
-            ->where('flash_sale_ends_at', '>', now())
-            ->with('category')
-            ->limit(8)
-            ->get();
-
-        $featuredProducts = Product::where('status', 'active')
-            ->where('is_featured', true)
-            ->with('category')
-            ->limit(8)
-            ->get();
-
-        $activePromo = Promotion::where('is_active', true)
-            ->where(function ($q) {
-                $q->whereNull('starts_at')->orWhere('starts_at', '<=', now());
-            })
-            ->where(function ($q) {
-                $q->whereNull('ends_at')->orWhere('ends_at', '>=', now());
-            })
-            ->first();
+        $categories = $storefront['categories'];
+        $allProducts = $storefront['allProducts'];
+        $flashSaleProducts = $storefront['flashSaleProducts'];
+        $featuredProducts = $storefront['featuredProducts'];
+        $activePromo = $storefront['activePromo'];
 
         // Hero photos for conveyor
         $heroPhotos = [
@@ -131,10 +143,9 @@ class HomeController extends Controller
         // Announcements
         $announcements = [
             ['text' => 'NEW · SEVENTEEN BabyTEEN Drops — Pre-order dibuka', 'color' => 'pk'],
-            ['text' => 'FLASH SALE · Diskon 40% dengan kode NAPIRIPU26', 'color' => 'bl'],
-            ['text' => 'ONGKIR · Gratis ongkir minimal Rp150.000 seluruh Indonesia', 'color' => 'pk'],
-            ['text' => 'RESTOCK · Wonwoo Gamer Cat tersedia dalam jumlah terbatas', 'color' => 'bl'],
-            ['text' => 'MEMBER · Bonus photocard eksklusif untuk pesanan pertama', 'color' => 'pk'],
+            ['text' => 'COMMISSION · Open slot ilustrasi chibi & custom fanmade merch', 'color' => 'bl'],
+            ['text' => 'RESTOCK · Wonwoo Gamer Cat tersedia dalam jumlah terbatas', 'color' => 'pk'],
+            ['text' => 'SHIPPING · Cek ongkir real-time ke seluruh Indonesia saat checkout', 'color' => 'bl'],
         ];
 
         $dropDate = '2026-11-15T20:00:00+09:00';

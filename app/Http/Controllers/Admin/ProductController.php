@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\Category;
 use App\Models\Product;
+use App\Support\SafeCache;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
@@ -52,6 +53,7 @@ class ProductController extends Controller
         $this->handleUploadedImage($request, $data);
 
         Product::create($data);
+        SafeCache::forgetStorefrontAndAnalytics();
 
         return back()->with('success', 'Produk berhasil ditambahkan!');
     }
@@ -64,6 +66,7 @@ class ProductController extends Controller
         $this->handleUploadedImage($request, $data, $product);
 
         $product->update($data);
+        SafeCache::forgetStorefrontAndAnalytics();
 
         return back()->with('success', 'Produk berhasil diperbarui!');
     }
@@ -71,6 +74,7 @@ class ProductController extends Controller
     public function destroy(Product $product)
     {
         $product->delete();
+        SafeCache::forgetStorefrontAndAnalytics();
         return back()->with('success', 'Produk berhasil dihapus!');
     }
 

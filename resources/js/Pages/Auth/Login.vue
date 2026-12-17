@@ -33,19 +33,6 @@
         <button type="submit" :disabled="form.processing" class="btn-r login-submit">
           {{ form.processing ? 'Memproses...' : 'Masuk ke Akun' }}
         </button>
-
-        <!-- Quick Demo Credentials -->
-        <div class="pt-3 border-t border-white/10 text-center">
-          <p class="text-[11px] uppercase font-semibold tracking-wider text-gray-400 mb-2.5">Isi Cepat Akun Demo</p>
-          <div class="flex gap-2 justify-center">
-            <button type="button" @click="fillAdmin" class="btn-g !text-xs !py-1.5 !px-3">
-              Admin
-            </button>
-            <button type="button" @click="fillCustomer" class="btn-g !text-xs !py-1.5 !px-3">
-              Customer
-            </button>
-          </div>
-        </div>
       </form>
 
       <p class="text-center text-xs text-gray-400 mt-5">
@@ -71,16 +58,6 @@ const form = useForm({
   password: '',
   remember: true,
 });
-
-const fillAdmin = () => {
-  form.email = 'admin@napiripu.com';
-  form.password = 'password';
-};
-
-const fillCustomer = () => {
-  form.email = 'ayu@email.com';
-  form.password = 'password';
-};
 
 const submit = () => {
   form.post(route('login'), {

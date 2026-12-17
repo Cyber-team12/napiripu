@@ -16,15 +16,21 @@
           <p class="text-sm text-gray-400">{{ formatDate(order.created_at) }}</p>
         </div>
 
-        <!-- QRIS Payment Panel (Pending Midtrans QRIS) -->
+        <!-- Pending Midtrans Payment Panel (QRIS or BCA Virtual Account) -->
         <div
-          v-if="isPendingQris"
+          v-if="isPendingPayment"
           class="glass rounded-2xl p-6 mb-6 border border-[#89CFF0]/40"
         >
           <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 mb-5 border-b border-white/10">
             <div>
-              <h2 class="text-lg font-bold text-white">Pembayaran QRIS</h2>
-              <p class="text-xs text-gray-400 mt-0.5">Scan kode QR di bawah sebelum batas waktu berakhir.</p>
+              <h2 class="text-lg font-bold text-white">
+                {{ isPendingBcaVa ? 'Pembayaran BCA Virtual Account' : 'Pembayaran QRIS' }}
+              </h2>
+              <p class="text-xs text-gray-400 mt-0.5">
+                {{ isPendingBcaVa
+                  ? 'Selesaikan transfer ke nomor Virtual Account BCA di bawah sebelum batas waktu berakhir.'
+                  : 'Scan kode QR di bawah sebelum batas waktu berakhir.' }}
+              </p>
             </div>
             <div class="px-3.5 py-2 rounded-xl border text-center"
               :class="remainingSeconds <= 120 ? 'border-red-500/50 bg-red-500/15 text-red-400' : 'border-[#89CFF0]/40 bg-[#89CFF0]/10'"
@@ -34,7 +40,8 @@
             </div>
           </div>
 
-          <div class="flex flex-col md:flex-row items-center gap-6">
+          <!-- QRIS View -->
+          <div v-if="isPendingQris" class="flex flex-col md:flex-row items-center gap-6">
             <div class="bg-white p-3.5 rounded-xl border border-slate-200 shadow-sm shrink-0">
               <img v-if="qrCodeUrl" :src="qrCodeUrl" alt="Kode QRIS Pembayaran" class="w-52 h-52 object-contain" />
               <div v-else class="w-52 h-52 flex items-center justify-center text-center text-xs text-slate-600 p-4">
@@ -48,7 +55,7 @@
                 <p class="text-2xl font-bold font-mono tabular-nums" style="color:var(--accent-pk);">Rp {{ formatPrice(order.total) }}</p>
               </div>
               <p class="text-xs text-gray-300 leading-relaxed">
-                Gunakan aplikasi <strong>GoPay, OVO, DANA, ShopeePay, LinkAja</strong>, atau <strong>Mobile Banking</strong> berlogo QRIS. Setelah dibayar, status pesanan akan terkonfirmasi otomatis. Jika melewati <strong>15 menit</strong>, pesanan dibatalkan otomatis dan stok kembali.
+                Gunakan aplikasi <strong>GoPay, OVO, DANA, ShopeePay, LinkAja</strong>, atau <strong>Mobile Banking</strong> berlogo QRIS. Setelah dibayar, status pesanan akan terkonfirmasi otomatis. Jika melewati <strong>20 menit</strong>, pesanan dibatalkan otomatis dan stok kembali.
               </p>
               <p v-if="order.payment?.expired_at" class="text-xs text-gray-400">
                 Batas bayar: <span class="text-white font-mono tabular-nums">{{ formatDateTime(order.payment.expired_at) }}</span>
@@ -76,6 +83,59 @@
               </div>
             </div>
           </div>
+
+          <!-- BCA Virtual Account View -->
+          <div v-else class="space-y-5">
+            <div class="grid sm:grid-cols-2 gap-4">
+              <div class="p-4 rounded-xl border border-[#89CFF0]/30 bg-[#89CFF0]/5">
+                <p class="text-[11px] uppercase tracking-wider text-gray-400 mb-1">Nomor BCA Virtual Account</p>
+                <div class="flex items-center justify-between gap-2 flex-wrap">
+                  <p class="text-xl sm:text-2xl font-mono font-bold tracking-wider text-white tabular-nums">
+                    {{ bcaVaNumber || 'Belum tersedia' }}
+                  </p>
+                  <button
+                    v-if="bcaVaNumber"
+                    type="button"
+                    class="px-3 py-1.5 rounded-lg text-xs font-semibold border border-[#89CFF0]/40 bg-[#89CFF0]/15 hover:bg-[#89CFF0]/25 transition inline-flex items-center gap-1.5"
+                    style="color:var(--accent-bl);"
+                    @click="copyVaNumber"
+                  >
+                    <svg v-if="copiedVa" aria-hidden="true" class="w-3.5 h-3.5 text-emerald-400" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
+                    {{ copiedVa ? 'Nomor VA Disalin' : 'Salin No. VA' }}
+                  </button>
+                </div>
+              </div>
+
+              <div class="p-4 rounded-xl border border-white/10 bg-white/5">
+                <p class="text-[11px] uppercase tracking-wider text-gray-400 mb-1">Total Pembayaran</p>
+                <p class="text-xl sm:text-2xl font-bold font-mono tabular-nums" style="color:var(--accent-pk);">
+                  Rp {{ formatPrice(order.total) }}
+                </p>
+                <p v-if="order.payment?.expired_at" class="text-xs text-gray-400 mt-1">
+                  Batas bayar: <span class="text-white font-mono tabular-nums">{{ formatDateTime(order.payment.expired_at) }}</span>
+                </p>
+              </div>
+            </div>
+
+            <div class="p-4 rounded-xl border border-white/10 bg-white/5 text-xs text-gray-300 space-y-1.5 leading-relaxed">
+              <p class="font-semibold text-white">Panduan Transfer BCA Virtual Account:</p>
+              <p>1. Buka <strong>myBCA / BCA mobile</strong> (menu <em>m-Transfer &gt; BCA Virtual Account</em>), <strong>KlikBCA</strong>, atau <strong>ATM BCA</strong>.</p>
+              <p>2. Masukkan nomor Virtual Account <strong class="font-mono text-white">{{ bcaVaNumber || '-' }}</strong> dan pastikan nominal sesuai tagihan.</p>
+              <p>3. Selesaikan pembayaran sebelum batas waktu <strong>20 menit</strong> — status pesanan terkonfirmasi otomatis setelah transfer berhasil (jika melewati batas waktu, pesanan dibatalkan otomatis dan stok produk kembali).</p>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-3">
+              <button
+                type="button"
+                class="btn-kpop !w-auto px-4 py-2 text-xs font-semibold"
+                :disabled="checkingStatus"
+                @click="checkPaymentStatus(true)"
+              >
+                {{ checkingStatus ? 'Memeriksa...' : 'Cek Status Pembayaran' }}
+              </button>
+              <span v-if="statusNotice" class="text-xs font-medium" style="color:var(--accent-bl);">{{ statusNotice }}</span>
+            </div>
+          </div>
         </div>
 
         <!-- Expired / Cancelled Info -->
@@ -83,7 +143,7 @@
           v-else-if="order.payment?.status === 'expired' || (order.status === 'cancelled' && order.payment?.status !== 'paid')"
           class="mb-6 rounded-xl border border-red-500/30 bg-red-500/10 p-4 text-sm text-red-400"
         >
-          Batas waktu pembayaran QRIS telah berakhir atau pesanan dibatalkan. Stok produk pada pesanan ini telah dikembalikan otomatis.
+          Batas waktu pembayaran telah berakhir atau pesanan dibatalkan. Stok produk pada pesanan ini telah dikembalikan otomatis.
         </div>
 
         <!-- Items -->
@@ -114,7 +174,7 @@
                 <p class="mt-2 font-medium" style="color:var(--accent-bl);">
                   {{ order.shipment?.courier_name || order.shipping_courier?.toUpperCase() }} — {{ order.shipment?.courier_service || order.shipping_service }}
                 </p>
-                <p v-if="order.shipment" class="text-xs text-gray-400">
+                <p v-if="canTrackOrderShipment(order) && order.shipment" class="text-xs text-gray-400">
                   Resi:
                   <span class="font-mono text-white font-semibold">{{ order.shipment.tracking_number || 'Menunggu nomor resi' }}</span>
                   <span v-if="order.shipment.weight" class="ml-2">· {{ order.shipment.weight }} g</span>
@@ -122,16 +182,22 @@
               </div>
             </div>
             <div class="mt-4 pt-3 border-t border-white/10">
-              <Link :href="route('orders.track', order.id)" class="text-xs font-semibold hover:underline inline-flex items-center gap-1.5" style="color:var(--accent-bl);">
+              <Link v-if="canTrackOrderShipment(order)" :href="route('orders.track', order.id)" class="text-xs font-semibold hover:underline inline-flex items-center gap-1.5" style="color:var(--accent-bl);">
                 Lacak Pengiriman &amp; Riwayat Paket
                 <svg aria-hidden="true" class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="m9 18 6-6-6-6"/></svg>
               </Link>
+              <p v-else-if="isOrderPaymentFailed(order)" class="text-xs text-red-400">
+                Tidak ada pengiriman — pesanan dibatalkan atau tidak dibayar.
+              </p>
+              <p v-else class="text-xs text-gray-400">
+                Lacak pengiriman tersedia setelah pembayaran berhasil.
+              </p>
             </div>
           </div>
           <div class="glass rounded-2xl p-6">
             <h2 class="text-lg font-semibold text-white mb-4">Pembayaran</h2>
             <div class="text-sm space-y-2">
-              <div class="flex justify-between text-gray-400"><span>Metode</span><span class="text-white font-mono uppercase">{{ order.payment?.payment_method || 'QRIS' }}</span></div>
+              <div class="flex justify-between text-gray-400"><span>Metode</span><span class="text-white font-semibold">{{ paymentMethodLabel(order.payment?.payment_method) }}</span></div>
               <div class="flex justify-between text-gray-400"><span>Subtotal</span><span class="font-mono tabular-nums">Rp {{ formatPrice(order.subtotal) }}</span></div>
               <div v-if="order.discount_amount" class="flex justify-between text-emerald-400"><span>Diskon</span><span class="font-mono tabular-nums">-Rp {{ formatPrice(order.discount_amount) }}</span></div>
               <div class="flex justify-between text-gray-400"><span>Ongkir</span><span class="font-mono tabular-nums">Rp {{ formatPrice(order.shipping_cost) }}</span></div>
@@ -152,11 +218,18 @@ import axios from 'axios';
 import { computed, onMounted, onUnmounted, ref } from 'vue';
 import { Head, Link, router } from '@inertiajs/vue3';
 import CustomerLayout from '@/Layouts/CustomerLayout.vue';
+import { canTrackOrderShipment, isOrderPaymentFailed } from '@/utils/shipmentStatus';
+import { paymentMethodLabel } from '@/utils/paymentMethod';
+import {
+  customerOrderStatusBadgeClass as statusClass,
+  customerOrderStatusLabel as statusLabel,
+} from '@/utils/orderStatus';
 
 const props = defineProps({
   order: Object,
   qrCodeUrl: String,
   qrString: String,
+  bcaVaNumber: String,
   midtransConfigured: Boolean,
 });
 
@@ -164,6 +237,7 @@ const remainingSeconds = ref(0);
 const checkingStatus = ref(false);
 const statusNotice = ref('');
 const copiedQr = ref(false);
+const copiedVa = ref(false);
 
 let countdownTimer = null;
 let pollTimer = null;
@@ -180,11 +254,30 @@ const copyQrUrl = async () => {
   }
 };
 
+const copyVaNumber = async () => {
+  if (!props.bcaVaNumber) return;
+  try {
+    await navigator.clipboard.writeText(props.bcaVaNumber);
+    copiedVa.value = true;
+    setTimeout(() => { copiedVa.value = false; }, 2000);
+  } catch (e) {
+    statusNotice.value = props.bcaVaNumber;
+  }
+};
+
+const isPendingBcaVa = computed(() => (
+  props.order.status === 'pending'
+  && props.order.payment?.status === 'pending'
+  && props.order.payment?.payment_method === 'bca_va'
+));
+
 const isPendingQris = computed(() => (
   props.order.status === 'pending'
   && props.order.payment?.status === 'pending'
   && props.order.payment?.payment_method === 'qris'
 ));
+
+const isPendingPayment = computed(() => isPendingQris.value || isPendingBcaVa.value);
 
 const syncRemainingSeconds = () => {
   if (!props.order.payment?.expired_at) {
@@ -193,15 +286,20 @@ const syncRemainingSeconds = () => {
   }
   const diff = Math.floor((new Date(props.order.payment.expired_at).getTime() - Date.now()) / 1000);
   remainingSeconds.value = Math.max(0, diff);
-  if (diff <= 0 && !triggeredExpiryCheck && isPendingQris.value) {
+  if (diff <= 0 && !triggeredExpiryCheck && isPendingPayment.value) {
     triggeredExpiryCheck = true;
     checkPaymentStatus(false);
   }
 };
 
 const formattedCountdown = computed(() => {
-  const mins = Math.floor(remainingSeconds.value / 60);
-  const secs = remainingSeconds.value % 60;
+  const total = remainingSeconds.value;
+  const hours = Math.floor(total / 3600);
+  const mins = Math.floor((total % 3600) / 60);
+  const secs = total % 60;
+  if (hours > 0) {
+    return `${String(hours).padStart(2, '0')}:${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+  }
   return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
 });
 
@@ -229,11 +327,11 @@ const checkPaymentStatus = async (manual = false) => {
 };
 
 onMounted(() => {
-  if (isPendingQris.value) {
+  if (isPendingPayment.value) {
     syncRemainingSeconds();
     countdownTimer = setInterval(syncRemainingSeconds, 1000);
     pollTimer = setInterval(() => {
-      if (isPendingQris.value) checkPaymentStatus(false);
+      if (isPendingPayment.value) checkPaymentStatus(false);
     }, 5000);
   }
 });
@@ -258,8 +356,6 @@ const itemImage = (item) => {
   return 'https://placehold.co/60x60/13243f/89CFF0?text=Item';
 };
 
-const statusClass = (s) => ({ pending:'bg-amber-500/15 text-amber-400', confirmed:'bg-sky-500/15 text-sky-400', processing:'bg-sky-500/15 text-sky-400', shipped:'bg-cyan-500/15 text-cyan-400', delivered:'bg-emerald-500/15 text-emerald-400', completed:'bg-emerald-500/15 text-emerald-400', cancelled:'bg-red-500/15 text-red-400', refunded:'bg-red-500/15 text-red-400' }[s] || 'bg-gray-500/15 text-gray-400');
-const statusLabel = (s) => ({ pending:'Menunggu', confirmed:'Dikonfirmasi', processing:'Diproses', shipped:'Dikirim', delivered:'Diterima', completed:'Selesai', cancelled:'Dibatalkan', refunded:'Refund' }[s] || s);
-const paymentStatusLabel = (s) => ({ paid: 'Sudah Dibayar', expired: 'Kedaluwarsa (15 Menit)', failed: 'Gagal / Ditolak', refunded: 'Refund', pending: 'Menunggu Pembayaran' }[s] || 'Menunggu Pembayaran');
+const paymentStatusLabel = (s) => ({ paid: 'Sudah Dibayar', expired: 'Kedaluwarsa', failed: 'Gagal / Ditolak', refunded: 'Refund', pending: 'Menunggu Pembayaran' }[s] || 'Menunggu Pembayaran');
 const paymentTextClass = (s) => ({ paid: 'text-green-400', expired: 'text-red-400', failed: 'text-red-400' }[s] || 'text-yellow-400');
 </script>

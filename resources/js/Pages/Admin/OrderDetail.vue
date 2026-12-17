@@ -2,7 +2,7 @@
   <AdminLayout title="Rincian Pesanan">
     <Head :title="'Rincian Pesanan ' + order.order_number" />
     <Link :href="route('admin.orders.index')" class="text-sm font-medium adm-num hover:underline mb-4 inline-flex items-center gap-1.5">
-      <svg aria-hidden="true" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="m15 18-6-6 6-6"/></svg>
+      <ArrowLeftIcon aria-hidden="true" class="w-4 h-4" />
       Kembali ke Daftar Pesanan
     </Link>
 
@@ -34,11 +34,12 @@
               </select>
               <button
                 type="button"
-                class="btn-r adm-update-btn shrink-0 whitespace-nowrap"
+                class="btn-r adm-update-btn shrink-0 whitespace-nowrap inline-flex items-center gap-1.5"
                 @click="updateStatus"
                 :disabled="updating || selectedStatus === order.status"
               >
-                {{ updating ? 'Menyimpan...' : 'Update Status' }}
+                <CheckCircleIcon aria-hidden="true" class="w-4 h-4" />
+                <span>{{ updating ? 'Menyimpan...' : 'Update Status' }}</span>
               </button>
             </div>
           </div>
@@ -46,7 +47,12 @@
 
         <!-- Items -->
         <div class="card">
-          <h3 class="section-kicker">Produk (<span class="adm-num">{{ order.items?.length }}</span>)</h3>
+          <AdminSectionHeading
+            :title="'Produk (' + (order.items?.length || 0) + ')'"
+            :icon="CubeIcon"
+            tone="bl"
+            class="mb-4"
+          />
           <div class="space-y-3">
             <div v-for="item in order.items" :key="item.id" class="flex items-center gap-4 py-3 border-b border-white/5 last:border-0">
               <img :src="itemImage(item)" :alt="item.product_name || 'Produk'" class="w-14 h-14 rounded-lg object-cover border border-white/10" />
@@ -61,7 +67,7 @@
 
         <!-- Shipping Address -->
         <div class="card">
-          <h3 class="section-kicker">Alamat Pengiriman</h3>
+          <AdminSectionHeading title="Alamat Pengiriman" :icon="MapPinIcon" tone="pk" class="mb-4" />
           <div class="text-sm sm:text-base text-gray-300 space-y-1.5">
             <p class="font-semibold text-white">{{ order.shipping_name }}</p>
             <p class="font-mono adm-num">{{ order.shipping_phone }}</p>
@@ -76,7 +82,7 @@
       <div class="space-y-6">
         <!-- Customer -->
         <div class="card">
-          <h3 class="section-kicker">Customer</h3>
+          <AdminSectionHeading title="Customer" :icon="UserIcon" tone="bl" class="mb-4" />
           <div class="flex items-center gap-3">
             <div class="w-11 h-11 rounded-full bg-gradient-to-r from-[#89CFF0] to-[#FF85A1] text-[#060d17] keep-dark-text flex items-center justify-center text-base font-bold shrink-0 shadow">
               {{ order.user?.name?.charAt(0)?.toUpperCase() }}
@@ -90,7 +96,7 @@
 
         <!-- Payment -->
         <div class="card">
-          <h3 class="section-kicker">Pembayaran</h3>
+          <AdminSectionHeading title="Pembayaran" :icon="CreditCardIcon" tone="ok" class="mb-4" />
           <div class="text-sm sm:text-base space-y-2.5">
             <div class="flex justify-between"><span class="text-gray-400">Subtotal</span><span class="font-mono font-semibold adm-num">Rp {{ formatPrice(order.subtotal) }}</span></div>
             <div v-if="order.discount_amount" class="flex justify-between"><span class="text-gray-400">Diskon</span><span class="font-mono font-semibold adm-num">-Rp {{ formatPrice(order.discount_amount) }}</span></div>
@@ -98,7 +104,7 @@
             <div class="flex justify-between pt-3 border-t border-white/10 font-bold text-lg"><span class="text-white">Total</span><span class="font-mono adm-num">Rp {{ formatPrice(order.total) }}</span></div>
           </div>
           <div class="mt-4 pt-3 border-t border-white/10 space-y-1">
-            <p class="text-sm text-gray-400">Metode: <span class="text-white font-medium">{{ order.payment?.payment_method }}</span></p>
+            <p class="text-sm text-gray-400">Metode: <span class="text-white font-medium">{{ paymentMethodLabel(order.payment?.payment_method) }}</span></p>
             <p class="text-sm flex items-center gap-2">
               <span class="text-gray-400">Status:</span>
               <span class="bdg" :class="order.payment?.status === 'paid' ? 'bdg-ok' : (['failed', 'expired'].includes(order.payment?.status) ? 'bdg-er' : 'bdg-wa')">
@@ -110,23 +116,25 @@
 
         <!-- Shipment -->
         <div class="card">
-          <div class="flex items-center justify-between gap-2 mb-3">
-            <h3 class="section-kicker !mb-0">Pengiriman</h3>
+          <div class="flex items-center justify-between gap-2 mb-4">
+            <AdminSectionHeading title="Pengiriman" :icon="TruckIcon" tone="in" />
             <button
               v-if="order.shipment"
               type="button"
-              class="btn-g !py-1 !px-2.5 !text-xs"
+              class="btn-g !py-1 !px-2.5 !text-xs inline-flex items-center gap-1 shrink-0"
               @click="openShipmentModal"
             >
-              Kelola Pengiriman
+              <PencilSquareIcon aria-hidden="true" class="w-3.5 h-3.5" />
+              <span>Kelola</span>
             </button>
             <button
               v-else-if="canCreateShipment"
               type="button"
-              class="btn-r !py-1 !px-2.5 !text-xs"
+              class="btn-r !py-1 !px-2.5 !text-xs inline-flex items-center gap-1 shrink-0"
               @click="openShipmentModal"
             >
-              + Buat Pengiriman
+              <PlusIcon aria-hidden="true" class="w-3.5 h-3.5" />
+              <span>Buat Pengiriman</span>
             </button>
           </div>
 
@@ -164,29 +172,32 @@
               <button
                 v-if="!order.shipment.biteship_order_id"
                 type="button"
-                class="btn-r !py-1 !px-2.5 !text-xs"
+                class="btn-r !py-1 !px-2.5 !text-xs inline-flex items-center gap-1"
                 :disabled="biteshipBusy"
                 @click="bookOrderWithBiteship"
               >
-                {{ biteshipBusy ? 'Memproses...' : 'Booking ke Biteship' }}
+                <TruckIcon aria-hidden="true" class="w-3.5 h-3.5" />
+                <span>{{ biteshipBusy ? 'Memproses...' : 'Booking ke Biteship' }}</span>
               </button>
               <button
                 v-else
                 type="button"
-                class="btn-g !py-1 !px-2.5 !text-xs"
+                class="btn-g !py-1 !px-2.5 !text-xs inline-flex items-center gap-1"
                 :disabled="biteshipBusy"
                 @click="syncOrderTrackingBiteship"
               >
-                {{ biteshipBusy ? 'Menyinkronkan...' : 'Sync Status Biteship' }}
+                <ArrowPathIcon aria-hidden="true" class="w-3.5 h-3.5" />
+                <span>{{ biteshipBusy ? 'Menyinkronkan...' : 'Sync Status Biteship' }}</span>
               </button>
               <a
                 v-if="order.shipment.tracking_url"
                 :href="order.shipment.tracking_url"
                 target="_blank"
                 rel="noopener noreferrer"
-                class="btn-g !py-1 !px-2.5 !text-xs"
+                class="btn-g !py-1 !px-2.5 !text-xs inline-flex items-center gap-1"
               >
-                Link Tracking
+                <ArrowTopRightOnSquareIcon aria-hidden="true" class="w-3.5 h-3.5" />
+                <span>Link Tracking</span>
               </a>
             </div>
 
@@ -209,7 +220,7 @@
 
         <!-- Notes -->
         <div v-if="order.notes" class="card">
-          <h3 class="section-kicker">Catatan</h3>
+          <AdminSectionHeading title="Catatan" :icon="DocumentTextIcon" tone="wa" class="mb-3" />
           <p class="text-sm text-gray-300">{{ order.notes }}</p>
         </div>
       </div>
@@ -224,7 +235,7 @@
               {{ order.shipment ? 'Kelola Pengiriman' : 'Buat Pengiriman' }}
             </h3>
             <button type="button" class="text-gray-400 hover:text-white p-1.5 rounded-lg" aria-label="Tutup modal pengiriman" @click="showShipmentModal = false">
-              <svg aria-hidden="true" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+              <XMarkIcon aria-hidden="true" class="w-4 h-4" />
             </button>
           </div>
           <p class="text-xs text-gray-400 mb-4">
@@ -292,7 +303,24 @@
 import { computed, ref, watch } from 'vue';
 import { Head, Link, router, useForm } from '@inertiajs/vue3';
 import AdminLayout from '@/Layouts/AdminLayout.vue';
+import AdminSectionHeading from '@/Components/AdminSectionHeading.vue';
+import {
+  ArrowLeftIcon,
+  ArrowPathIcon,
+  ArrowTopRightOnSquareIcon,
+  CheckCircleIcon,
+  CreditCardIcon,
+  CubeIcon,
+  DocumentTextIcon,
+  MapPinIcon,
+  PencilSquareIcon,
+  PlusIcon,
+  TruckIcon,
+  UserIcon,
+  XMarkIcon,
+} from '@heroicons/vue/24/outline';
 import { ORDER_STATUSES, orderStatusBadgeClass } from '@/utils/orderStatus';
+import { paymentMethodLabel } from '@/utils/paymentMethod';
 import { useEscapeKey } from '@/composables/useEscapeKey';
 import {
   SHIPMENT_STATUSES,

@@ -857,9 +857,14 @@ const addBundleToCart = (bundle) => {
     quantity: 1,
   }, {
     preserveScroll: true,
-    onFinish: () => {
+    onSuccess: () => {
       window.dispatchEvent(new CustomEvent('napiripu-toast', {
-        detail: { message: `${bundle.name} ditambahkan ke keranjang!`, type: 'success' }
+        detail: {
+          message: `"${bundle.name}" ditambahkan ke keranjang!`,
+          type: 'success',
+          actionHref: route('cart.index'),
+          actionLabel: 'Lihat Keranjang',
+        }
       }));
     },
   });
@@ -875,16 +880,22 @@ const modalAddToCart = () => {
     router.visit(route('login'));
     return;
   }
+  const addedName = quickViewProduct.value?.name || 'Produk';
+  const addedQty = modalQty.value;
   router.post(route('cart.add'), {
     product_id: quickViewProduct.value.id,
-    quantity: modalQty.value,
+    quantity: addedQty,
   }, {
     preserveScroll: true,
-    onFinish: () => {
-      const name = quickViewProduct.value.name;
+    onSuccess: () => {
       quickViewProduct.value = null;
       window.dispatchEvent(new CustomEvent('napiripu-toast', {
-        detail: { message: `${name} (${modalQty.value}x) ditambahkan ke keranjang!`, type: 'success' }
+        detail: {
+          message: `"${addedName}" (${addedQty}x) ditambahkan ke keranjang!`,
+          type: 'success',
+          actionHref: route('cart.index'),
+          actionLabel: 'Lihat Keranjang',
+        }
       }));
     },
   });

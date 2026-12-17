@@ -20,11 +20,11 @@
               <p class="text-sm font-mono tabular-nums text-gray-400">{{ order.order_number }}</p>
             </div>
             <div class="flex items-center gap-2 flex-wrap">
-              <span v-if="order.shipment" class="text-xs px-3 py-1 rounded-full font-semibold bg-[#89CFF0]/15 text-[#89CFF0]">
+              <span v-if="canTrackOrderShipment(order) && order.shipment" class="text-xs px-3 py-1 rounded-full font-semibold bg-[#89CFF0]/15 text-[#89CFF0]">
                 {{ shipmentStatusLabel(order.shipment.status) }}
               </span>
               <button
-                v-if="canRefreshTracking"
+                v-if="canTrackOrderShipment(order) && canRefreshTracking"
                 type="button"
                 @click="refreshLiveTracking"
                 :disabled="refreshing"
@@ -39,7 +39,7 @@
         </div>
 
         <div class="glass rounded-2xl p-6 space-y-6">
-          <div v-if="order.shipment" class="grid sm:grid-cols-2 gap-4 pb-5 border-b border-white/10 text-sm">
+          <div v-if="canTrackOrderShipment(order) && order.shipment" class="grid sm:grid-cols-2 gap-4 pb-5 border-b border-white/10 text-sm">
             <div class="space-y-1.5">
               <p class="text-xs uppercase tracking-wider text-gray-400">Ekspedisi &amp; Berat</p>
               <p class="text-white font-semibold">
@@ -86,11 +86,13 @@
           </div>
 
           <div v-else class="pb-5 border-b border-white/10 text-sm text-gray-400">
-            Data resi pengiriman belum tersedia — akan muncul setelah pembayaran dikonfirmasi dan paket diproses.
+            {{ isOrderPaymentFailed(order)
+              ? 'Pesanan ini dibatalkan atau pembayaran gagal/kedaluwarsa, sehingga tidak memiliki data pengiriman.'
+              : 'Data resi pengiriman belum tersedia — akan muncul setelah pembayaran dikonfirmasi dan paket diproses.' }}
           </div>
 
           <!-- Progress Timeline -->
-          <div class="relative pl-8 space-y-6">
+          <div v-if="canTrackOrderShipment(order)" class="relative pl-8 space-y-6">
             <div v-for="(step, i) in trackingSteps" :key="i" class="relative">
               <div class="absolute -left-8 top-0.5 w-5 h-5 rounded-full border-2 flex items-center justify-center"
                 :class="i <= currentStep ? 'border-[#89CFF0] bg-[#89CFF0]/20' : 'border-gray-500/60 bg-transparent'">
@@ -102,6 +104,11 @@
                 <p class="text-xs text-gray-400">{{ step.desc }}</p>
               </div>
             </div>
+          </div>
+          <div v-else class="text-center py-4">
+            <Link :href="route('orders.show', order.id)" class="btn-kpop inline-block !w-auto px-5 text-xs">
+              Kembali ke Detail Pesanan
+            </Link>
           </div>
 
           <!-- Detailed Checkpoint History -->
@@ -137,7 +144,12 @@ import axios from 'axios';
 import { computed, ref } from 'vue';
 import { Head, Link, router } from '@inertiajs/vue3';
 import CustomerLayout from '@/Layouts/CustomerLayout.vue';
-import { shipmentStatusLabel, formatShipmentTimestamp } from '@/utils/shipmentStatus';
+import {
+  shipmentStatusLabel,
+  formatShipmentTimestamp,
+  canTrackOrderShipment,
+  isOrderPaymentFailed,
+} from '@/utils/shipmentStatus';
 
 const props = defineProps({
   order: Object,

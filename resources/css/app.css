@@ -1799,15 +1799,27 @@ html[data-theme="light"] .customer-shell .text-pink-400 {
     color: #db2777 !important;
 }
 html[data-theme="light"] .customer-shell .text-amber-300,
+html[data-theme="light"] .customer-shell .text-amber-400,
 html[data-theme="light"] .customer-shell .text-yellow-300 {
     color: #b45309 !important;
 }
-html[data-theme="light"] .customer-shell .text-green-400 {
+html[data-theme="light"] .customer-shell .text-sky-400 {
+    color: #0369a1 !important;
+}
+html[data-theme="light"] .customer-shell .text-indigo-400 {
+    color: #4338ca !important;
+}
+html[data-theme="light"] .customer-shell .text-cyan-400 {
+    color: #0e7490 !important;
+}
+html[data-theme="light"] .customer-shell .text-green-400,
+html[data-theme="light"] .customer-shell .text-emerald-400 {
     color: #15803d !important;
 }
 html[data-theme="light"] .customer-shell .text-red-200,
 html[data-theme="light"] .customer-shell .text-red-300,
-html[data-theme="light"] .customer-shell .text-red-400 {
+html[data-theme="light"] .customer-shell .text-red-400,
+html[data-theme="light"] .customer-shell .text-rose-400 {
     color: #b91c1c !important;
 }
 html[data-theme="light"] .customer-shell .hover\:text-white:hover:not(.keep-white) {

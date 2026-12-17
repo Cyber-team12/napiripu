@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Models\Cart;
 use App\Models\Order;
 use App\Models\Shipment;
+use App\Support\SafeCache;
 use Illuminate\Support\Facades\DB;
 
 class OrderShipmentService
@@ -481,6 +482,7 @@ class OrderShipmentService
         }
 
         $order->update($orderUpdates);
+        SafeCache::forgetAdminSummaries();
     }
 
     private function normalizeNullableString(mixed $value): ?string

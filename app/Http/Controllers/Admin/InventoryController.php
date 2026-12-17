@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\Product;
+use App\Support\SafeCache;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
@@ -66,6 +67,7 @@ class InventoryController extends Controller
             ? $product->stock + $qty
             : $product->stock - $qty;
         $product->save();
+        SafeCache::forgetStorefrontAndAnalytics();
 
         return back()->with('success', "Stok {$product->name} diperbarui: {$product->stock}");
     }

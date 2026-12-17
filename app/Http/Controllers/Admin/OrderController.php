@@ -8,6 +8,7 @@ use App\Services\BiteshipService;
 use App\Services\MidtransService;
 use App\Services\OrderPaymentService;
 use App\Services\OrderShipmentService;
+use App\Support\SafeCache;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 
@@ -63,6 +64,7 @@ class OrderController extends Controller
         ]);
 
         $order->update(['status' => $request->status]);
+        SafeCache::forgetAdminSummaries();
 
         return back()->with('success', 'Status pesanan diperbarui!');
     }

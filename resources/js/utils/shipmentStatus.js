@@ -37,3 +37,22 @@ export function formatShipmentTimestamp(value) {
     minute: '2-digit',
   });
 }
+
+export function isOrderPaymentFailed(order) {
+  if (!order) return false;
+  const st = order.status;
+  const paySt = order.payment?.status;
+  return ['cancelled', 'refunded'].includes(st) || ['expired', 'failed'].includes(paySt);
+}
+
+export function isOrderAwaitingPayment(order) {
+  if (!order) return false;
+  return order.status === 'pending' && order.payment?.status !== 'paid';
+}
+
+export function canTrackOrderShipment(order) {
+  if (!order) return false;
+  if (isOrderPaymentFailed(order)) return false;
+  if (isOrderAwaitingPayment(order)) return false;
+  return Boolean(order.shipment) || ['confirmed', 'processing', 'shipped', 'delivered', 'completed'].includes(order.status);
+}

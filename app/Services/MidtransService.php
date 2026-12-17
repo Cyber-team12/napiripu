@@ -9,7 +9,7 @@ use RuntimeException;
 
 class MidtransService
 {
-    public const EXPIRY_MINUTES = 15;
+    public const EXPIRY_MINUTES = 20;
 
     /**
      * Check whether Midtrans server credentials are configured.
@@ -30,30 +30,49 @@ class MidtransService
     }
 
     /**
-     * Charge a dynamic QRIS transaction with 15-minute expiry via Midtrans Core API.
+     * Charge a dynamic QRIS transaction with 20-minute expiry via Midtrans Core API.
      */
     public function createQrisCharge(Order $order): array
     {
-        $serverKey = (string) config('services.midtrans.server_key');
-        if ($serverKey === '') {
-            throw new RuntimeException('Midtrans Server Key (MIDTRANS_SERVER_KEY) belum dikonfigurasi di file .env.');
-        }
+        $payload = $this->buildBaseChargePayload($order, 'qris', self::EXPIRY_MINUTES, 'minute');
+        $payload['qris'] = [
+            'acquirer' => 'gopay',
+        ];
 
+        return $this->sendChargeRequest($payload, 'Gagal membuat transaksi QRIS Midtrans.');
+    }
+
+    /**
+     * Charge a BCA Virtual Account transaction with 20-minute expiry via Midtrans Core API.
+     */
+    public function createBcaVaCharge(Order $order): array
+    {
+        $payload = $this->buildBaseChargePayload($order, 'bank_transfer', self::EXPIRY_MINUTES, 'minute');
+        $payload['bank_transfer'] = [
+            'bank' => 'bca',
+        ];
+
+        return $this->sendChargeRequest($payload, 'Gagal membuat transaksi BCA Virtual Account Midtrans.');
+    }
+
+    private function buildBaseChargePayload(
+        Order $order,
+        string $paymentType,
+        int $expiryDuration,
+        string $expiryUnit
+    ): array {
         $order->loadMissing('items', 'user');
 
-        $payload = [
-            'payment_type' => 'qris',
+        return [
+            'payment_type' => $paymentType,
             'transaction_details' => [
                 'order_id' => $order->order_number,
                 'gross_amount' => (int) $order->total,
             ],
-            'qris' => [
-                'acquirer' => 'gopay',
-            ],
             'custom_expiry' => [
                 'order_time' => $order->created_at->timezone('Asia/Jakarta')->format('Y-m-d H:i:s O'),
-                'expiry_duration' => self::EXPIRY_MINUTES,
-                'unit' => 'minute',
+                'expiry_duration' => $expiryDuration,
+                'unit' => $expiryUnit,
             ],
             'item_details' => $this->buildItemDetails($order),
             'customer_details' => [
@@ -62,6 +81,14 @@ class MidtransService
                 'phone' => (string) $order->shipping_phone,
             ],
         ];
+    }
+
+    private function sendChargeRequest(array $payload, string $defaultError): array
+    {
+        $serverKey = (string) config('services.midtrans.server_key');
+        if ($serverKey === '') {
+            throw new RuntimeException('Midtrans Server Key (MIDTRANS_SERVER_KEY) belum dikonfigurasi di file .env.');
+        }
 
         $response = Http::withBasicAuth($serverKey, '')
             ->acceptJson()
@@ -73,7 +100,7 @@ class MidtransService
         $statusCode = (int) ($data['status_code'] ?? $response->status());
 
         if ($response->failed() || $statusCode >= 300) {
-            $message = $data['status_message'] ?? 'Gagal membuat transaksi QRIS Midtrans.';
+            $message = $data['status_message'] ?? $defaultError;
             throw new RuntimeException("Midtrans error ({$statusCode}): {$message}");
         }
 
@@ -141,6 +168,27 @@ class MidtransService
         }
 
         return null;
+    }
+
+    /**
+     * Extract BCA Virtual Account number from Midtrans bank_transfer response payload.
+     */
+    public function extractBcaVaNumber(?array $midtransResponse): ?string
+    {
+        $vaNumbers = $midtransResponse['va_numbers'] ?? [];
+        if (!is_array($vaNumbers)) {
+            return null;
+        }
+
+        foreach ($vaNumbers as $entry) {
+            if (($entry['bank'] ?? null) === 'bca' && !empty($entry['va_number'])) {
+                return (string) $entry['va_number'];
+            }
+        }
+
+        $firstVa = $vaNumbers[0]['va_number'] ?? null;
+
+        return !empty($firstVa) ? (string) $firstVa : null;
     }
 
     /**

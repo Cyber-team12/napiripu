@@ -4,33 +4,42 @@
 
     <!-- Stat Cards -->
     <div class="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-5">
-      <div class="card relative">
-        <div class="gl absolute top-0 left-[14px] right-[14px]"></div>
-        <p class="stat-label">Total Penjualan</p>
-        <p class="font-display text-2xl sm:text-3xl font-bold mt-1.5 adm-num">Rp {{ formatPrice(stats.total_revenue) }}</p>
-      </div>
-      <div class="card relative">
-        <div class="gl absolute top-0 left-[14px] right-[14px]"></div>
-        <p class="stat-label">Total Pesanan</p>
-        <p class="font-display text-2xl sm:text-3xl font-bold mt-1.5 adm-num">{{ stats.total_orders }}</p>
-      </div>
-      <div class="card relative">
-        <div class="gl absolute top-0 left-[14px] right-[14px]"></div>
-        <p class="stat-label">Pesanan Pending</p>
-        <p class="font-display text-2xl sm:text-3xl font-bold mt-1.5 adm-num">{{ stats.pending_orders }}</p>
-      </div>
-      <div class="card relative">
-        <div class="gl absolute top-0 left-[14px] right-[14px]"></div>
-        <p class="stat-label">Stok Menipis</p>
-        <p class="font-display text-2xl sm:text-3xl font-bold mt-1.5 adm-num">{{ stats.low_stock }}</p>
-      </div>
+      <AdminStatCard
+        label="Total Penjualan"
+        :value="'Rp ' + formatPrice(stats.total_revenue)"
+        :icon="BanknotesIcon"
+        tone="ok"
+      />
+      <AdminStatCard
+        label="Total Pesanan"
+        :value="stats.total_orders"
+        :icon="ShoppingBagIcon"
+        tone="bl"
+      />
+      <AdminStatCard
+        label="Pesanan Pending"
+        :value="stats.pending_orders"
+        :icon="ClockIcon"
+        tone="wa"
+      />
+      <AdminStatCard
+        label="Stok Menipis"
+        :value="stats.low_stock"
+        :icon="ExclamationTriangleIcon"
+        tone="er"
+      />
     </div>
 
     <!-- Chart + Low Stock Grid -->
     <div class="grid lg:grid-cols-3 gap-4 mb-5">
       <!-- Sales Chart (7 Days) -->
       <div class="card lg:col-span-2">
-        <p class="section-kicker">Grafik Penjualan (7 Hari)</p>
+        <AdminSectionHeading
+          title="Grafik Penjualan (7 Hari)"
+          :icon="PresentationChartLineIcon"
+          tone="bl"
+          class="mb-4"
+        />
         <div class="w-full relative h-[180px]">
           <svg class="w-full h-full overflow-visible" viewBox="0 0 500 170" preserveAspectRatio="none">
             <defs>
@@ -62,26 +71,33 @@
 
       <!-- Low Stock Widget -->
       <div class="card">
-        <p class="section-kicker">Stok Menipis</p>
+        <AdminSectionHeading
+          title="Stok Menipis"
+          :icon="ExclamationTriangleIcon"
+          tone="wa"
+          class="mb-3"
+        />
         <div class="space-y-2.5 mt-2">
           <div v-for="item in lowStockList" :key="item.id" class="flex justify-between items-center text-sm py-1.5 border-b border-white/5 last:border-0">
             <span class="truncate flex-1 mr-3 text-white font-medium">{{ item.name }}</span>
             <span class="font-mono font-bold adm-num">{{ item.stock }}</span>
           </div>
-          <div v-if="!lowStockList || lowStockList.length === 0" class="text-sm text-gray-400 py-4 text-center">
-            Semua stok aman
-          </div>
+          <AdminEmptyState
+            v-if="!lowStockList || lowStockList.length === 0"
+            :icon="CheckCircleIcon"
+            message="Semua stok aman"
+          />
         </div>
       </div>
     </div>
 
     <!-- Top Products Table -->
     <div class="card mb-5">
-      <div class="flex items-center justify-between mb-3">
-        <p class="section-kicker !mb-0">Produk Terlaris</p>
-        <Link :href="route('admin.products.index')" class="text-sm font-medium adm-num hover:underline inline-flex items-center gap-1">
+      <div class="flex items-center justify-between gap-3 mb-4">
+        <AdminSectionHeading title="Produk Terlaris" :icon="SparklesIcon" tone="pk" />
+        <Link :href="route('admin.products.index')" class="text-sm font-medium adm-num hover:underline inline-flex items-center gap-1 shrink-0">
           Kelola Produk
-          <svg aria-hidden="true" class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="m9 18 6-6-6-6"/></svg>
+          <ChevronRightIcon aria-hidden="true" class="w-4 h-4" />
         </Link>
       </div>
       <div class="overflow-x-auto">
@@ -103,6 +119,11 @@
               <td class="font-mono font-semibold adm-num">{{ p.sold_count }}</td>
               <td class="font-mono font-bold adm-num">Rp {{ formatPrice(p.price * p.sold_count) }}</td>
             </tr>
+            <tr v-if="!topProducts || topProducts.length === 0">
+              <td colspan="5">
+                <AdminEmptyState :icon="SparklesIcon" message="Belum ada data penjualan produk" />
+              </td>
+            </tr>
           </tbody>
         </table>
       </div>
@@ -110,11 +131,11 @@
 
     <!-- Recent Orders Table -->
     <div class="card">
-      <div class="flex items-center justify-between mb-3">
-        <p class="section-kicker !mb-0">Pesanan Terbaru</p>
-        <Link :href="route('admin.orders.index')" class="text-sm font-medium adm-num hover:underline inline-flex items-center gap-1">
+      <div class="flex items-center justify-between gap-3 mb-4">
+        <AdminSectionHeading title="Pesanan Terbaru" :icon="ClipboardDocumentListIcon" tone="bl" />
+        <Link :href="route('admin.orders.index')" class="text-sm font-medium adm-num hover:underline inline-flex items-center gap-1 shrink-0">
           Lihat Semua Pesanan
-          <svg aria-hidden="true" class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="m9 18 6-6-6-6"/></svg>
+          <ChevronRightIcon aria-hidden="true" class="w-4 h-4" />
         </Link>
       </div>
       <div class="overflow-x-auto">
@@ -135,19 +156,21 @@
               <td class="font-mono font-bold text-white">{{ order.order_number }}</td>
               <td class="font-semibold text-white">{{ order.user?.name || '-' }}</td>
               <td class="font-mono font-bold adm-num">Rp {{ formatPrice(order.total) }}</td>
-              <td>{{ order.payment_method || 'BCA VA' }}</td>
+              <td>{{ paymentMethodLabel(order.payment?.payment_method || order.payment_method) }}</td>
               <td>
                 <span class="bdg" :class="statusBadge(order.status)">{{ order.status }}</span>
               </td>
               <td class="text-sm text-gray-400">{{ formatDate(order.created_at) }}</td>
               <td>
                 <Link :href="route('admin.orders.show', order.id)" class="btn-i" title="Detail pesanan" aria-label="Detail pesanan">
-                  <svg aria-hidden="true" class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/></svg>
+                  <EyeIcon aria-hidden="true" class="w-4 h-4" />
                 </Link>
               </td>
             </tr>
             <tr v-if="!recentOrders || recentOrders.length === 0">
-              <td colspan="7" class="py-6 text-center text-gray-400">Belum ada pesanan terbaru</td>
+              <td colspan="7">
+                <AdminEmptyState :icon="InboxIcon" message="Belum ada pesanan terbaru" />
+              </td>
             </tr>
           </tbody>
         </table>
@@ -160,6 +183,23 @@
 import { computed } from 'vue';
 import { Head, Link } from '@inertiajs/vue3';
 import AdminLayout from '@/Layouts/AdminLayout.vue';
+import { paymentMethodLabel } from '@/utils/paymentMethod';
+import AdminStatCard from '@/Components/AdminStatCard.vue';
+import AdminSectionHeading from '@/Components/AdminSectionHeading.vue';
+import AdminEmptyState from '@/Components/AdminEmptyState.vue';
+import {
+  BanknotesIcon,
+  CheckCircleIcon,
+  ChevronRightIcon,
+  ClipboardDocumentListIcon,
+  ClockIcon,
+  ExclamationTriangleIcon,
+  EyeIcon,
+  InboxIcon,
+  PresentationChartLineIcon,
+  ShoppingBagIcon,
+  SparklesIcon,
+} from '@heroicons/vue/24/outline';
 
 const props = defineProps({
   stats: Object,

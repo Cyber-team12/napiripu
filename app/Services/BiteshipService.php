@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Models\Order;
 use App\Models\Shipment;
+use App\Support\SafeCache;
 use Illuminate\Http\Client\PendingRequest;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Http;
@@ -72,24 +73,28 @@ class BiteshipService
             return [];
         }
 
-        $data = $this->request('get', '/maps/areas', [
-            'countries' => 'ID',
-            'input' => $cleanQuery,
-            'type' => 'single',
-        ]);
+        $cacheKey = 'biteship:areas:' . md5(strtolower($cleanQuery));
 
-        return collect($data['areas'] ?? [])
-            ->map(fn (array $area) => [
-                'id' => (string) ($area['id'] ?? ''),
-                'name' => (string) ($area['name'] ?? ''),
-                'postal_code' => (string) ($area['postal_code'] ?? ''),
-                'province' => (string) ($area['administrative_division_level_1_name'] ?? ''),
-                'city' => (string) ($area['administrative_division_level_2_name'] ?? ''),
-                'district' => (string) ($area['administrative_division_level_3_name'] ?? ''),
-            ])
-            ->filter(fn (array $area) => $area['id'] !== '' || $area['name'] !== '')
-            ->values()
-            ->all();
+        return SafeCache::remember($cacheKey, 86400, function () use ($cleanQuery) {
+            $data = $this->request('get', '/maps/areas', [
+                'countries' => 'ID',
+                'input' => $cleanQuery,
+                'type' => 'single',
+            ]);
+
+            return collect($data['areas'] ?? [])
+                ->map(fn (array $area) => [
+                    'id' => (string) ($area['id'] ?? ''),
+                    'name' => (string) ($area['name'] ?? ''),
+                    'postal_code' => (string) ($area['postal_code'] ?? ''),
+                    'province' => (string) ($area['administrative_division_level_1_name'] ?? ''),
+                    'city' => (string) ($area['administrative_division_level_2_name'] ?? ''),
+                    'district' => (string) ($area['administrative_division_level_3_name'] ?? ''),
+                ])
+                ->filter(fn (array $area) => $area['id'] !== '' || $area['name'] !== '')
+                ->values()
+                ->all();
+        });
     }
 
     /**
@@ -126,31 +131,42 @@ class BiteshipService
             $payload['destination_postal_code'] = $destPostal;
         }
 
-        $data = $this->request('post', '/rates/couriers', $payload);
+        $rateSignature = md5(json_encode([
+            'origin_area' => $originAreaId,
+            'origin_postal' => $originPostal,
+            'dest_area' => $destAreaId,
+            'dest_postal' => $destPostal,
+            'couriers' => (string) $payload['couriers'],
+            'items' => array_map(fn (array $i) => [$i['weight'], $i['quantity'], $i['value']], $payload['items']),
+        ]));
 
-        return collect($data['pricing'] ?? [])
-            ->map(function (array $rate) {
-                $code = strtolower((string) ($rate['courier_code'] ?? $rate['company'] ?? ''));
-                $serviceCode = strtolower((string) ($rate['courier_service_code'] ?? $rate['type'] ?? 'reg'));
-                $duration = (string) ($rate['duration'] ?? '');
-                $range = $rate['shipment_duration_range'] ?? $duration;
+        return SafeCache::remember('biteship:rates:' . $rateSignature, 600, function () use ($payload) {
+            $data = $this->request('post', '/rates/couriers', $payload);
 
-                return [
-                    'courier_code' => $code,
-                    'courier_name' => (string) ($rate['courier_name'] ?? strtoupper($code)),
-                    'courier_service_code' => $serviceCode,
-                    'courier_service_name' => (string) ($rate['courier_service_name'] ?? strtoupper($serviceCode)),
-                    'description' => (string) ($rate['description'] ?? ''),
-                    'service_type' => (string) ($rate['service_type'] ?? 'standard'),
-                    'duration' => $duration,
-                    'estimated_days' => $this->parseEstimatedDays($range),
-                    'price' => (int) ($rate['price'] ?? 0),
-                ];
-            })
-            ->filter(fn (array $rate) => $rate['courier_code'] !== '' && $rate['price'] >= 0)
-            ->sortBy('price')
-            ->values()
-            ->all();
+            return collect($data['pricing'] ?? [])
+                ->map(function (array $rate) {
+                    $code = strtolower((string) ($rate['courier_code'] ?? $rate['company'] ?? ''));
+                    $serviceCode = strtolower((string) ($rate['courier_service_code'] ?? $rate['type'] ?? 'reg'));
+                    $duration = (string) ($rate['duration'] ?? '');
+                    $range = $rate['shipment_duration_range'] ?? $duration;
+
+                    return [
+                        'courier_code' => $code,
+                        'courier_name' => (string) ($rate['courier_name'] ?? strtoupper($code)),
+                        'courier_service_code' => $serviceCode,
+                        'courier_service_name' => (string) ($rate['courier_service_name'] ?? strtoupper($serviceCode)),
+                        'description' => (string) ($rate['description'] ?? ''),
+                        'service_type' => (string) ($rate['service_type'] ?? 'standard'),
+                        'duration' => $duration,
+                        'estimated_days' => $this->parseEstimatedDays($range),
+                        'price' => (int) ($rate['price'] ?? 0),
+                    ];
+                })
+                ->filter(fn (array $rate) => $rate['courier_code'] !== '' && $rate['price'] >= 0)
+                ->sortBy('price')
+                ->values()
+                ->all();
+        });
     }
 
     /**
