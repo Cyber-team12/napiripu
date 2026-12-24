@@ -143,6 +143,14 @@ class AdminPromotionManagementTest extends TestCase
     {
         \Illuminate\Support\Facades\Cache::flush();
 
+        config([
+            'services.biteship.api_key' => 'biteship_test.fake',
+            'services.biteship.base_url' => 'https://api.biteship.com/v1',
+            'services.biteship.origin_postal_code' => 10220,
+            'services.midtrans.server_key' => 'SB-Mid-server-fake',
+            'services.midtrans.is_production' => false,
+        ]);
+
         Http::fake([
             'https://api.biteship.com/v1/rates/couriers' => Http::response([
                 'success' => true,

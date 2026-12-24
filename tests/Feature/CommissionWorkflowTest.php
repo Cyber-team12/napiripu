@@ -49,7 +49,7 @@ class CommissionWorkflowTest extends TestCase
 
     public function test_customer_can_submit_complete_commission_form_with_rush_accessories_and_references(): void
     {
-        Storage::fake('public');
+        Storage::fake('local');
         Cache::put(SafeCache::KEY_DASHBOARD, ['stale' => true], 60);
 
         $customer = $this->createUser('customer');
@@ -98,7 +98,7 @@ class CommissionWorkflowTest extends TestCase
         $this->assertCount(2, $commission->reference_images);
 
         foreach ($commission->reference_images as $storedPath) {
-            Storage::disk('public')->assertExists($storedPath);
+            Storage::disk('local')->assertExists($storedPath);
         }
 
         $this->assertNull(Cache::get(SafeCache::KEY_DASHBOARD));
@@ -213,7 +213,7 @@ class CommissionWorkflowTest extends TestCase
 
     public function test_admin_can_review_update_price_upload_results_and_non_admin_is_blocked(): void
     {
-        Storage::fake('public');
+        Storage::fake('local');
 
         $customer = $this->createUser('customer', 'Budi Carat');
         $admin = $this->createUser('admin');
@@ -276,11 +276,11 @@ class CommissionWorkflowTest extends TestCase
         $this->assertStringContainsString('Commercial fee disetujui', (string) $commission->admin_notes);
         $this->assertCount(1, $commission->result_images);
         $storedResult = $commission->result_images[0];
-        Storage::disk('public')->assertExists($storedResult);
+        Storage::disk('local')->assertExists($storedResult);
 
         // Admin can delete commission & local stored result file is removed
         $this->actingAs($admin)->delete(route('admin.commissions.destroy', $commission))->assertRedirect();
         $this->assertDatabaseMissing('commissions', ['id' => $commission->id]);
-        Storage::disk('public')->assertMissing($storedResult);
+        Storage::disk('local')->assertMissing($storedResult);
     }
 }

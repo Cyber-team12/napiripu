@@ -78,7 +78,7 @@ class CommissionController extends Controller
             'remove_result_images' => ['nullable', 'array'],
             'remove_result_images.*' => ['string'],
             'result_images' => ['nullable', 'array', 'max:5'],
-            'result_images.*' => ['image', 'mimes:jpeg,jpg,png,webp,gif', 'max:5120'],
+            'result_images.*' => ['image', 'mimes:jpeg,jpg,png,webp,gif', 'mimetypes:image/jpeg,image/png,image/webp,image/gif', 'max:5120'],
         ]);
 
         $existingResults = is_array($commission->result_images) ? $commission->result_images : [];
@@ -98,7 +98,7 @@ class CommissionController extends Controller
                 if (count($keptResults) >= 5) {
                     break;
                 }
-                $keptResults[] = $file->store('commissions/results', 'public');
+                $keptResults[] = $file->store('commissions/results', 'local');
             }
         }
 
@@ -151,7 +151,12 @@ class CommissionController extends Controller
         if (str_starts_with($cleanPath, 'storage/')) {
             $cleanPath = substr($cleanPath, strlen('storage/'));
         }
-        if (str_starts_with($cleanPath, 'commissions/')) {
+        if (
+            str_starts_with($cleanPath, 'commissions/')
+            && !str_contains($cleanPath, '..')
+            && !str_contains($cleanPath, '\\')
+        ) {
+            Storage::disk('local')->delete($cleanPath);
             Storage::disk('public')->delete($cleanPath);
         }
     }

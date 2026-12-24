@@ -249,23 +249,38 @@ class OrderShipmentService
                     $query->orWhere('tracking_number', $waybillId);
                 }
             })
-            ->first();
+            ->limit(20)
+            ->get()
+            ->first(function (Shipment $candidate) use ($biteshipOrderId, $trackingId, $waybillId): bool {
+                $pairs = [
+                    ['biteship_order_id', $biteshipOrderId],
+                    ['biteship_tracking_id', $trackingId],
+                    ['tracking_number', $waybillId],
+                ];
+
+                foreach ($pairs as [$field, $incoming]) {
+                    $existing = $this->normalizeNullableString($candidate->{$field});
+                    if ($incoming !== null && $existing !== null && $existing !== $incoming) {
+                        return false;
+                    }
+                }
+
+                return true;
+            });
 
         if (!$shipment) {
             return null;
         }
 
-        if ($biteshipOrderId !== null && !empty($shipment->biteship_order_id) && $shipment->biteship_order_id !== $biteshipOrderId) {
-            return null;
-        }
-
         $rawStatus = $this->normalizeNullableString($payload['status'] ?? null);
-        $mappedStatus = $rawStatus !== null
+        $requestedStatus = $rawStatus !== null
             ? $this->biteshipClient()->mapStatus($rawStatus)
             : $shipment->status;
+        $mappedStatus = $this->preventStatusRegression($shipment->status, $requestedStatus);
 
-        if ($shipment->status === 'delivered' && $mappedStatus === 'pending') {
-            $mappedStatus = 'delivered';
+        // Ignore stale webhook events instead of adding duplicate history or lowering a terminal state.
+        if ($requestedStatus !== $shipment->status && $mappedStatus === $shipment->status) {
+            return $shipment->fresh();
         }
 
         $event = (string) ($payload['event'] ?? 'order.status');
@@ -286,6 +301,27 @@ class OrderShipmentService
             'history' => is_array($payload['history'] ?? null) ? $payload['history'] : [],
             'raw' => $payload,
         ], $fallbackNote);
+    }
+
+    private function preventStatusRegression(string $currentStatus, string $incomingStatus): string
+    {
+        if ($currentStatus === 'delivered') {
+            return 'delivered';
+        }
+
+        if ($currentStatus === 'returned') {
+            return 'returned';
+        }
+
+        if ($currentStatus === 'in_transit' && $incomingStatus === 'pending') {
+            return 'in_transit';
+        }
+
+        if ($currentStatus === 'picked_up' && $incomingStatus === 'pending') {
+            return 'picked_up';
+        }
+
+        return $incomingStatus;
     }
 
     /**

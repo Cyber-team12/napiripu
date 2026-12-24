@@ -38,15 +38,30 @@ return Application::configure(basePath: dirname(__DIR__))
     })
     ->withExceptions(function (Exceptions $exceptions) {
         $exceptions->render(function (\Throwable $e, Request $request) {
+            // Let Inertia handle its own validation/redirect responses.
             if ($request->header('X-Inertia')) {
                 return null;
             }
 
-            if (!$request->expectsJson() && !$request->wantsJson() && !$request->isJson()) {
-                return null;
-            }
+            $expectsJson = $request->expectsJson() || $request->wantsJson() || $request->isJson();
+            $headers = $e instanceof HttpExceptionInterface ? $e->getHeaders() : [];
+
+            $respond = static function (string $message, int $status, array $headers = []) use ($expectsJson) {
+                if ($expectsJson) {
+                    return response()->json(['message' => $message], $status, $headers);
+                }
+
+                return response($message, $status, [
+                    ...$headers,
+                    'Content-Type' => 'text/plain; charset=UTF-8',
+                ]);
+            };
 
             if ($e instanceof ValidationException) {
+                if (!$expectsJson) {
+                    return null;
+                }
+
                 return response()->json([
                     'message' => $e->getMessage(),
                     'errors' => $e->errors(),
@@ -54,18 +69,22 @@ return Application::configure(basePath: dirname(__DIR__))
             }
 
             if ($e instanceof AuthenticationException) {
-                return response()->json(['message' => 'Unauthenticated.'], 401);
+                if (!$expectsJson) {
+                    return null;
+                }
+
+                return $respond('Unauthenticated.', 401);
             }
 
             if ($e instanceof ModelNotFoundException || $e instanceof NotFoundHttpException) {
-                return response()->json(['message' => 'Resource not found.'], 404);
+                return $respond('Resource not found.', 404, $headers);
             }
 
             if (
                 $e instanceof TokenMismatchException
                 || ($e instanceof HttpExceptionInterface && $e->getStatusCode() === 419)
             ) {
-                return response()->json(['message' => 'CSRF token mismatch.'], 419);
+                return $respond('CSRF token mismatch.', 419, $headers);
             }
 
             if (
@@ -73,20 +92,20 @@ return Application::configure(basePath: dirname(__DIR__))
                 || $e instanceof AccessDeniedHttpException
                 || ($e instanceof HttpExceptionInterface && $e->getStatusCode() === 403)
             ) {
-                return response()->json(['message' => 'Forbidden.'], 403);
+                return $respond('Forbidden.', 403, $headers);
             }
 
             if ($e instanceof TooManyRequestsHttpException) {
-                return response()->json(['message' => 'Too many requests.'], 429);
+                return $respond('Too many requests.', 429, $headers);
             }
 
             if ($e instanceof HttpExceptionInterface) {
                 $status = $e->getStatusCode();
                 $message = $status >= 500 ? 'Server Error.' : 'Request could not be processed.';
 
-                return response()->json(['message' => $message], $status);
+                return $respond($message, $status, $headers);
             }
 
-            return response()->json(['message' => 'Server Error.'], 500);
+            return $respond('Server Error.', 500);
         });
     })->create();

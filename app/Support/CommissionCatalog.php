@@ -72,6 +72,22 @@ class CommissionCatalog
     }
 
     /**
+     * Allowed local avatar preset paths for customer profiles.
+     *
+     * @return array<int, string>
+     */
+    public static function avatarPresets(): array
+    {
+        return [
+            '/images/Shopee (Dijual)/SEVENTEEN (PLEDIS ENTERTAIMENT)/Wonwoo Edition/Wonwoo Gamer Cat/id-11134207-822wj-mpa9euxgvjf04d@resize_w900_nl.webp',
+            '/images/Commission-Porto/CHIBI/Carabiner/SEVENTEEN/Carabiner_Jeonghan.jpeg',
+            '/images/Commission-Porto/CHIBI/FanArt/SEVENTEEN/Hoshi_as_Bokuto_Haikyuu.jpeg',
+            '/images/Shopee (Dijual)/SEVENTEEN (PLEDIS ENTERTAIMENT)/BabyTEEN/id-11134201-81ztf-mtknc51xpp1g23@resize_w900_nl.webp',
+            '/images/Shopee (Dijual)/SEVENTEEN (PLEDIS ENTERTAIMENT)/SEVENTEEN Wizard/id-11134207-7ra0g-mdela9ib4ya446.webp',
+        ];
+    }
+
+    /**
      * Output / merch services from NAPIRIPU Commission sheet & Terms & Conditions.
      *
      * @return array<int, array<string, string>>

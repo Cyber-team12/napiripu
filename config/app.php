@@ -39,7 +39,8 @@ return [
     |
     */
 
-    'debug' => (bool) env('APP_DEBUG', false),
+    'debug' => filter_var(env('APP_DEBUG', false), FILTER_VALIDATE_BOOL)
+        && env('APP_ENV', 'production') === 'local',
 
     /*
     |--------------------------------------------------------------------------
@@ -53,6 +54,21 @@ return [
     */
 
     'url' => env('APP_URL', 'http://localhost'),
+
+    'trusted_proxies' => (static function (): array|string|null {
+        $raw = trim((string) env('TRUSTED_PROXIES', ''));
+        if ($raw === '') {
+            return null;
+        }
+
+        if ($raw === '*') {
+            return '*';
+        }
+
+        $proxies = array_values(array_filter(array_map('trim', explode(',', $raw))));
+
+        return $proxies !== [] ? $proxies : null;
+    })(),
 
     /*
     |--------------------------------------------------------------------------

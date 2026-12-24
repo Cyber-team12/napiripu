@@ -5,8 +5,10 @@ namespace App\Http\Controllers;
 use App\Models\Order;
 use App\Models\Product;
 use App\Models\Promotion;
+use App\Support\CommissionCatalog;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\Password;
 use Inertia\Inertia;
 
@@ -61,7 +63,7 @@ class ProfileController extends Controller
             'name' => 'required|string|max:255',
             'email' => 'required|string|email|max:255|unique:users,email,' . $user->id,
             'phone' => 'nullable|string|max:20',
-            'avatar' => 'nullable|string|max:255',
+            'avatar' => ['nullable', Rule::in(CommissionCatalog::avatarPresets())],
             'address' => 'nullable|string|max:500',
             'city' => 'nullable|string|max:100',
             'province' => 'nullable|string|max:100',
@@ -87,6 +89,8 @@ class ProfileController extends Controller
         $request->user()->update([
             'password' => Hash::make($validated['password']),
         ]);
+
+        $request->session()->regenerate();
 
         return redirect()->route('profile.index')
             ->with('success', 'Password berhasil diperbarui!');

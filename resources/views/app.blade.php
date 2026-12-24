@@ -4,7 +4,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title inertia>{{ config('app.name', 'NAPIRIPU') }}</title>
-    <script>
+    <script nonce="{{ request()->attributes->get('csp_nonce') }}">
     (function() {
         var p = window.location.pathname || '';
         if (!/^\/(admin|login|register)(\/|$)/.test(p)) {
@@ -19,7 +19,9 @@
     </script>
     <link rel="preconnect" href="https://fonts.bunny.net">
     <link href="https://fonts.bunny.net/css?family=inter:400,500,600,700|oswald:400,500,600,700|space-mono:400,700" rel="stylesheet" />
-    @routes
+    <script nonce="{{ request()->attributes->get('csp_nonce') }}">
+        window.Ziggy = @json(\App\Support\SafeZiggy::forRequest(request()));
+    </script>
     @vite(['resources/css/app.css', 'resources/js/app.js'])
     @inertiaHead
 </head>

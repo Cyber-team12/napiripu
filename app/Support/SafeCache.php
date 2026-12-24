@@ -9,7 +9,7 @@ use Throwable;
 
 class SafeCache
 {
-    public const KEY_STOREFRONT = 'home:storefront:v1';
+    public const KEY_STOREFRONT = 'home:storefront:v2';
     public const KEY_DASHBOARD = 'admin:dashboard:summary';
     public const KEY_ANALYTICS = 'admin:analytics:summary';
 

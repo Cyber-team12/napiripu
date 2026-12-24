@@ -29,7 +29,12 @@ class ProductController extends Controller
 
     public function show(Product $product)
     {
-        $product->load('category', 'reviews.user');
+        abort_unless($product->status === 'active', 404);
+
+        $product->load([
+            'category',
+            'reviews.user:id,name,avatar',
+        ]);
         $product->increment('view_count');
 
         $relatedProducts = Product::where('category_id', $product->category_id)

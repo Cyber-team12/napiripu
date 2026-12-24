@@ -281,14 +281,16 @@ class BiteshipService
             return false;
         }
 
-        if (hash_equals($secret, $incoming)) {
+        $normalized = preg_replace('/^sha256=/i', '', $incoming) ?? $incoming;
+        if (hash_equals($secret, $incoming) || hash_equals($secret, $normalized)) {
             return true;
         }
 
         $rawBody = (string) $request->getContent();
         $hmacHex = hash_hmac('sha256', $rawBody, $secret);
+        $hmacBase64 = base64_encode(hash_hmac('sha256', $rawBody, $secret, true));
 
-        return hash_equals($hmacHex, $incoming);
+        return hash_equals($hmacHex, $normalized) || hash_equals($hmacBase64, $incoming);
     }
 
     private function request(string $method, string $path, array $payload = []): array

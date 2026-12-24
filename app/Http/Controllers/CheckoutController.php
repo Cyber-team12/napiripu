@@ -150,7 +150,7 @@ class CheckoutController extends Controller
         $request->validate([
             'shipping_name' => 'required|string|max:255',
             'shipping_phone' => 'required|string|max:20',
-            'shipping_address' => 'required|string',
+            'shipping_address' => 'required|string|max:500',
             'shipping_city' => 'required|string|max:100',
             'shipping_province' => 'required|string|max:100',
             'shipping_postal_code' => 'required|string|max:10',
@@ -158,49 +158,70 @@ class CheckoutController extends Controller
             'shipping_courier' => 'required|string|max:50',
             'shipping_service' => 'required|string|max:50',
             'payment_method' => 'required|in:qris,bca_va',
-            'notes' => 'nullable|string',
-            'promo_code' => 'nullable|string',
+            'notes' => 'nullable|string|max:1000',
+            'promo_code' => 'nullable|string|max:50',
         ]);
 
-        // Release stock from any expired unpaid Midtrans orders before validating stock
+        // Release stock from any expired unpaid Midtrans orders before validating stock.
         $orderPaymentService->cancelExpiredOrders();
 
-        $cart = Cart::where('user_id', $request->user()->id)
-            ->with('items.product')
-            ->first();
-
-        if (!$cart || $cart->items->isEmpty()) {
+        $cart = Cart::where('user_id', $request->user()->id)->first();
+        if (!$cart) {
             return back()->with('error', 'Keranjang kosong.');
         }
 
-        $subtotal = (int) $cart->items->sum(fn ($item) => $item->price * $item->quantity);
-        $shippingCost = $this->resolveShippingCost($request, $cart, $biteship);
-        $discountAmount = 0;
-        $promotionId = null;
-
-        if ($request->filled('promo_code')) {
-            $promoCode = strtoupper(trim((string) $request->promo_code));
-            $promo = Promotion::where('code', $promoCode)->first();
-
-            if ($promo && $promo->isValid($request->user()->id) && $subtotal >= $promo->min_purchase) {
-                $promotionId = $promo->id;
-                $discountAmount = $promo->calculateDiscount($subtotal, $shippingCost);
-            }
-        }
-
-        $total = max(0, $subtotal - $discountAmount + $shippingCost);
         $paymentMethod = (string) $request->payment_method;
+        $promoCode = $request->filled('promo_code')
+            ? strtoupper(trim((string) $request->input('promo_code')))
+            : null;
 
         DB::beginTransaction();
         try {
-            if ($promotionId) {
-                Promotion::whereKey($promotionId)->increment('usage_count');
+            // Serialize checkout for the same user so one cart cannot be ordered twice.
+            $lockedCart = Cart::whereKey($cart->id)->lockForUpdate()->first();
+            if (!$lockedCart) {
+                throw new CheckoutValidationException('Keranjang kosong.');
+            }
+
+            $lockedCart->load('items.product');
+            if ($lockedCart->items->isEmpty()) {
+                throw new CheckoutValidationException('Keranjang kosong.');
+            }
+
+            $subtotal = (int) $lockedCart->items->sum(fn ($item) => $item->price * $item->quantity);
+            $shippingCost = $this->resolveShippingCost($request, $lockedCart, $biteship);
+            $discountAmount = 0;
+            $promotionId = null;
+            $promotionSlot = null;
+            $promo = null;
+
+            // Lock the promotion row and validate limits inside the transaction to stop redemption races.
+            if ($promoCode !== null) {
+                $promo = Promotion::where('code', $promoCode)->lockForUpdate()->first();
+
+                if ($promo && $promo->isValid($request->user()->id) && $subtotal >= $promo->min_purchase) {
+                    $nextSlot = $promo->nextAvailableRedemptionSlotForUser($request->user()->id);
+                    $withinUserLimit = $promo->per_user_limit <= 0 || $nextSlot <= $promo->per_user_limit;
+
+                    if ($withinUserLimit) {
+                        $promotionId = $promo->id;
+                        $promotionSlot = $nextSlot;
+                        $discountAmount = $promo->calculateDiscount($subtotal, $shippingCost);
+                    }
+                }
+            }
+
+            $total = max(0, $subtotal - $discountAmount + $shippingCost);
+
+            if ($promo && $promotionId !== null) {
+                $promo->increment('usage_count');
             }
 
             $order = Order::create([
                 'order_number' => 'NP-' . strtoupper(Str::random(8)),
                 'user_id' => $request->user()->id,
                 'promotion_id' => $promotionId,
+                'promotion_slot' => $promotionSlot,
                 'status' => 'pending',
                 'subtotal' => $subtotal,
                 'discount_amount' => $discountAmount,
@@ -217,7 +238,7 @@ class CheckoutController extends Controller
                 'notes' => $request->notes,
             ]);
 
-            foreach ($cart->items as $item) {
+            foreach ($lockedCart->items as $item) {
                 $product = Product::whereKey($item->product_id)->lockForUpdate()->first();
                 if (!$product || $product->stock < $item->quantity) {
                     $available = $product?->stock ?? 0;
@@ -243,7 +264,7 @@ class CheckoutController extends Controller
                 ? $midtrans->createBcaVaCharge($order)
                 : $midtrans->createQrisCharge($order);
 
-            // Midtrans returns expiry_time in Asia/Jakarta (+07:00) without offset
+            // Midtrans returns expiry_time in Asia/Jakarta (+07:00) without offset.
             $expiredAt = !empty($midtransResponse['expiry_time'])
                 ? Carbon::parse($midtransResponse['expiry_time'], 'Asia/Jakarta')->utc()
                 : now()->addMinutes(MidtransService::EXPIRY_MINUTES);
@@ -259,7 +280,7 @@ class CheckoutController extends Controller
                 'expired_at' => $expiredAt,
             ]);
 
-            $cart->items()->delete();
+            $lockedCart->items()->delete();
             DB::commit();
             SafeCache::forgetStorefrontAndAnalytics();
 

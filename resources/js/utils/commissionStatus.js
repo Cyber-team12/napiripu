@@ -85,8 +85,15 @@ export function commissionServiceLabel(key) {
   return map[key] || key || 'K-Pop Fanart';
 }
 
-export function resolveCommissionAssetUrl(path) {
+export function resolveCommissionAssetUrl(path, commissionId = null, kind = null, index = null) {
   if (!path || typeof path !== 'string') return '';
+  if (commissionId && kind && Number.isInteger(index)) {
+    return route('commissions.assets.show', {
+      commission: commissionId,
+      kind,
+      index,
+    });
+  }
   if (path.startsWith('http://') || path.startsWith('https://') || path.startsWith('/')) {
     return path;
   }

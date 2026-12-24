@@ -892,12 +892,12 @@
               <a
                 v-for="(img, idx) in detailCommission.reference_images"
                 :key="'ref-' + idx"
-                :href="resolveCommissionAssetUrl(img)"
+                :href="resolveCommissionAssetUrl(img, detailCommission.id, 'reference', idx)"
                 target="_blank"
                 rel="noopener"
                 class="aspect-square rounded-lg overflow-hidden border border-white/15 hover:border-[#89CFF0] block"
               >
-                <img :src="resolveCommissionAssetUrl(img)" :alt="'Referensi ' + (idx + 1)" class="w-full h-full object-cover" />
+                <img :src="resolveCommissionAssetUrl(img, detailCommission.id, 'reference', idx)" :alt="'Referensi ' + (idx + 1)" class="w-full h-full object-cover" />
               </a>
             </div>
           </div>
@@ -909,12 +909,12 @@
               <a
                 v-for="(img, idx) in detailCommission.result_images"
                 :key="'res-' + idx"
-                :href="resolveCommissionAssetUrl(img)"
+                :href="resolveCommissionAssetUrl(img, detailCommission.id, 'result', idx)"
                 target="_blank"
                 rel="noopener"
                 class="aspect-square rounded-lg overflow-hidden border border-emerald-500/35 hover:border-emerald-400 block"
               >
-                <img :src="resolveCommissionAssetUrl(img)" :alt="'Hasil commission ' + (idx + 1)" class="w-full h-full object-cover" />
+                <img :src="resolveCommissionAssetUrl(img, detailCommission.id, 'result', idx)" :alt="'Hasil commission ' + (idx + 1)" class="w-full h-full object-cover" />
               </a>
             </div>
           </div>

@@ -7,6 +7,7 @@ use App\Http\Controllers\ProductController;
 use App\Http\Controllers\CartController;
 use App\Http\Controllers\CheckoutController;
 use App\Http\Controllers\OrderController;
+use App\Http\Controllers\CommissionAssetController;
 use App\Http\Controllers\CommissionController;
 use App\Http\Controllers\BiteshipWebhookController;
 use App\Http\Controllers\MidtransWebhookController;
@@ -30,58 +31,65 @@ use App\Http\Controllers\Admin\CommissionController as AdminCommissionController
 |--------------------------------------------------------------------------
 */
 
-Route::get('/', [HomeController::class, 'index'])->name('home');
-Route::get('/products', [ProductController::class, 'index'])->name('products.index');
-Route::get('/products/{product:slug}', [ProductController::class, 'show'])->name('products.show');
-Route::get('/commission', [CommissionController::class, 'index'])->name('commission.index');
+Route::middleware('throttle:web')->group(function () {
+    Route::get('/', [HomeController::class, 'index'])->name('home');
+    Route::get('/products', [ProductController::class, 'index'])->name('products.index');
+    Route::get('/products/{product:slug}', [ProductController::class, 'show'])->name('products.show');
+    Route::get('/commission', [CommissionController::class, 'index'])->name('commission.index');
+});
 
 // Auth Routes
 Route::middleware('guest')->group(function () {
-    Route::get('/login', [AuthController::class, 'showLogin'])->name('login');
-    Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:10,1');
-    Route::get('/register', [AuthController::class, 'showRegister'])->name('register');
-    Route::post('/register', [AuthController::class, 'register'])->middleware('throttle:10,1');
+    Route::get('/login', [AuthController::class, 'showLogin'])->middleware('throttle:web')->name('login');
+    Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:auth');
+    Route::get('/register', [AuthController::class, 'showRegister'])->middleware('throttle:web')->name('register');
+    Route::post('/register', [AuthController::class, 'register'])->middleware('throttle:register');
 });
 
-Route::middleware('auth')->group(function () {
+Route::middleware(['auth', 'throttle:web'])->group(function () {
     Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
 
     // Cart
     Route::get('/cart', [CartController::class, 'index'])->name('cart.index');
-    Route::post('/cart/add', [CartController::class, 'addItem'])->name('cart.add');
-    Route::patch('/cart/{cartItem}', [CartController::class, 'updateItem'])->whereNumber('cartItem')->name('cart.update');
-    Route::delete('/cart/{cartItem}', [CartController::class, 'removeItem'])->whereNumber('cartItem')->name('cart.remove');
+    Route::post('/cart/add', [CartController::class, 'addItem'])->middleware('throttle:cart')->name('cart.add');
+    Route::patch('/cart/{cartItem}', [CartController::class, 'updateItem'])->whereNumber('cartItem')->middleware('throttle:cart')->name('cart.update');
+    Route::delete('/cart/{cartItem}', [CartController::class, 'removeItem'])->whereNumber('cartItem')->middleware('throttle:cart')->name('cart.remove');
 
     // Checkout
     Route::get('/checkout', [CheckoutController::class, 'index'])->name('checkout.index');
-    Route::get('/checkout/areas', [CheckoutController::class, 'searchAreas'])->name('checkout.areas');
-    Route::post('/checkout/shipping-rates', [CheckoutController::class, 'rates'])->name('checkout.rates');
-    Route::post('/checkout', [CheckoutController::class, 'store'])->name('checkout.store');
+    Route::get('/checkout/areas', [CheckoutController::class, 'searchAreas'])->middleware('throttle:external-api')->name('checkout.areas');
+    Route::post('/checkout/shipping-rates', [CheckoutController::class, 'rates'])->middleware('throttle:external-api')->name('checkout.rates');
+    Route::post('/checkout', [CheckoutController::class, 'store'])->middleware('throttle:checkout')->name('checkout.store');
 
     // Orders (Authenticated + Ownership-Scoped Quick Tracking Lookup)
     Route::get('/orders', [OrderController::class, 'index'])->name('orders.index');
     Route::get('/orders/lookup/{orderNumber}', [OrderController::class, 'lookup'])
-        ->middleware('throttle:20,1')
+        ->middleware('throttle:order-lookup')
         ->name('orders.lookup');
     Route::get('/orders/{order}', [OrderController::class, 'show'])->whereNumber('order')->name('orders.show');
     Route::get('/orders/{order}/track', [OrderController::class, 'track'])->whereNumber('order')->name('orders.track');
-    Route::post('/orders/{order}/check-payment', [OrderController::class, 'checkPayment'])->whereNumber('order')->name('orders.check-payment');
-    Route::post('/orders/{order}/refresh-tracking', [OrderController::class, 'refreshTracking'])->whereNumber('order')->name('orders.refresh-tracking');
+    Route::post('/orders/{order}/check-payment', [OrderController::class, 'checkPayment'])->whereNumber('order')->middleware('throttle:external-api')->name('orders.check-payment');
+    Route::post('/orders/{order}/refresh-tracking', [OrderController::class, 'refreshTracking'])->whereNumber('order')->middleware('throttle:external-api')->name('orders.refresh-tracking');
 
     // Commission
-    Route::post('/commission', [CommissionController::class, 'store'])->name('commission.store');
-    Route::patch('/commission/{commission}/cancel', [CommissionController::class, 'cancel'])->whereNumber('commission')->name('commission.cancel');
-    Route::post('/commission/{commission}/revision', [CommissionController::class, 'requestRevision'])->whereNumber('commission')->name('commission.revision');
+    Route::post('/commission', [CommissionController::class, 'store'])->middleware('throttle:uploads')->name('commission.store');
+    Route::patch('/commission/{commission}/cancel', [CommissionController::class, 'cancel'])->whereNumber('commission')->middleware('throttle:mutations')->name('commission.cancel');
+    Route::post('/commission/{commission}/revision', [CommissionController::class, 'requestRevision'])->whereNumber('commission')->middleware('throttle:mutations')->name('commission.revision');
+    Route::get('/commissions/{commission}/assets/{kind}/{index}', [CommissionAssetController::class, 'show'])
+        ->whereNumber('commission')
+        ->whereIn('kind', ['reference', 'result'])
+        ->whereNumber('index')
+        ->name('commissions.assets.show');
 
     // Customer Profile
     Route::get('/profile', [ProfileController::class, 'index'])->name('profile.index');
-    Route::put('/profile', [ProfileController::class, 'update'])->name('profile.update');
-    Route::put('/profile/password', [ProfileController::class, 'updatePassword'])->name('profile.password');
+    Route::put('/profile', [ProfileController::class, 'update'])->middleware('throttle:mutations')->name('profile.update');
+    Route::put('/profile/password', [ProfileController::class, 'updatePassword'])->middleware('throttle:sensitive')->name('profile.password');
 });
 
 // Midtrans & Biteship Webhooks (CSRF-exempt in bootstrap/app.php)
-Route::post('/midtrans/webhook', [MidtransWebhookController::class, 'handle'])->name('midtrans.webhook');
-Route::post('/biteship/webhook', [BiteshipWebhookController::class, 'handle'])->name('biteship.webhook');
+Route::post('/midtrans/webhook', [MidtransWebhookController::class, 'handle'])->middleware('throttle:webhooks')->name('midtrans.webhook');
+Route::post('/biteship/webhook', [BiteshipWebhookController::class, 'handle'])->middleware('throttle:webhooks')->name('biteship.webhook');
 
 /*
 |--------------------------------------------------------------------------
@@ -89,7 +97,7 @@ Route::post('/biteship/webhook', [BiteshipWebhookController::class, 'handle'])->
 |--------------------------------------------------------------------------
 */
 
-Route::prefix('admin')->middleware(['auth', 'admin'])->name('admin.')->group(function () {
+Route::prefix('admin')->middleware(['auth', 'admin', 'throttle:web'])->name('admin.')->group(function () {
     Route::get('/', [AdminDashboardController::class, 'index'])->name('dashboard');
 
     // Products
@@ -111,8 +119,8 @@ Route::prefix('admin')->middleware(['auth', 'admin'])->name('admin.')->group(fun
     Route::get('/shipping', [AdminShipmentController::class, 'index'])->name('shipping.index');
     Route::post('/shipping', [AdminShipmentController::class, 'store'])->name('shipping.store');
     Route::patch('/shipping/{shipment}', [AdminShipmentController::class, 'update'])->name('shipping.update');
-    Route::post('/shipping/{shipment}/book-biteship', [AdminShipmentController::class, 'bookWithBiteship'])->name('shipping.book-biteship');
-    Route::post('/shipping/{shipment}/sync-biteship', [AdminShipmentController::class, 'syncTracking'])->name('shipping.sync-biteship');
+    Route::post('/shipping/{shipment}/book-biteship', [AdminShipmentController::class, 'bookWithBiteship'])->middleware('throttle:external-api')->name('shipping.book-biteship');
+    Route::post('/shipping/{shipment}/sync-biteship', [AdminShipmentController::class, 'syncTracking'])->middleware('throttle:external-api')->name('shipping.sync-biteship');
 
     // Customers
     Route::get('/customers', [AdminCustomerController::class, 'index'])->name('customers.index');
@@ -138,7 +146,7 @@ Route::prefix('admin')->middleware(['auth', 'admin'])->name('admin.')->group(fun
 
     // Analytics
     Route::get('/analytics', [AdminAnalyticsController::class, 'index'])->name('analytics.index');
-    Route::get('/analytics/export-pdf', [AdminAnalyticsController::class, 'exportPdf'])->name('analytics.export-pdf');
+    Route::get('/analytics/export-pdf', [AdminAnalyticsController::class, 'exportPdf'])->middleware('throttle:pdf-export')->name('analytics.export-pdf');
 
     // Commissions
     Route::get('/commissions', [AdminCommissionController::class, 'index'])->name('commissions.index');

@@ -16,7 +16,7 @@ class Order extends Model
         'discount_amount', 'total', 'shipping_name', 'shipping_phone',
         'shipping_address', 'shipping_city', 'shipping_province',
         'shipping_postal_code', 'shipping_courier', 'shipping_service',
-        'notes', 'promotion_id',
+        'notes', 'promotion_id', 'promotion_slot',
     ];
 
     protected function casts(): array
@@ -27,7 +27,17 @@ class Order extends Model
             'shipping_cost' => 'integer',
             'discount_amount' => 'integer',
             'total' => 'integer',
+            'promotion_slot' => 'integer',
         ];
+    }
+
+    protected static function booted(): void
+    {
+        static::saving(function (Order $order): void {
+            if ($order->isDirty('status') && in_array($order->status, ['cancelled', 'refunded'], true)) {
+                $order->promotion_slot = null;
+            }
+        });
     }
 
     /* ------------------------------------------------------------------ */

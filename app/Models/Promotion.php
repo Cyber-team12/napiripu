@@ -80,17 +80,45 @@ class Promotion extends Model
         }
 
         if ($userId !== null && $this->per_user_limit > 0) {
-            $userUses = $this->orders()
-                ->where('user_id', $userId)
-                ->where('status', '!=', 'cancelled')
-                ->count();
-
-            if ($userUses >= $this->per_user_limit) {
+            if ($this->activeUsageCountForUser($userId) >= $this->per_user_limit) {
                 return false;
             }
         }
 
         return true;
+    }
+
+    /**
+     * Count active orders that currently occupy a redemption for this user.
+     */
+    public function activeUsageCountForUser(int $userId): int
+    {
+        return $this->orders()
+            ->where('user_id', $userId)
+            ->whereNotIn('status', ['cancelled', 'refunded'])
+            ->count();
+    }
+
+    /**
+     * Return the lowest free redemption slot for a user, including gaps from cancelled orders.
+     */
+    public function nextAvailableRedemptionSlotForUser(int $userId): int
+    {
+        $usedSlots = $this->orders()
+            ->where('user_id', $userId)
+            ->whereNotIn('status', ['cancelled', 'refunded'])
+            ->whereNotNull('promotion_slot')
+            ->pluck('promotion_slot')
+            ->map(fn ($slot) => (int) $slot)
+            ->all();
+        $usedLookup = array_fill_keys($usedSlots, true);
+
+        $slot = 1;
+        while (isset($usedLookup[$slot])) {
+            $slot++;
+        }
+
+        return $slot;
     }
 
     /**

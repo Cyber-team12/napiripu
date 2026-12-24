@@ -241,12 +241,12 @@
                 <a
                   v-for="(img, idx) in activeItem.reference_images"
                   :key="'adm-ref-' + idx"
-                  :href="resolveCommissionAssetUrl(img)"
+                  :href="resolveCommissionAssetUrl(img, activeItem.id, 'reference', idx)"
                   target="_blank"
                   rel="noopener"
                   class="aspect-square rounded-lg overflow-hidden border border-white/10 hover:border-[#89CFF0] block"
                 >
-                  <img :src="resolveCommissionAssetUrl(img)" :alt="'Referensi ' + (idx + 1)" class="w-full h-full object-cover" />
+                  <img :src="resolveCommissionAssetUrl(img, activeItem.id, 'reference', idx)" :alt="'Referensi ' + (idx + 1)" class="w-full h-full object-cover" />
                 </a>
               </div>
               <p v-else class="text-xs text-gray-400">Tidak ada gambar referensi yang diunggah.</p>
@@ -346,7 +346,7 @@
                     class="relative aspect-square rounded-lg overflow-hidden border"
                     :class="reviewForm.remove_result_images.includes(img) ? 'border-red-500 opacity-45' : 'border-emerald-500/40'"
                   >
-                    <img :src="resolveCommissionAssetUrl(img)" :alt="'Hasil tersimpan ' + (idx + 1)" class="w-full h-full object-cover" />
+                    <img :src="resolveCommissionAssetUrl(img, activeItem.id, 'result', idx)" :alt="'Hasil tersimpan ' + (idx + 1)" class="w-full h-full object-cover" />
                     <button
                       type="button"
                       @click="toggleRemoveExistingResult(img)"

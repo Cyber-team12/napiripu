@@ -86,7 +86,7 @@ class CommissionController extends Controller
             'preferred_deadline' => ['nullable', 'date', 'after_or_equal:today'],
             'agreed_to_terms' => ['accepted'],
             'reference_images' => ['nullable', 'array', 'max:5'],
-            'reference_images.*' => ['image', 'mimes:jpeg,jpg,png,webp,gif', 'max:5120'],
+            'reference_images.*' => ['image', 'mimes:jpeg,jpg,png,webp,gif', 'mimetypes:image/jpeg,image/png,image/webp,image/gif', 'max:5120'],
         ], [
             'description.required' => 'Mohon jelaskan detail request ilustrasi Anda.',
             'description.min' => 'Deskripsi request minimal 10 karakter agar ilustrator memahami detail pesanan.',
@@ -94,11 +94,11 @@ class CommissionController extends Controller
             'agreed_to_terms.accepted' => 'Anda harus menyetujui Syarat & Ketentuan serta Kebijakan Anti-AI terlebih dahulu.',
         ]);
 
-        // Store customer reference images strictly on local public disk (never processed via third-party AI)
+        // Store customer reference images on the private local disk (never exposed via the public storage symlink)
         $referenceImages = [];
         if ($request->hasFile('reference_images')) {
             foreach ($request->file('reference_images') as $file) {
-                $referenceImages[] = $file->store('commissions/references', 'public');
+                $referenceImages[] = $file->store('commissions/references', 'local');
             }
         }
 

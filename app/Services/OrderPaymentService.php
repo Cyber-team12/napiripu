@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Models\Order;
 use App\Models\Payment;
 use App\Models\Product;
+use App\Models\Promotion;
 use App\Support\SafeCache;
 use Illuminate\Support\Facades\DB;
 
@@ -43,6 +44,12 @@ class OrderPaymentService
                 Product::whereKey($item->product_id)
                     ->where('sold_count', '>=', $qty)
                     ->decrement('sold_count', $qty);
+            }
+
+            if ($lockedOrder->promotion_id !== null) {
+                Promotion::whereKey($lockedOrder->promotion_id)
+                    ->where('usage_count', '>', 0)
+                    ->decrement('usage_count');
             }
 
             $lockedOrder->update(['status' => 'cancelled']);

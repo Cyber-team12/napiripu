@@ -26,6 +26,13 @@ class MidtransWebhookController extends Controller
             return response()->json(['message' => 'Order not found'], 404);
         }
 
+        if (isset($payload['gross_amount']) && is_numeric($payload['gross_amount'])) {
+            $incomingAmount = (int) round((float) $payload['gross_amount']);
+            if ($incomingAmount !== (int) $order->total) {
+                return response()->json(['message' => 'Amount mismatch'], 422);
+            }
+        }
+
         $orderPaymentService->handleMidtransNotification($order, $payload);
 
         return response()->json(['success' => true]);
