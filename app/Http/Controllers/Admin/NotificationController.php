@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Models\Commission;
 use App\Models\Order;
 use App\Models\Product;
 use App\Models\Payment;
@@ -55,6 +56,17 @@ class NotificationController extends Controller
                 'message' => "Stok {$product->name} habis!",
                 'time' => $product->updated_at,
                 'read' => true,
+            ]);
+        });
+
+        // Pending commissions
+        Commission::where('status', 'pending')->with('user')->latest()->limit(5)->get()->each(function ($commission) use (&$notifications) {
+            $notifications->push([
+                'id' => 'com-' . $commission->id,
+                'type' => 'commission',
+                'message' => "Pengajuan commission baru {$commission->commission_number} dari {$commission->user?->name}",
+                'time' => $commission->created_at,
+                'read' => false,
             ]);
         });
 

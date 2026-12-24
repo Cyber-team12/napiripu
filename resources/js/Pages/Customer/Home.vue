@@ -257,6 +257,37 @@
             </div>
           </button>
         </div>
+
+        <!-- Direct Commission CTA Banner -->
+        <div class="mt-8 glass rounded-2xl p-6 sm:p-7 border border-white/10 flex flex-col md:flex-row items-start md:items-center justify-between gap-5">
+          <div class="space-y-1.5 max-w-xl">
+            <span class="inline-flex items-center gap-2 text-xs font-mono font-bold uppercase tracking-wider text-[#89CFF0]">
+              <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+              Open Slot Commission · Personal &amp; Commercial Use
+            </span>
+            <h3 class="font-display text-xl sm:text-2xl font-bold text-white">Punya Konsep Merch atau Fanart Sendiri?</h3>
+            <p class="text-xs sm:text-sm text-gray-300 leading-relaxed">
+              Mulai <span class="font-mono tabular-nums font-bold text-[#FF85A1]">Rp 55.000</span> (Headshot) untuk gaya Chibi atau Normal, lengkap dengan unggah referensi dan maksimal 3x revisi.
+            </p>
+          </div>
+          <div class="flex flex-wrap gap-3 shrink-0">
+            <Link
+              :href="route('commission.index') + '#commission-form'"
+              class="btn-kpop !rounded-lg !w-auto px-5 py-2.5 text-xs font-bold uppercase tracking-wider inline-flex items-center gap-2"
+            >
+              Isi Form Commission
+              <svg aria-hidden="true" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M5 12h14m-7-7 7 7-7 7"/>
+              </svg>
+            </Link>
+            <Link
+              :href="route('commission.index') + '#pricelist'"
+              class="px-5 py-2.5 rounded-lg text-xs font-bold uppercase tracking-wider border border-white/20 text-white hover:bg-white/10 transition-colors duration-150"
+            >
+              Pricelist &amp; S&amp;K
+            </Link>
+          </div>
+        </div>
       </div>
     </section>
 
@@ -547,7 +578,7 @@
         <p class="text-[10px] font-bold uppercase tracking-widest" style="color:var(--accent-bl);">{{ lightboxItem.group }} · {{ lightboxItem.subcat }}</p>
         <h3 id="homeLightboxTitle" class="text-base font-bold text-white mt-0.5">{{ lightboxItem.name }}</h3>
         <div class="mt-4 pt-3 border-t border-white/10 flex items-center justify-center gap-3">
-          <Link :href="route('commission.index')" class="inline-block px-6 py-2.5 rounded-xl bg-gradient-to-r from-[#89CFF0] to-[#FF85A1] text-[#060d17] keep-dark-text font-bold text-xs tracking-wider uppercase hover:scale-105 transition-all shadow-lg">
+          <Link :href="route('commission.index', { type: (lightboxItem.jenis || activePorto).toLowerCase() }) + '#commission-form'" class="inline-block px-6 py-2.5 rounded-lg bg-gradient-to-r from-[#89CFF0] to-[#FF85A1] text-[#060d17] keep-dark-text font-bold text-xs tracking-wider uppercase transition-opacity duration-150 hover:opacity-90 shadow-lg">
             Pesan Custom Serupa
           </Link>
         </div>

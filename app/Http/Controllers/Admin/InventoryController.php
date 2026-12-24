@@ -51,13 +51,13 @@ class InventoryController extends Controller
 
     public function adjustStock(Request $request, Product $product)
     {
-        $request->validate([
+        $validated = $request->validate([
             'type' => 'required|in:in,out',
             'quantity' => 'required|integer|min:1',
             'note' => 'nullable|string|max:255',
         ]);
 
-        $qty = $request->quantity;
+        $qty = (int) $validated['quantity'];
 
         if ($request->type === 'out' && $qty > $product->stock) {
             return back()->with('error', 'Stok tidak cukup!');

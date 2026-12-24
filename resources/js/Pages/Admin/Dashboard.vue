@@ -30,6 +30,24 @@
       />
     </div>
 
+    <!-- Pending Commission Alert Bar -->
+    <div v-if="stats.pending_commissions > 0" class="card mb-5 flex flex-wrap items-center justify-between gap-3 border-l-4 border-[#FF85A1]">
+      <div class="flex items-center gap-3">
+        <span class="w-9 h-9 rounded-xl bdg-pk flex items-center justify-center shrink-0">
+          <PaintBrushIcon aria-hidden="true" class="w-5 h-5" />
+        </span>
+        <div>
+          <p class="text-sm font-bold text-white">
+            <span class="font-mono adm-num">{{ stats.pending_commissions }}</span> Pengajuan Commission Menunggu Review
+          </p>
+          <p class="text-xs text-gray-400">Periksa detail spesifikasi, gambar referensi, dan tetapkan harga/deadline untuk pelanggan.</p>
+        </div>
+      </div>
+      <Link :href="route('admin.commissions.index', { status: 'pending' })" class="btn-r !text-xs shrink-0">
+        Tinjau Commission
+      </Link>
+    </div>
+
     <!-- Chart + Low Stock Grid -->
     <div class="grid lg:grid-cols-3 gap-4 mb-5">
       <!-- Sales Chart (7 Days) -->
@@ -196,6 +214,7 @@ import {
   ExclamationTriangleIcon,
   EyeIcon,
   InboxIcon,
+  PaintBrushIcon,
   PresentationChartLineIcon,
   ShoppingBagIcon,
   SparklesIcon,

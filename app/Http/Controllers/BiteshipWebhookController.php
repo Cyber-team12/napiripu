@@ -14,13 +14,19 @@ class BiteshipWebhookController extends Controller
         BiteshipService $biteship,
         OrderShipmentService $orderShipmentService
     ): JsonResponse {
-        if (!$biteship->verifyWebhookRequest($request)) {
-            return response()->json(['message' => 'Invalid webhook signature'], 403);
+        $payload = $request->all();
+
+        // Allow empty installation ping from Biteship dashboard before secret is enforced (performs zero DB writes)
+        if (empty($payload)) {
+            if ($biteship->hasWebhookSecretConfigured() && !$biteship->verifyWebhookRequest($request)) {
+                return response()->json(['message' => 'Invalid webhook signature'], 403);
+            }
+
+            return response()->json(['success' => true, 'message' => 'Webhook ready']);
         }
 
-        $payload = $request->all();
-        if (empty($payload) || (!isset($payload['event']) && !isset($payload['order_id']) && !isset($payload['waybill_id']) && !isset($payload['courier_tracking_id']))) {
-            return response()->json(['success' => true, 'message' => 'Webhook ready']);
+        if (!$biteship->verifyWebhookRequest($request)) {
+            return response()->json(['message' => 'Invalid webhook signature'], 403);
         }
 
         $shipment = $orderShipmentService->handleBiteshipWebhook($payload);

@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Commission;
 use App\Models\Order;
 use App\Services\BiteshipService;
 use App\Services\MidtransService;
@@ -9,6 +10,7 @@ use App\Services\OrderPaymentService;
 use App\Services\OrderShipmentService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Log;
 use Inertia\Inertia;
 
 class OrderController extends Controller
@@ -25,8 +27,13 @@ class OrderController extends Controller
             ->latest()
             ->paginate(10);
 
+        $commissions = Commission::where('user_id', $request->user()->id)
+            ->latest()
+            ->get();
+
         return Inertia::render('Customer/Orders', [
             'orders' => $orders,
+            'commissions' => $commissions,
         ]);
     }
 
@@ -91,20 +98,31 @@ class OrderController extends Controller
 
             return response()->json([
                 'success' => true,
-                'shipment' => $updated,
+                'shipment' => [
+                    'status' => $updated->status,
+                    'courier_code' => $updated->courier_code,
+                    'courier_name' => $updated->courier_name,
+                    'courier_service' => $updated->courier_service,
+                    'tracking_number' => $updated->tracking_number,
+                    'tracking_history' => $updated->tracking_history ?? [],
+                ],
                 'order_status' => $updated->order?->status ?? $order->status,
             ]);
         } catch (\Throwable $e) {
+            Log::warning('Refresh tracking Biteship gagal', [
+                'order_id' => $order->id,
+                'error' => $e->getMessage(),
+            ]);
+
             return response()->json([
                 'success' => false,
-                'message' => $e->getMessage(),
+                'message' => 'Gagal memperbarui status pelacakan pengiriman saat ini.',
             ], 422);
         }
     }
 
     /**
-     * Check live Midtrans QRIS status (useful on localhost or when webhook is delayed)
-     * and enforce 15-minute expiry cancellation with stock restoration.
+     * Check live Midtrans payment status and enforce 20-minute expiry cancellation with stock restoration.
      */
     public function checkPayment(
         Order $order,
@@ -116,9 +134,14 @@ class OrderController extends Controller
         try {
             $order = $orderPaymentService->syncOrderWithMidtrans($order, $midtrans, true);
         } catch (\Throwable $e) {
+            Log::warning('Cek status pembayaran Midtrans gagal', [
+                'order_id' => $order->id,
+                'error' => $e->getMessage(),
+            ]);
+
             return response()->json([
                 'success' => false,
-                'message' => $e->getMessage(),
+                'message' => 'Gagal memeriksa status pembayaran saat ini. Silakan coba beberapa saat lagi.',
                 'order_status' => $order->status,
                 'payment_status' => $order->payment?->status,
             ], 422);
@@ -133,25 +156,50 @@ class OrderController extends Controller
         ]);
     }
 
-    public function lookup(Request $request, string $orderNumber, OrderPaymentService $orderPaymentService)
+    public function lookup(Request $request, string $orderNumber, OrderPaymentService $orderPaymentService): JsonResponse
     {
+        $normalized = strtoupper(trim($orderNumber));
+
+        if (!preg_match('/^NPR?-[A-Z0-9]{6,16}$/', $normalized)) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Nomor pesanan tidak ditemukan.',
+            ], 404);
+        }
+
         $orderPaymentService->cancelExpiredOrders();
 
-        $order = Order::where('order_number', $orderNumber)
-            ->orWhere('id', $orderNumber)
-            ->with(['shipment', 'items.product', 'payment'])
-            ->first();
+        $query = Order::where('order_number', $normalized)
+            ->with(['shipment', 'payment']);
+
+        if (!$request->user()->isAdmin()) {
+            $query->where('user_id', $request->user()->id);
+        }
+
+        $order = $query->first();
 
         if (!$order) {
             return response()->json([
                 'success' => false,
-                'message' => "Pesanan {$orderNumber} tidak ditemukan.",
+                'message' => 'Nomor pesanan tidak ditemukan.',
             ], 404);
         }
 
         return response()->json([
             'success' => true,
-            'order' => $order,
+            'order' => [
+                'order_number' => $order->order_number,
+                'status' => $order->status,
+                'shipping_courier' => $order->shipping_courier,
+                'payment' => $order->payment ? [
+                    'status' => $order->payment->status,
+                ] : null,
+                'shipment' => $order->shipment ? [
+                    'status' => $order->shipment->status,
+                    'courier_name' => $order->shipment->courier_name,
+                    'tracking_number' => $order->shipment->tracking_number,
+                ] : null,
+            ],
         ]);
     }
 }

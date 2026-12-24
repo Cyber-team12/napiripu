@@ -225,27 +225,49 @@ class OrderShipmentService
     }
 
     /**
-     * Match incoming Biteship webhook payload to a shipment and apply status/history updates.
+     * Match incoming Biteship webhook payload to a shipment using exact Biteship/courier identifiers.
      */
     public function handleBiteshipWebhook(array $payload): ?Shipment
     {
         $biteshipOrderId = $this->normalizeNullableString($payload['order_id'] ?? null);
         $trackingId = $this->normalizeNullableString($payload['courier_tracking_id'] ?? $payload['tracking_id'] ?? null);
         $waybillId = $this->normalizeNullableString($payload['waybill_id'] ?? $payload['courier_waybill_id'] ?? null);
-        $referenceId = $this->normalizeNullableString($payload['reference_id'] ?? null);
+
+        if ($biteshipOrderId === null && $trackingId === null && $waybillId === null) {
+            return null;
+        }
 
         $shipment = Shipment::query()
-            ->when($biteshipOrderId, fn ($q) => $q->orWhere('biteship_order_id', $biteshipOrderId))
-            ->when($trackingId, fn ($q) => $q->orWhere('biteship_tracking_id', $trackingId))
-            ->when($waybillId, fn ($q) => $q->orWhere('tracking_number', $waybillId))
-            ->when($referenceId, fn ($q) => $q->orWhereHas('order', fn ($oq) => $oq->where('order_number', $referenceId)))
+            ->where(function ($query) use ($biteshipOrderId, $trackingId, $waybillId) {
+                if ($biteshipOrderId !== null) {
+                    $query->orWhere('biteship_order_id', $biteshipOrderId);
+                }
+                if ($trackingId !== null) {
+                    $query->orWhere('biteship_tracking_id', $trackingId);
+                }
+                if ($waybillId !== null) {
+                    $query->orWhere('tracking_number', $waybillId);
+                }
+            })
             ->first();
 
         if (!$shipment) {
             return null;
         }
 
-        $mappedStatus = $this->biteshipClient()->mapStatus($payload['status'] ?? null);
+        if ($biteshipOrderId !== null && !empty($shipment->biteship_order_id) && $shipment->biteship_order_id !== $biteshipOrderId) {
+            return null;
+        }
+
+        $rawStatus = $this->normalizeNullableString($payload['status'] ?? null);
+        $mappedStatus = $rawStatus !== null
+            ? $this->biteshipClient()->mapStatus($rawStatus)
+            : $shipment->status;
+
+        if ($shipment->status === 'delivered' && $mappedStatus === 'pending') {
+            $mappedStatus = 'delivered';
+        }
+
         $event = (string) ($payload['event'] ?? 'order.status');
 
         $fallbackNote = match ($event) {
@@ -259,7 +281,7 @@ class OrderShipmentService
             'biteship_order_id' => $biteshipOrderId,
             'biteship_tracking_id' => $trackingId,
             'tracking_number' => $waybillId,
-            'tracking_url' => $payload['link'] ?? null,
+            'tracking_url' => Shipment::sanitizeTrackingUrl($payload['link'] ?? null),
             'status' => $mappedStatus,
             'history' => is_array($payload['history'] ?? null) ? $payload['history'] : [],
             'raw' => $payload,

@@ -70,7 +70,8 @@ class ProfileController extends Controller
 
         $user->update($validated);
 
-        return back()->with('success', 'Profil berhasil diperbarui! ✨');
+        return redirect()->route('profile.index')
+            ->with('success', 'Profil berhasil diperbarui!');
     }
 
     /**
@@ -87,6 +88,7 @@ class ProfileController extends Controller
             'password' => Hash::make($validated['password']),
         ]);
 
-        return back()->with('success', 'Password berhasil diperbarui! 🔒');
+        return redirect()->route('profile.index')
+            ->with('success', 'Password berhasil diperbarui!');
     }
 }

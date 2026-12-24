@@ -44,6 +44,7 @@ class HomeController extends Controller
                     ->where(function ($q) {
                         $q->whereNull('ends_at')->orWhere('ends_at', '>=', now());
                     })
+                    ->select(['id', 'name', 'type', 'value', 'ends_at', 'description'])
                     ->first()
                     ?->toArray(),
             ];

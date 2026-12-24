@@ -220,7 +220,7 @@
               </div>
               <div>
                 <h3 id="trackModalTitle" class="font-display font-bold text-lg text-white uppercase tracking-wide">Lacak Pengiriman Pesanan</h3>
-                <p class="text-xs text-gray-400">Masukkan No. Pesanan (misal: NPP-123456 atau 1)</p>
+                <p class="text-xs text-gray-400">Masukkan No. Pesanan akun Anda (misal: NP-8F3K9L2M)</p>
               </div>
             </div>
             <button type="button" @click="showTrackModal = false" aria-label="Tutup dialog pelacakan" class="text-gray-400 hover:text-white p-1.5 rounded-md transition-colors duration-150">
@@ -228,7 +228,14 @@
             </button>
           </div>
 
-          <form @submit.prevent="lookupOrder" class="mt-5 flex gap-2">
+          <div v-if="!$page.props.auth.user" class="mt-5 p-4 rounded-xl border border-white/10 bg-white/5 text-center space-y-3">
+            <p class="text-xs text-gray-300">Demi keamanan data pesanan, silakan masuk ke akun Anda terlebih dahulu untuk melacak pengiriman.</p>
+            <Link :href="route('login')" @click="showTrackModal = false" class="btn-kpop !py-2 !px-5 text-xs inline-block !w-auto">
+              Masuk ke Akun
+            </Link>
+          </div>
+
+          <form v-else @submit.prevent="lookupOrder" class="mt-5 flex gap-2">
             <input v-model="trackInput" type="text" aria-label="Nomor pesanan" placeholder="Masukkan Nomor Pesanan..." required class="inp text-sm flex-1">
             <button type="submit" :disabled="isTrackLoading"
                     class="btn-kpop !py-2 !px-5 text-xs disabled:opacity-50 inline-flex items-center gap-1.5">
@@ -552,7 +559,16 @@ const lookupOrder = async () => {
   trackResult.value = null;
 
   try {
-    const res = await fetch(`/orders/lookup/${encodeURIComponent(trackInput.value.trim())}`);
+    const res = await fetch(`/orders/lookup/${encodeURIComponent(trackInput.value.trim())}`, {
+      headers: {
+        'Accept': 'application/json',
+        'X-Requested-With': 'XMLHttpRequest',
+      },
+    });
+    if (res.status === 401) {
+      trackError.value = 'Silakan masuk terlebih dahulu untuk melacak pesanan.';
+      return;
+    }
     const data = await res.json();
     if (res.ok && data.success) {
       trackResult.value = data.order;

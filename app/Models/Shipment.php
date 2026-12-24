@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 
@@ -31,6 +32,10 @@ class Shipment extends Model
         'notes',
     ];
 
+    protected $hidden = [
+        'biteship_response',
+    ];
+
     protected function casts(): array
     {
         return [
@@ -47,5 +52,30 @@ class Shipment extends Model
     public function order()
     {
         return $this->belongsTo(Order::class);
+    }
+
+    public static function sanitizeTrackingUrl(?string $url): ?string
+    {
+        if ($url === null) {
+            return null;
+        }
+
+        $trimmed = trim($url);
+        if ($trimmed === '') {
+            return null;
+        }
+
+        $cleaned = preg_replace('/([?&])environment=[^&#]*(&|$)/i', '$1', $trimmed) ?? $trimmed;
+        $cleaned = rtrim($cleaned, '?&');
+
+        return $cleaned !== '' ? $cleaned : null;
+    }
+
+    protected function trackingUrl(): Attribute
+    {
+        return Attribute::make(
+            get: fn (?string $value) => self::sanitizeTrackingUrl($value),
+            set: fn (?string $value) => self::sanitizeTrackingUrl($value),
+        );
     }
 }

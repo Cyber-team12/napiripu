@@ -109,7 +109,7 @@
 
     <!-- Flash Messages -->
     <Transition name="slide-up">
-      <div v-if="$page.props.flash.success" role="status" class="fixed bottom-6 right-6 z-50 glass rounded-xl px-6 py-3.5 border-l-4 border-green-500 text-sm font-medium max-w-sm shadow-xl flex items-center gap-2.5">
+      <div v-if="$page.props.flash.success" role="status" class="fixed bottom-6 right-6 z-50 glass rounded-xl px-6 py-3.5 border-l-4 border-green-500 text-sm font-medium text-white max-w-sm shadow-xl flex items-center gap-2.5">
         <CheckCircleIcon aria-hidden="true" class="w-5 h-5 text-emerald-400 shrink-0" />
         <span>{{ $page.props.flash.success }}</span>
       </div>
@@ -141,6 +141,7 @@ import {
   CubeIcon,
   ExclamationTriangleIcon,
   MoonIcon,
+  PaintBrushIcon,
   Squares2X2Icon,
   SunIcon,
   TagIcon,
@@ -173,6 +174,9 @@ const toggleTheme = () => {
 };
 
 onMounted(() => {
+  if (typeof document !== 'undefined') {
+    document.documentElement.removeAttribute('data-theme');
+  }
   try {
     const saved = localStorage.getItem('napiripu_admin_theme');
     if (saved === 'light' || saved === 'dark') {
@@ -186,11 +190,17 @@ onUnmounted(() => {
   document.documentElement.classList.remove('admin-light-root');
 });
 
-const menuItems = [
+const menuItems = computed(() => [
   { route: 'admin.dashboard', label: 'Dashboard', icon: Squares2X2Icon },
   { route: 'admin.products.index', label: 'Produk', icon: CubeIcon },
   { route: 'admin.inventory.index', label: 'Inventory', icon: ArchiveBoxIcon },
   { route: 'admin.orders.index', label: 'Pesanan', icon: ClipboardDocumentListIcon },
+  {
+    route: 'admin.commissions.index',
+    label: 'Commission',
+    icon: PaintBrushIcon,
+    badge: page.props.pendingCommissionsCount > 0 ? page.props.pendingCommissionsCount : null,
+  },
   { route: 'admin.payments.index', label: 'Verifikasi Bayar', icon: CreditCardIcon },
   { route: 'admin.shipping.index', label: 'Pengiriman', icon: TruckIcon },
   { route: 'admin.customers.index', label: 'Customer', icon: UsersIcon },
@@ -198,14 +208,14 @@ const menuItems = [
   { route: 'admin.notifications.index', label: 'Notifikasi', icon: BellIcon },
   { route: 'admin.analytics.index', label: 'Analisis Penjualan', icon: ChartBarIcon },
   { route: 'admin.settings.index', label: 'Pengaturan', icon: Cog6ToothIcon },
-];
+]);
 
 const isActive = (routeName) => {
   return route().current(routeName) || route().current(routeName + '.*');
 };
 
 const headerIcon = computed(() => {
-  const activeItem = menuItems.find((item) => isActive(item.route));
+  const activeItem = menuItems.value.find((item) => isActive(item.route));
   return activeItem?.icon || Squares2X2Icon;
 });
 

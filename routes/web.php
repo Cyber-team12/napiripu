@@ -22,6 +22,7 @@ use App\Http\Controllers\Admin\SettingController as AdminSettingController;
 use App\Http\Controllers\Admin\InventoryController as AdminInventoryController;
 use App\Http\Controllers\Admin\NotificationController as AdminNotificationController;
 use App\Http\Controllers\Admin\AnalyticsController as AdminAnalyticsController;
+use App\Http\Controllers\Admin\CommissionController as AdminCommissionController;
 
 /*
 |--------------------------------------------------------------------------
@@ -37,9 +38,9 @@ Route::get('/commission', [CommissionController::class, 'index'])->name('commiss
 // Auth Routes
 Route::middleware('guest')->group(function () {
     Route::get('/login', [AuthController::class, 'showLogin'])->name('login');
-    Route::post('/login', [AuthController::class, 'login']);
+    Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:10,1');
     Route::get('/register', [AuthController::class, 'showRegister'])->name('register');
-    Route::post('/register', [AuthController::class, 'register']);
+    Route::post('/register', [AuthController::class, 'register'])->middleware('throttle:10,1');
 });
 
 Route::middleware('auth')->group(function () {
@@ -48,8 +49,8 @@ Route::middleware('auth')->group(function () {
     // Cart
     Route::get('/cart', [CartController::class, 'index'])->name('cart.index');
     Route::post('/cart/add', [CartController::class, 'addItem'])->name('cart.add');
-    Route::patch('/cart/{cartItem}', [CartController::class, 'updateItem'])->name('cart.update');
-    Route::delete('/cart/{cartItem}', [CartController::class, 'removeItem'])->name('cart.remove');
+    Route::patch('/cart/{cartItem}', [CartController::class, 'updateItem'])->whereNumber('cartItem')->name('cart.update');
+    Route::delete('/cart/{cartItem}', [CartController::class, 'removeItem'])->whereNumber('cartItem')->name('cart.remove');
 
     // Checkout
     Route::get('/checkout', [CheckoutController::class, 'index'])->name('checkout.index');
@@ -57,15 +58,20 @@ Route::middleware('auth')->group(function () {
     Route::post('/checkout/shipping-rates', [CheckoutController::class, 'rates'])->name('checkout.rates');
     Route::post('/checkout', [CheckoutController::class, 'store'])->name('checkout.store');
 
-    // Orders
+    // Orders (Authenticated + Ownership-Scoped Quick Tracking Lookup)
     Route::get('/orders', [OrderController::class, 'index'])->name('orders.index');
-    Route::get('/orders/{order}', [OrderController::class, 'show'])->name('orders.show');
-    Route::get('/orders/{order}/track', [OrderController::class, 'track'])->name('orders.track');
-    Route::post('/orders/{order}/check-payment', [OrderController::class, 'checkPayment'])->name('orders.check-payment');
-    Route::post('/orders/{order}/refresh-tracking', [OrderController::class, 'refreshTracking'])->name('orders.refresh-tracking');
+    Route::get('/orders/lookup/{orderNumber}', [OrderController::class, 'lookup'])
+        ->middleware('throttle:20,1')
+        ->name('orders.lookup');
+    Route::get('/orders/{order}', [OrderController::class, 'show'])->whereNumber('order')->name('orders.show');
+    Route::get('/orders/{order}/track', [OrderController::class, 'track'])->whereNumber('order')->name('orders.track');
+    Route::post('/orders/{order}/check-payment', [OrderController::class, 'checkPayment'])->whereNumber('order')->name('orders.check-payment');
+    Route::post('/orders/{order}/refresh-tracking', [OrderController::class, 'refreshTracking'])->whereNumber('order')->name('orders.refresh-tracking');
 
     // Commission
     Route::post('/commission', [CommissionController::class, 'store'])->name('commission.store');
+    Route::patch('/commission/{commission}/cancel', [CommissionController::class, 'cancel'])->whereNumber('commission')->name('commission.cancel');
+    Route::post('/commission/{commission}/revision', [CommissionController::class, 'requestRevision'])->whereNumber('commission')->name('commission.revision');
 
     // Customer Profile
     Route::get('/profile', [ProfileController::class, 'index'])->name('profile.index');
@@ -76,9 +82,6 @@ Route::middleware('auth')->group(function () {
 // Midtrans & Biteship Webhooks (CSRF-exempt in bootstrap/app.php)
 Route::post('/midtrans/webhook', [MidtransWebhookController::class, 'handle'])->name('midtrans.webhook');
 Route::post('/biteship/webhook', [BiteshipWebhookController::class, 'handle'])->name('biteship.webhook');
-
-// Public Order Quick Tracking API
-Route::get('/orders/lookup/{orderNumber}', [OrderController::class, 'lookup'])->name('orders.lookup');
 
 /*
 |--------------------------------------------------------------------------
@@ -136,4 +139,9 @@ Route::prefix('admin')->middleware(['auth', 'admin'])->name('admin.')->group(fun
     // Analytics
     Route::get('/analytics', [AdminAnalyticsController::class, 'index'])->name('analytics.index');
     Route::get('/analytics/export-pdf', [AdminAnalyticsController::class, 'exportPdf'])->name('analytics.export-pdf');
+
+    // Commissions
+    Route::get('/commissions', [AdminCommissionController::class, 'index'])->name('commissions.index');
+    Route::put('/commissions/{commission}', [AdminCommissionController::class, 'update'])->name('commissions.update');
+    Route::delete('/commissions/{commission}', [AdminCommissionController::class, 'destroy'])->name('commissions.destroy');
 });

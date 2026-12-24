@@ -54,19 +54,32 @@ class CartController extends Controller
 
     public function updateItem(Request $request, CartItem $cartItem)
     {
-        $request->validate([
+        $this->ensureCartItemOwner($request, $cartItem);
+
+        $validated = $request->validate([
             'quantity' => 'required|integer|min:1',
         ]);
 
-        $cartItem->update(['quantity' => $request->quantity]);
+        $cartItem->update(['quantity' => (int) $validated['quantity']]);
 
         return back()->with('success', 'Keranjang diperbarui.');
     }
 
-    public function removeItem(CartItem $cartItem)
+    public function removeItem(Request $request, CartItem $cartItem)
     {
+        $this->ensureCartItemOwner($request, $cartItem);
+
         $cartItem->delete();
         return back()->with('success', 'Produk dihapus dari keranjang.');
+    }
+
+    private function ensureCartItemOwner(Request $request, CartItem $cartItem): void
+    {
+        $cartItem->loadMissing('cart');
+
+        if (!$cartItem->cart || (int) $cartItem->cart->user_id !== (int) $request->user()?->id) {
+            abort(404);
+        }
     }
 
     private function getOrCreateCart(Request $request): Cart

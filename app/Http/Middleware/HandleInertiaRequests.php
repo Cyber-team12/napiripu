@@ -3,6 +3,7 @@
 namespace App\Http\Middleware;
 
 use App\Models\CartItem;
+use App\Models\Commission;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
 use Tighten\Ziggy\Ziggy;
@@ -25,6 +26,9 @@ class HandleInertiaRequests extends Middleware
             ],
             'cartCount' => fn () => $request->user()
                 ? (int) CartItem::whereHas('cart', fn ($q) => $q->where('user_id', $request->user()->id))->sum('quantity')
+                : 0,
+            'pendingCommissionsCount' => fn () => $request->user()?->isAdmin()
+                ? (int) Commission::where('status', 'pending')->count()
                 : 0,
             'ziggy' => fn () => [
                 ...(new Ziggy)->toArray(),

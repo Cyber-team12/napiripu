@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Exceptions\CheckoutValidationException;
 use App\Models\Cart;
 use App\Models\Order;
 use App\Models\OrderItem;
@@ -54,8 +55,10 @@ class CheckoutController extends Controller
 
     public function searchAreas(Request $request, BiteshipService $biteship): JsonResponse
     {
-        $request->validate([
-            'q' => 'required|string|min:2|max:100',
+        $validated = $request->validate([
+            'q' => ['required', 'string', 'min:2', 'max:100', 'regex:/^[\pL\pN\s,.\-\/]+$/u'],
+        ], [
+            'q.regex' => 'Kata kunci pencarian area hanya boleh berisi huruf, angka, spasi, koma, titik, atau tanda hubung.',
         ]);
 
         if (!$biteship->isConfigured()) {
@@ -65,12 +68,14 @@ class CheckoutController extends Controller
         try {
             return response()->json([
                 'success' => true,
-                'areas' => $biteship->searchAreas((string) $request->query('q')),
+                'areas' => $biteship->searchAreas(trim((string) $validated['q'])),
             ]);
         } catch (\Throwable $e) {
+            Log::warning('Biteship pencarian area gagal', ['error' => $e->getMessage()]);
+
             return response()->json([
                 'success' => false,
-                'message' => $e->getMessage(),
+                'message' => 'Gagal memuat daftar area pengiriman saat ini.',
                 'areas' => [],
             ], 422);
         }
@@ -130,7 +135,7 @@ class CheckoutController extends Controller
 
             return response()->json([
                 'success' => false,
-                'message' => $e->getMessage(),
+                'message' => 'Gagal menghitung tarif pengiriman saat ini. Silakan periksa kode pos atau coba lagi.',
                 'rates' => [],
             ], 422);
         }
@@ -216,7 +221,7 @@ class CheckoutController extends Controller
                 $product = Product::whereKey($item->product_id)->lockForUpdate()->first();
                 if (!$product || $product->stock < $item->quantity) {
                     $available = $product?->stock ?? 0;
-                    throw new RuntimeException("Stok produk \"{$item->product?->name}\" tidak mencukupi (tersisa {$available}).");
+                    throw new CheckoutValidationException("Stok produk \"{$item->product?->name}\" tidak mencukupi (tersisa {$available}).");
                 }
 
                 OrderItem::create([
@@ -264,6 +269,10 @@ class CheckoutController extends Controller
 
             return redirect()->route('orders.show', $order)
                 ->with('success', $successMessage);
+        } catch (CheckoutValidationException $e) {
+            DB::rollBack();
+
+            return back()->with('error', $e->getMessage());
         } catch (\Throwable $e) {
             DB::rollBack();
             Log::warning('Checkout Midtrans gagal', [
@@ -272,7 +281,7 @@ class CheckoutController extends Controller
                 'error' => $e->getMessage(),
             ]);
 
-            return back()->with('error', $e->getMessage());
+            return back()->with('error', 'Layanan pembayaran sedang sibuk atau mengalami gangguan. Silakan coba beberapa saat lagi.');
         }
     }
 

@@ -258,19 +258,37 @@ class BiteshipService
     }
 
     /**
-     * Validate Biteship custom webhook header secret if configured in env.
+     * Check whether a webhook secret is configured for Biteship callbacks.
+     */
+    public function hasWebhookSecretConfigured(): bool
+    {
+        return trim((string) config('services.biteship.webhook_secret')) !== '';
+    }
+
+    /**
+     * Validate Biteship webhook signature header (fail-closed when secret is missing).
      */
     public function verifyWebhookRequest(Request $request): bool
     {
         $secret = trim((string) config('services.biteship.webhook_secret'));
         if ($secret === '') {
-            return true;
+            return false;
         }
 
         $headerName = (string) config('services.biteship.webhook_header', 'X-Biteship-Signature');
-        $incoming = (string) $request->header($headerName, '');
+        $incoming = trim((string) $request->header($headerName, ''));
+        if ($incoming === '') {
+            return false;
+        }
 
-        return $incoming !== '' && hash_equals($secret, $incoming);
+        if (hash_equals($secret, $incoming)) {
+            return true;
+        }
+
+        $rawBody = (string) $request->getContent();
+        $hmacHex = hash_hmac('sha256', $rawBody, $secret);
+
+        return hash_equals($hmacHex, $incoming);
     }
 
     private function request(string $method, string $path, array $payload = []): array
@@ -404,7 +422,7 @@ class BiteshipService
             'biteship_order_id' => $data['order_id'] ?? null,
             'biteship_tracking_id' => $data['id'] ?? null,
             'tracking_number' => $data['waybill_id'] ?? ($data['courier']['waybill_id'] ?? null),
-            'tracking_url' => $data['link'] ?? ($data['courier']['link'] ?? null),
+            'tracking_url' => Shipment::sanitizeTrackingUrl($data['link'] ?? ($data['courier']['link'] ?? null)),
             'status' => $this->mapStatus($data['status'] ?? null),
             'raw_status' => $data['status'] ?? null,
             'history' => is_array($data['history'] ?? null) ? $data['history'] : [],
@@ -420,7 +438,7 @@ class BiteshipService
             'biteship_order_id' => $data['id'] ?? null,
             'biteship_tracking_id' => $courier['tracking_id'] ?? null,
             'tracking_number' => $courier['waybill_id'] ?? null,
-            'tracking_url' => $courier['link'] ?? null,
+            'tracking_url' => Shipment::sanitizeTrackingUrl($courier['link'] ?? null),
             'status' => $this->mapStatus($data['status'] ?? null),
             'raw_status' => $data['status'] ?? null,
             'history' => is_array($courier['history'] ?? null) ? $courier['history'] : [],

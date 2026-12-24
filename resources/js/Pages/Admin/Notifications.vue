@@ -25,6 +25,7 @@
           <CreditCardIcon v-else-if="n.type === 'payment'" aria-hidden="true" class="w-5 h-5" />
           <ArchiveBoxIcon v-else-if="n.type === 'stock'" aria-hidden="true" class="w-5 h-5" />
           <TruckIcon v-else-if="n.type === 'shipping'" aria-hidden="true" class="w-5 h-5" />
+          <PaintBrushIcon v-else-if="n.type === 'commission'" aria-hidden="true" class="w-5 h-5" />
           <ExclamationTriangleIcon v-else-if="n.type === 'alert'" aria-hidden="true" class="w-5 h-5" />
           <BellIcon v-else aria-hidden="true" class="w-5 h-5" />
         </div>
@@ -53,6 +54,7 @@ import {
   CheckCircleIcon,
   CreditCardIcon,
   ExclamationTriangleIcon,
+  PaintBrushIcon,
   ShoppingBagIcon,
   TruckIcon,
 } from '@heroicons/vue/24/outline';
@@ -63,6 +65,7 @@ const notificationToneClass = (type) => {
     payment: 'bdg-ok',
     stock: 'bdg-wa',
     shipping: 'bdg-in',
+    commission: 'bdg-pk',
     alert: 'bdg-er',
   };
   return map[type] || 'bdg-bl';

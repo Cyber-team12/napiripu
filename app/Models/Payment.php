@@ -16,6 +16,11 @@ class Payment extends Model
         'midtrans_response', 'notes',
     ];
 
+    protected $hidden = [
+        'midtrans_response',
+        'transaction_id',
+    ];
+
     protected function casts(): array
     {
         return [
