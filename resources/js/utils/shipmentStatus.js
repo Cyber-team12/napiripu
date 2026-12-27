@@ -54,5 +54,8 @@ export function canTrackOrderShipment(order) {
   if (!order) return false;
   if (isOrderPaymentFailed(order)) return false;
   if (isOrderAwaitingPayment(order)) return false;
-  return Boolean(order.shipment) || ['confirmed', 'processing', 'shipped', 'delivered', 'completed'].includes(order.status);
+  return (
+    Boolean(order.shipment) ||
+    ['confirmed', 'processing', 'shipped', 'delivered', 'completed'].includes(order.status)
+  );
 }

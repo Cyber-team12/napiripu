@@ -2,25 +2,30 @@
   <AdminLayout title="Notifikasi">
     <Head title="Notifikasi" />
 
-    <!-- Toolbar -->
     <div class="report-toolbar mb-5">
-      <div class="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-white/5 border border-white/10 text-sm font-medium text-gray-300">
+      <div
+        class="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-white/5 border border-white/10 text-sm font-medium text-gray-300"
+      >
         <BellAlertIcon aria-hidden="true" class="w-4 h-4 adm-num shrink-0" />
         <span><span class="font-mono font-bold adm-num">{{ unreadCount }}</span> belum dibaca</span>
       </div>
-      <button type="button" class="btn-g" @click="markAllRead">
+      <button type="button" class="btn-g" :disabled="!unreadCount" @click="markAllRead">
         <CheckCircleIcon aria-hidden="true" class="w-4 h-4" />
         <span>Tandai Semua Dibaca</span>
       </button>
     </div>
 
-    <!-- Notification List -->
     <div class="space-y-3">
-      <div v-for="n in notifications" :key="n.id"
+      <div
+        v-for="n in notifications"
+        :key="n.id"
         class="card flex gap-4 items-start"
-        :class="{ 'opacity-55': n.read }">
-        <div class="w-10 h-10 rounded-xl flex items-center justify-center flex-shrink-0"
-          :class="notificationToneClass(n.type)">
+        :class="{ 'opacity-55': n.read }"
+      >
+        <div
+          class="w-10 h-10 rounded-xl flex items-center justify-center flex-shrink-0"
+          :class="notificationToneClass(n.type)"
+        >
           <ShoppingBagIcon v-if="n.type === 'order'" aria-hidden="true" class="w-5 h-5" />
           <CreditCardIcon v-else-if="n.type === 'payment'" aria-hidden="true" class="w-5 h-5" />
           <ArchiveBoxIcon v-else-if="n.type === 'stock'" aria-hidden="true" class="w-5 h-5" />
@@ -79,13 +84,14 @@ const props = defineProps({
 const formatDateTime = (d) => {
   if (!d) return '-';
   const dt = new Date(d);
-  return dt.toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' }) + ' ' +
-    dt.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
+  return (
+    dt.toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' }) +
+    ' ' +
+    dt.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' })
+  );
 };
 
 const markAllRead = () => {
-  // In a real app, this would call the backend
-  // For now, reload the page
-  router.reload();
+  router.patch(route('admin.notifications.read'), {}, { preserveScroll: true });
 };
 </script>

@@ -5,17 +5,23 @@ namespace App\Support;
 class CommissionCatalog
 {
     public const ACCESSORIES_FEE = 5000;
+
     public const RUSH_RATE = 0.5;
+
     public const DEFAULT_MAX_REVISIONS = 3;
 
     public const TYPES = ['chibi', 'normal'];
+
     public const STYLES = ['headshot', 'half_body', 'full_body'];
+
     public const USAGE_TYPES = ['personal', 'commercial'];
+
     public const BACKGROUNDS = ['plain', 'simple', 'custom'];
+
     public const STATUSES = ['pending', 'accepted', 'in_progress', 'revision', 'completed', 'cancelled'];
 
     /**
-     * Official NAPIRIPU commission price guide per art style & crop (Personal Use).
+     * Personal commission prices by art style and crop.
      *
      * @return array<string, array<int, array<string, int|string>>>
      */
@@ -88,7 +94,7 @@ class CommissionCatalog
     }
 
     /**
-     * Output / merch services from NAPIRIPU Commission sheet & Terms & Conditions.
+     * Output and merchandise options from the Napiripu commission guide.
      *
      * @return array<int, array<string, string>>
      */
@@ -138,7 +144,7 @@ class CommissionCatalog
     }
 
     /**
-     * Terms & Conditions and DO/DON'T rules extracted from NAPIRIPU official sheet.
+     * Terms and restrictions from the Napiripu commission guide.
      *
      * @return array<string, mixed>
      */

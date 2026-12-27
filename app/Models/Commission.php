@@ -2,9 +2,9 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Str;
 
 class Commission extends Model
@@ -43,10 +43,6 @@ class Commission extends Model
         ];
     }
 
-    /* ------------------------------------------------------------------ */
-    /*  Relationships                                                     */
-    /* ------------------------------------------------------------------ */
-
     public function user()
     {
         return $this->belongsTo(User::class);
@@ -57,25 +53,17 @@ class Commission extends Model
         return $this->belongsTo(Payment::class);
     }
 
-    /* ------------------------------------------------------------------ */
-    /*  Static Methods                                                    */
-    /* ------------------------------------------------------------------ */
-
     /**
      * Generate a unique commission number in COM-XXXXXX format.
      */
     public static function generateCommissionNumber(): string
     {
         do {
-            $number = 'COM-' . strtoupper(Str::random(6));
+            $number = 'COM-'.strtoupper(Str::random(6));
         } while (static::where('commission_number', $number)->exists());
 
         return $number;
     }
-
-    /* ------------------------------------------------------------------ */
-    /*  Scopes                                                            */
-    /* ------------------------------------------------------------------ */
 
     public function scopePending(Builder $query): Builder
     {

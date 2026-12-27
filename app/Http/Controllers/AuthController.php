@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\User;
+use App\Support\SafeCache;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
@@ -60,6 +61,7 @@ class AuthController extends Controller
             'role' => 'customer',
         ]);
 
+        SafeCache::forgetAdminSummaries();
         Auth::login($user);
         $request->session()->regenerate();
 

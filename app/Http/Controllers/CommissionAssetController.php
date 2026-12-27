@@ -30,8 +30,8 @@ class CommissionAssetController extends Controller
         abort_unless(
             is_string($path)
                 && str_starts_with($path, 'commissions/')
-                && !str_contains($path, '..')
-                && !str_contains($path, '\\'),
+                && ! str_contains($path, '..')
+                && ! str_contains($path, '\\'),
             404
         );
 
@@ -40,7 +40,7 @@ class CommissionAssetController extends Controller
         abort_unless($contentType !== null, 404);
 
         $disk = Storage::disk('local');
-        if (!$disk->exists($path)) {
+        if (! $disk->exists($path)) {
             // Compatibility for legacy commission assets that were previously stored on the public disk.
             $disk = Storage::disk('public');
         }

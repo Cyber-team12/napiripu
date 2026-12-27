@@ -16,16 +16,16 @@ class BiteshipWebhookController extends Controller
     ): JsonResponse {
         $payload = $request->all();
 
-        // Allow empty installation ping from Biteship dashboard before secret is enforced (performs zero DB writes)
+        // The Biteship dashboard sends an empty ping during setup.
         if (empty($payload)) {
-            if ($biteship->hasWebhookSecretConfigured() && !$biteship->verifyWebhookRequest($request)) {
+            if ($biteship->hasWebhookSecretConfigured() && ! $biteship->verifyWebhookRequest($request)) {
                 return response()->json(['message' => 'Invalid webhook signature'], 403);
             }
 
             return response()->json(['success' => true, 'message' => 'Webhook ready']);
         }
 
-        if (!$biteship->verifyWebhookRequest($request)) {
+        if (! $biteship->verifyWebhookRequest($request)) {
             return response()->json(['message' => 'Invalid webhook signature'], 403);
         }
 

@@ -6,7 +6,6 @@ use App\Http\Controllers\Controller;
 use App\Models\Payment;
 use App\Services\MidtransService;
 use App\Services\OrderPaymentService;
-use App\Services\OrderShipmentService;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 
@@ -40,31 +39,27 @@ class PaymentController extends Controller
     public function verify(
         Request $request,
         Payment $payment,
-        OrderPaymentService $orderPaymentService,
-        OrderShipmentService $orderShipmentService
+        OrderPaymentService $orderPaymentService
     ) {
-        $request->validate([
+        $validated = $request->validate([
             'status' => 'required|in:paid,failed',
             'notes' => 'nullable|string',
         ]);
 
-        if ($request->status === 'failed') {
-            $orderPaymentService->cancelAndRestoreStock($payment->order, 'failed');
-            $payment->update(['notes' => $request->notes]);
+        $staleMessage = 'Status pesanan atau pembayaran sudah berubah. Periksa kembali daftar pembayaran.';
+        if ($validated['status'] === 'failed') {
+            if (! $orderPaymentService->cancelAndRestoreStock($payment->order, 'failed')) {
+                return back()->with('error', $staleMessage);
+            }
+
+            $payment->update(['notes' => $validated['notes'] ?? null]);
+
             return back()->with('success', 'Pembayaran ditolak dan stok pesanan dikembalikan.');
         }
 
-        $payment->update([
-            'status' => $request->status,
-            'paid_at' => now(),
-            'notes' => $request->notes,
-        ]);
-
-        $payment->order->update(['status' => 'confirmed']);
-        $orderShipmentService->ensureShipmentForOrder($payment->order, [
-            'history_note' => 'Pembayaran diverifikasi admin, pesanan siap diproses untuk pengiriman.',
-        ]);
-        \App\Support\SafeCache::forgetAdminSummaries();
+        if (! $orderPaymentService->confirmManually($payment, $validated['notes'] ?? null)) {
+            return back()->with('error', $staleMessage);
+        }
 
         return back()->with('success', 'Status pembayaran diperbarui!');
     }

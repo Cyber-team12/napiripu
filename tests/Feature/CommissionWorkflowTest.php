@@ -19,7 +19,7 @@ class CommissionWorkflowTest extends TestCase
     {
         return User::create([
             'name' => $role === 'admin' ? 'Admin NAPIRIPU' : $name,
-            'email' => uniqid($role . '_') . '@example.com',
+            'email' => uniqid($role.'_').'@example.com',
             'password' => 'secret1234',
             'role' => $role,
             'phone' => '081234567890',
@@ -36,6 +36,12 @@ class CommissionWorkflowTest extends TestCase
         $response->assertStatus(200);
         $response->assertInertia(fn ($page) => $page
             ->component('Customer/Commission')
+            ->has('porto.CHIBI', 13)
+            ->has('porto.NORMAL', 8)
+            ->where('porto.CHIBI.1.jenis', 'CHIBI')
+            ->where('porto.CHIBI.1.name', 'Twilly & Bandana Scarf NCT127')
+            ->missing('porto.CHIBI.1.show_on_home')
+            ->where('porto.CHIBI.0.img', fn ($path) => str_starts_with($path, 'images/'))
             ->where('initialSelection.type', 'normal')
             ->where('initialSelection.style', 'full_body')
             ->where('pricelist.chibi.0.price', 55000)
@@ -97,8 +103,11 @@ class CommissionWorkflowTest extends TestCase
         $this->assertTrue($commission->agreed_to_terms);
         $this->assertCount(2, $commission->reference_images);
 
-        foreach ($commission->reference_images as $storedPath) {
+        foreach ($commission->reference_images as $index => $storedPath) {
             Storage::disk('local')->assertExists($storedPath);
+            $this->get(route('commissions.assets.show', [$commission, 'reference', $index]))
+                ->assertOk()
+                ->assertStreamedContent(Storage::disk('local')->get($storedPath));
         }
 
         $this->assertNull(Cache::get(SafeCache::KEY_DASHBOARD));

@@ -79,14 +79,14 @@ class OrderController extends Controller
         $this->authorize('view', $order);
 
         $order->loadMissing('shipment');
-        if (!$order->shipment) {
+        if (! $order->shipment) {
             return response()->json([
                 'success' => false,
                 'message' => 'Data pengiriman untuk pesanan ini belum tersedia.',
             ], 422);
         }
 
-        if (!$biteship->isConfigured()) {
+        if (! $biteship->isConfigured()) {
             return response()->json([
                 'success' => false,
                 'message' => 'Integrasi API Biteship belum aktif.',
@@ -160,7 +160,7 @@ class OrderController extends Controller
     {
         $normalized = strtoupper(trim($orderNumber));
 
-        if (!preg_match('/^NPR?-[A-Z0-9]{6,16}$/', $normalized)) {
+        if (! preg_match('/^NPR?-[A-Z0-9]{6,16}$/', $normalized)) {
             return response()->json([
                 'success' => false,
                 'message' => 'Nomor pesanan tidak ditemukan.',
@@ -172,13 +172,13 @@ class OrderController extends Controller
         $query = Order::where('order_number', $normalized)
             ->with(['shipment', 'payment']);
 
-        if (!$request->user()->isAdmin()) {
+        if (! $request->user()->isAdmin()) {
             $query->where('user_id', $request->user()->id);
         }
 
         $order = $query->first();
 
-        if (!$order) {
+        if (! $order) {
             return response()->json([
                 'success' => false,
                 'message' => 'Nomor pesanan tidak ditemukan.',

@@ -2,10 +2,10 @@
 
 namespace App\Models;
 
-use Illuminate\Database\Eloquent\Factories\HasFactory;
-use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Casts\Attribute;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
 
 class Product extends Model
 {
@@ -29,6 +29,7 @@ class Product extends Model
             'is_preorder' => 'boolean',
             'is_featured' => 'boolean',
             'is_flash_sale' => 'boolean',
+            'flash_sale_ends_at' => 'datetime',
             'images' => 'array',
             'variants' => 'array',
             'tags' => 'array',
@@ -36,10 +37,6 @@ class Product extends Model
             'rating_avg' => 'decimal:1',
         ];
     }
-
-    /* ------------------------------------------------------------------ */
-    /*  Relationships                                                     */
-    /* ------------------------------------------------------------------ */
 
     public function category()
     {
@@ -61,14 +58,10 @@ class Product extends Model
         return $this->hasMany(CartItem::class);
     }
 
-    /* ------------------------------------------------------------------ */
-    /*  Accessors                                                         */
-    /* ------------------------------------------------------------------ */
-
     protected function formattedPrice(): Attribute
     {
         return Attribute::make(
-            get: fn () => 'Rp ' . number_format($this->price, 0, ',', '.'),
+            get: fn () => 'Rp '.number_format($this->price, 0, ',', '.'),
         );
     }
 
@@ -84,8 +77,13 @@ class Product extends Model
     protected function isLowStock(): Attribute
     {
         return Attribute::make(
-            get: fn () => $this->stock > 0 && $this->stock <= 15,
+            get: fn () => $this->stock > 0 && $this->stock <= ($this->low_stock_threshold ?? 5),
         );
+    }
+
+    public function scopeLowStock(Builder $query): Builder
+    {
+        return $query->where('stock', '>', 0)->whereColumn('stock', '<=', 'low_stock_threshold');
     }
 
     protected function isOutOfStock(): Attribute
@@ -94,10 +92,6 @@ class Product extends Model
             get: fn () => $this->stock === 0,
         );
     }
-
-    /* ------------------------------------------------------------------ */
-    /*  Scopes                                                            */
-    /* ------------------------------------------------------------------ */
 
     public function scopeActive(Builder $query): Builder
     {

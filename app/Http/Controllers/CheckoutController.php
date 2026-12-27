@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Exceptions\CheckoutValidationException;
 use App\Models\Cart;
+use App\Models\CartItem;
 use App\Models\Order;
 use App\Models\OrderItem;
 use App\Models\Payment;
@@ -21,7 +22,6 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 use Inertia\Inertia;
-use RuntimeException;
 
 class CheckoutController extends Controller
 {
@@ -38,17 +38,34 @@ class CheckoutController extends Controller
             ->with('items.product')
             ->first();
 
-        if (!$cart || $cart->items->isEmpty()) {
+        if (! $cart || $cart->items->isEmpty()) {
             return redirect()->route('cart.index')
                 ->with('error', 'Keranjang belanjamu masih kosong.');
         }
 
+        if ($message = $this->unavailableItemMessage($cart)) {
+            return redirect()->route('cart.index')->with('error', $message);
+        }
+
+        $subtotal = (int) $cart->items->sum('subtotal');
+        $promoDiscounts = Promotion::available($request->user()->id)
+            ->where('min_purchase', '<=', $subtotal)
+            ->orderBy('id')
+            ->get(['code', 'type', 'value', 'min_purchase', 'max_discount'])
+            ->map(fn (Promotion $promo) => [
+                'code' => $promo->code,
+                'discount' => $promo->calculateDiscount($subtotal),
+                'shipping_limit' => $promo->type === 'free_shipping' ? $promo->value : null,
+            ]);
+
         return Inertia::render('Customer/Checkout', [
             'cart' => $cart,
+            'promoDiscounts' => $promoDiscounts,
             'user' => $request->user(),
             'midtransConfigured' => $midtrans->isConfigured(),
             'biteshipConfigured' => $biteship->isConfigured(),
             'biteshipTestMode' => $biteship->isTestMode(),
+            'fallbackCouriers' => OrderShipmentService::fallbackCouriers(),
             'totalWeight' => $orderShipmentService->calculateCartWeight($cart),
         ]);
     }
@@ -61,7 +78,7 @@ class CheckoutController extends Controller
             'q.regex' => 'Kata kunci pencarian area hanya boleh berisi huruf, angka, spasi, koma, titik, atau tanda hubung.',
         ]);
 
-        if (!$biteship->isConfigured()) {
+        if (! $biteship->isConfigured()) {
             return response()->json(['success' => true, 'areas' => []]);
         }
 
@@ -107,7 +124,7 @@ class CheckoutController extends Controller
             ->with('items.product')
             ->first();
 
-        if (!$cart || $cart->items->isEmpty()) {
+        if (! $cart || $cart->items->isEmpty()) {
             return response()->json([
                 'success' => false,
                 'message' => 'Keranjang belanjamu masih kosong.',
@@ -157,6 +174,8 @@ class CheckoutController extends Controller
             'shipping_area_id' => 'nullable|string|max:100',
             'shipping_courier' => 'required|string|max:50',
             'shipping_service' => 'required|string|max:50',
+            'expected_shipping_cost' => 'nullable|integer|min:0',
+            'expected_total' => 'nullable|integer|min:0',
             'payment_method' => 'required|in:qris,bca_va',
             'notes' => 'nullable|string|max:1000',
             'promo_code' => 'nullable|string|max:50',
@@ -165,9 +184,23 @@ class CheckoutController extends Controller
         // Release stock from any expired unpaid Midtrans orders before validating stock.
         $orderPaymentService->cancelExpiredOrders();
 
-        $cart = Cart::where('user_id', $request->user()->id)->first();
-        if (!$cart) {
+        $cart = Cart::where('user_id', $request->user()->id)->with('items.product')->first();
+        if (! $cart || $cart->items->isEmpty()) {
             return back()->with('error', 'Keranjang kosong.');
+        }
+
+        if ($message = $this->unavailableItemMessage($cart)) {
+            return redirect()->route('cart.index')->with('error', $message);
+        }
+
+        // A slow courier response must not hold the cart or promotion lock.
+        try {
+            $shippingCost = $this->resolveShippingCost($request, $cart, $biteship);
+        } catch (CheckoutValidationException $e) {
+            return back()->with('error', $e->getMessage());
+        }
+        if ($request->filled('expected_shipping_cost') && $request->integer('expected_shipping_cost') !== $shippingCost) {
+            return back()->with('error', 'Tarif pengiriman berubah. Cek ongkir lagi dan periksa total sebelum membayar.');
         }
 
         $paymentMethod = (string) $request->payment_method;
@@ -179,46 +212,52 @@ class CheckoutController extends Controller
         try {
             // Serialize checkout for the same user so one cart cannot be ordered twice.
             $lockedCart = Cart::whereKey($cart->id)->lockForUpdate()->first();
-            if (!$lockedCart) {
+            if (! $lockedCart) {
                 throw new CheckoutValidationException('Keranjang kosong.');
             }
 
-            $lockedCart->load('items.product');
+            // Wait for a concurrent cancellation before MySQL takes the first read snapshot.
+            // This keeps the per-user redemption count in sync with the locked promotion.
+            $promo = $promoCode !== null
+                ? Promotion::where('code', $promoCode)->lockForUpdate()->first()
+                : null;
+
+            $lockedCart->load(['items' => fn ($query) => $query->lockForUpdate(), 'items.product']);
             if ($lockedCart->items->isEmpty()) {
                 throw new CheckoutValidationException('Keranjang kosong.');
             }
 
-            $subtotal = (int) $lockedCart->items->sum(fn ($item) => $item->price * $item->quantity);
-            $shippingCost = $this->resolveShippingCost($request, $lockedCart, $biteship);
+            if ($this->cartSnapshot($cart) !== $this->cartSnapshot($lockedCart)) {
+                throw new CheckoutValidationException('Isi keranjang berubah. Periksa kembali pesanan dan ongkir sebelum membayar.');
+            }
+
+            $subtotal = (int) $lockedCart->items->sum('subtotal');
             $discountAmount = 0;
             $promotionId = null;
             $promotionSlot = null;
-            $promo = null;
 
-            // Lock the promotion row and validate limits inside the transaction to stop redemption races.
-            if ($promoCode !== null) {
-                $promo = Promotion::where('code', $promoCode)->lockForUpdate()->first();
+            if ($promo && $promo->isValid($request->user()->id) && $subtotal >= $promo->min_purchase) {
+                $nextSlot = $promo->nextAvailableRedemptionSlotForUser($request->user()->id);
+                $withinUserLimit = $promo->per_user_limit <= 0 || $nextSlot <= $promo->per_user_limit;
 
-                if ($promo && $promo->isValid($request->user()->id) && $subtotal >= $promo->min_purchase) {
-                    $nextSlot = $promo->nextAvailableRedemptionSlotForUser($request->user()->id);
-                    $withinUserLimit = $promo->per_user_limit <= 0 || $nextSlot <= $promo->per_user_limit;
-
-                    if ($withinUserLimit) {
-                        $promotionId = $promo->id;
-                        $promotionSlot = $nextSlot;
-                        $discountAmount = $promo->calculateDiscount($subtotal, $shippingCost);
-                    }
+                if ($withinUserLimit) {
+                    $promotionId = $promo->id;
+                    $promotionSlot = $nextSlot;
+                    $discountAmount = $promo->calculateDiscount($subtotal, $shippingCost);
                 }
             }
 
             $total = max(0, $subtotal - $discountAmount + $shippingCost);
+            if ($request->filled('expected_total') && $request->integer('expected_total') !== $total) {
+                throw new CheckoutValidationException('Total pesanan berubah. Periksa isi keranjang, kode promo, dan ongkir sebelum membayar.');
+            }
 
             if ($promo && $promotionId !== null) {
                 $promo->increment('usage_count');
             }
 
             $order = Order::create([
-                'order_number' => 'NP-' . strtoupper(Str::random(8)),
+                'order_number' => 'NP-'.strtoupper(Str::random(8)),
                 'user_id' => $request->user()->id,
                 'promotion_id' => $promotionId,
                 'promotion_slot' => $promotionSlot,
@@ -233,15 +272,20 @@ class CheckoutController extends Controller
                 'shipping_city' => $request->shipping_city,
                 'shipping_province' => $request->shipping_province,
                 'shipping_postal_code' => $request->shipping_postal_code,
+                'shipping_area_id' => $request->shipping_area_id,
                 'shipping_courier' => $request->shipping_courier,
                 'shipping_service' => $request->shipping_service,
                 'notes' => $request->notes,
             ]);
 
-            foreach ($lockedCart->items as $item) {
+            // Reserve products in the same order as cancellation, regardless of cart insertion order.
+            foreach ($lockedCart->items->sortBy('product_id') as $item) {
                 $product = Product::whereKey($item->product_id)->lockForUpdate()->first();
-                if (!$product || $product->stock < $item->quantity) {
-                    $available = $product?->stock ?? 0;
+                if ($product?->status !== 'active') {
+                    throw new CheckoutValidationException($this->unavailableProductMessage($item));
+                }
+                if ($product->stock < $item->quantity) {
+                    $available = $product->stock;
                     throw new CheckoutValidationException("Stok produk \"{$item->product?->name}\" tidak mencukupi (tersisa {$available}).");
                 }
 
@@ -265,7 +309,7 @@ class CheckoutController extends Controller
                 : $midtrans->createQrisCharge($order);
 
             // Midtrans returns expiry_time in Asia/Jakarta (+07:00) without offset.
-            $expiredAt = !empty($midtransResponse['expiry_time'])
+            $expiredAt = ! empty($midtransResponse['expiry_time'])
                 ? Carbon::parse($midtransResponse['expiry_time'], 'Asia/Jakarta')->utc()
                 : now()->addMinutes(MidtransService::EXPIRY_MINUTES);
 
@@ -280,7 +324,7 @@ class CheckoutController extends Controller
                 'expired_at' => $expiredAt,
             ]);
 
-            $lockedCart->items()->delete();
+            $lockedCart->items()->whereKey($lockedCart->items->modelKeys())->delete();
             DB::commit();
             SafeCache::forgetStorefrontAndAnalytics();
 
@@ -306,6 +350,27 @@ class CheckoutController extends Controller
         }
     }
 
+    private function unavailableItemMessage(Cart $cart): ?string
+    {
+        $item = $cart->items->first(fn (CartItem $item) => $item->product?->status !== 'active');
+
+        return $item ? $this->unavailableProductMessage($item) : null;
+    }
+
+    private function unavailableProductMessage(CartItem $item): string
+    {
+        $name = $item->product?->name ?? 'Produk';
+
+        return "{$name} sudah tidak tersedia. Hapus dari keranjang untuk melanjutkan.";
+    }
+
+    private function cartSnapshot(Cart $cart): array
+    {
+        return $cart->items->sortBy('id')->values()->map(fn ($item) => [
+            $item->id, $item->product_id, $item->quantity, $item->price, $item->variant_options, $item->product?->weight,
+        ])->all();
+    }
+
     private function resolveShippingCost(Request $request, Cart $cart, BiteshipService $biteship): int
     {
         $courierCode = strtolower(trim((string) $request->shipping_courier));
@@ -315,39 +380,32 @@ class CheckoutController extends Controller
 
         if ($biteship->isConfigured() && ($areaId !== '' || strlen($postal) >= 5)) {
             try {
+                // Use the same courier list and cache key as the checkout quote.
                 $rates = $biteship->getRates([
                     'destination_postal_code' => $postal !== '' ? (int) $postal : 0,
                     'destination_area_id' => $areaId,
-                    'couriers' => $courierCode,
                     'items' => $this->buildCartRateItems($cart),
                 ]);
-
-                $exactMatch = collect($rates)->first(
-                    fn (array $r) => $r['courier_code'] === $courierCode && $r['courier_service_code'] === $serviceCode
-                );
-                if ($exactMatch) {
-                    return (int) $exactMatch['price'];
-                }
-
-                $courierMatch = collect($rates)->first(fn (array $r) => $r['courier_code'] === $courierCode);
-                if ($courierMatch) {
-                    return (int) $courierMatch['price'];
-                }
             } catch (\Throwable $e) {
                 Log::warning('Fallback ongkir statis karena gagal cek tarif Biteship saat checkout', [
                     'error' => $e->getMessage(),
                 ]);
+                $rates = [];
+            }
+
+            if ($rates !== []) {
+                $exactMatch = collect($rates)->first(
+                    fn (array $r) => $r['courier_code'] === $courierCode && $r['courier_service_code'] === $serviceCode
+                );
+                if (! $exactMatch) {
+                    throw new CheckoutValidationException('Layanan pengiriman yang dipilih tidak tersedia. Cek ongkir dan pilih layanan lain.');
+                }
+
+                return (int) $exactMatch['price'];
             }
         }
 
-        return match ($courierCode) {
-            'jne' => 15000,
-            'jnt' => 12000,
-            'sicepat' => 13000,
-            'anteraja' => 11000,
-            'pos' => 10000,
-            default => 15000,
-        };
+        return OrderShipmentService::fallbackPrice($courierCode);
     }
 
     /**

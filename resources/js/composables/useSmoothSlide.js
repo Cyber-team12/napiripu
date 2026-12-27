@@ -2,8 +2,7 @@ import { router } from '@inertiajs/vue3';
 
 let activeFrameId = null;
 
-const easeInOutQuart = (t) =>
-  t < 0.5 ? 8 * t * t * t * t : 1 - Math.pow(-2 * t + 2, 4) / 2;
+const easeInOutQuart = (t) => (t < 0.5 ? 8 * t * t * t * t : 1 - Math.pow(-2 * t + 2, 4) / 2);
 
 const cancelActiveSlide = () => {
   if (activeFrameId !== null) {
@@ -65,7 +64,7 @@ export function slideScrollToSection(section = 'top', { category = null, duratio
   window.dispatchEvent(
     new CustomEvent('napiripu-section-changed', {
       detail: { section, duration: slideDuration },
-    })
+    }),
   );
 
   const nextUrl = new URL(window.location.href);

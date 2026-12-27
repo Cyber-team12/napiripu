@@ -84,8 +84,8 @@ class DatabaseSeeder extends Seeder
     private function seedProducts(array $categoryMap): void
     {
         foreach ($this->catalogProducts() as $i => $p) {
-            $hasDiscount = !empty($p['sale']);
-            $sku = 'NP-' . str_pad((string) ($i + 1), 4, '0', STR_PAD_LEFT);
+            $hasDiscount = ! empty($p['sale']);
+            $sku = 'NP-'.str_pad((string) ($i + 1), 4, '0', STR_PAD_LEFT);
             $isFlashSale = in_array($p['badge'], ['SALE', 'HOT'], true);
 
             Product::updateOrCreate(
@@ -93,7 +93,7 @@ class DatabaseSeeder extends Seeder
                 [
                     'category_id' => $categoryMap[$p['cat']],
                     'name' => $p['name'],
-                    'slug' => Str::slug($p['name']) . '-' . ($i + 1),
+                    'slug' => Str::slug($p['name']).'-'.($i + 1),
                     'description' => $p['desc'],
                     'price' => $hasDiscount ? $p['sale'] : $p['price'],
                     'sale_price' => $hasDiscount ? $p['price'] : null,
@@ -121,7 +121,7 @@ class DatabaseSeeder extends Seeder
     private function catalogProducts(): array
     {
         return [
-            // ── BabyTEEN (6 produk) ──
+            // BabyTEEN
             [
                 'cat' => 'babyteen',
                 'name' => 'Keychain Acrylic BabyTEEN Set',
@@ -183,7 +183,7 @@ class DatabaseSeeder extends Seeder
                 'desc' => 'Paket awal koleksi BabyTEEN berisi pernak-pernik pilihan dengan harga lebih miring daripada beli satuan. Enak buat melengkapi sudut koleksi di meja belajar.',
             ],
 
-            // ── Cahol (7 produk) ──
+            // Cahol
             [
                 'cat' => 'cahol',
                 'name' => 'Photocard Holder SVT Carat\'s Home & Headliner',
@@ -255,7 +255,7 @@ class DatabaseSeeder extends Seeder
                 'desc' => 'Versi Wonwoo CAM3 BO1 dengan detail cetak dua sisi dan slot kartu yang pas tanpa membuat pinggiran photocard lecet saat keluar-masuk.',
             ],
 
-            // ── Chill Chill! (4 produk) ──
+            // Chill Chill
             [
                 'cat' => 'chill-chill',
                 'name' => 'Bundle Carabiner & Photocard Set',
@@ -297,7 +297,7 @@ class DatabaseSeeder extends Seeder
                 'desc' => 'Pilihan keychain akrilik seri Chill Chill! versi BabyTEEN dengan beragam pose santai. Simpel dipakai harian maupun ditata di rak koleksi.',
             ],
 
-            // ── Going SVT Animal (4 produk) ──
+            // Going SVT Animal
             [
                 'cat' => 'going-svt-animal',
                 'name' => 'Sticker Pack Going Seventeen Animal',
@@ -339,7 +339,7 @@ class DatabaseSeeder extends Seeder
                 'desc' => 'Lembar stiker Going Animal berisi aneka ekspresi menggemaskan dalam satu halaman. Lemnya merekat rapi di permukaan halus dan tidak gampang sobek.',
             ],
 
-            // ── SVT Wizard (6 produk) ──
+            // SVT Wizard
             [
                 'cat' => 'svt-wizard',
                 'name' => 'Bundle Keychain & Sticker SVT Wizard',
@@ -401,7 +401,7 @@ class DatabaseSeeder extends Seeder
                 'desc' => 'Varian katalog stiker edisi SVT Wizard berisi karakter chibi dan ikon properti sihir mungil. Mudah dikelupas dan menempel rata di permukaan plastik maupun kertas.',
             ],
 
-            // ── Wonwoo Edition (10 produk) ──
+            // Wonwoo Edition
             [
                 'cat' => 'wonwoo-edition',
                 'name' => 'Keychain Acrylic Wonwoo BabyTEEN',

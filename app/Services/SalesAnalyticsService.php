@@ -13,7 +13,7 @@ use Illuminate\Support\Str;
 
 class SalesAnalyticsService
 {
-    public const PAID_ORDER_STATUSES = ['confirmed', 'processing', 'shipped', 'delivered', 'completed'];
+    public const PAID_ORDER_STATUSES = Order::PAID_STATUSES;
 
     /**
      * Build aggregated sales, revenue, category, product, and transaction analytics.
@@ -24,10 +24,9 @@ class SalesAnalyticsService
     {
         $start = $startDate ? Carbon::parse($startDate, 'Asia/Jakarta')->startOfDay()->utc() : null;
         $end = $endDate ? Carbon::parse($endDate, 'Asia/Jakarta')->endOfDay()->utc() : null;
-        $isFiltered = $start !== null || $end !== null;
 
         $revenueSummary = $this->summarizeOrders($start, $end);
-        $paidItemRows = $this->aggregatePaidOrderItems($start, $end);
+        $paidItemRows = $this->paidItemTotals($start, $end)->get();
 
         $paidProductMap = [];
         $paidCategoryMap = [];
@@ -44,24 +43,23 @@ class SalesAnalyticsService
             ];
 
             $catId = (int) $row->category_id;
-            if (!isset($paidCategoryMap[$catId])) {
+            if (! isset($paidCategoryMap[$catId])) {
                 $paidCategoryMap[$catId] = ['units' => 0, 'revenue' => 0];
             }
             $paidCategoryMap[$catId]['units'] += $units;
             $paidCategoryMap[$catId]['revenue'] += $revenue;
         }
 
-        $topProducts = $this->buildTopProducts($paidProductMap, $isFiltered);
-        $byCategory = $this->buildCategoryBreakdown($paidCategoryMap, $isFiltered);
+        $topProducts = $this->buildTopProducts($paidProductMap);
+        $byCategory = $this->buildCategoryBreakdown($paidCategoryMap);
         $byPaymentMethod = $this->buildPaymentMethodBreakdown($start, $end);
         $transactions = $this->buildRecentPaidTransactions($start, $end);
 
-        $topProduct = $topProducts[0] ?? null;
-        $topCategory = $byCategory[0] ?? null;
+        $topProduct = $paidUnitsTotal > 0 ? ($topProducts[0] ?? null) : null;
+        $topCategory = $paidUnitsTotal > 0 ? ($byCategory[0] ?? null) : null;
 
         $totalStock = (int) Product::sum('stock');
         $totalSku = (int) Product::count();
-        $totalSoldUnits = $isFiltered ? $paidUnitsTotal : (int) Product::sum('sold_count');
 
         $stats = [
             'top_product_name' => $topProduct['name'] ?? '-',
@@ -70,7 +68,7 @@ class SalesAnalyticsService
             'top_category_name' => $topCategory['name'] ?? '-',
             'top_category_sold' => (int) ($topCategory['sold'] ?? 0),
             'top_category_stock' => (int) ($topCategory['stock'] ?? 0),
-            'total_sold' => $totalSoldUnits,
+            'total_sold' => $paidUnitsTotal,
             'paid_units_sold' => $paidUnitsTotal,
             'total_stock' => $totalStock,
             'total_sku' => $totalSku,
@@ -100,14 +98,14 @@ class SalesAnalyticsService
      */
     private function summarizeOrders(?Carbon $start, ?Carbon $end): array
     {
-        $paidQuery = Order::query()->whereIn('status', self::PAID_ORDER_STATUSES);
+        $paidQuery = Order::paid();
         $this->applyDateRange($paidQuery, 'created_at', $start, $end);
 
         $paidAgg = $paidQuery->selectRaw(
-            'COALESCE(SUM(total), 0) as total_revenue, ' .
-            'COALESCE(SUM(subtotal), 0) as gross_product_revenue, ' .
-            'COALESCE(SUM(discount_amount), 0) as total_discount, ' .
-            'COALESCE(SUM(shipping_cost), 0) as total_shipping, ' .
+            'COALESCE(SUM(total), 0) as total_revenue, '.
+            'COALESCE(SUM(subtotal), 0) as gross_product_revenue, '.
+            'COALESCE(SUM(discount_amount), 0) as total_discount, '.
+            'COALESCE(SUM(shipping_cost), 0) as total_shipping, '.
             'COUNT(*) as paid_orders_count'
         )->first();
 
@@ -136,40 +134,55 @@ class SalesAnalyticsService
         ];
     }
 
-    private function aggregatePaidOrderItems(?Carbon $start, ?Carbon $end)
+    public function topSellingProducts(int $limit = 5): array
     {
-        $query = OrderItem::query()
-            ->join('orders', 'order_items.order_id', '=', 'orders.id')
+        return $this->paidItemTotals()
+            ->with('product:id,name,category_id', 'product.category:id,name')
+            ->orderByDesc('units_sold')
+            ->orderByDesc('product_revenue')
+            ->orderBy('order_items.product_id')
+            ->limit($limit)
+            ->get()
+            ->map(fn (OrderItem $row) => [
+                'id' => $row->product_id,
+                'name' => $row->product->name,
+                'category' => $row->product->category?->toArray(),
+                'sold_count' => (int) $row->units_sold,
+                'revenue' => (int) $row->product_revenue,
+            ])
+            ->toArray();
+    }
+
+    private function paidItemTotals(?Carbon $start = null, ?Carbon $end = null): Builder
+    {
+        $paidOrders = Order::paid()->select('id');
+        $this->applyDateRange($paidOrders, 'created_at', $start, $end);
+
+        return OrderItem::query()
+            ->whereIn('order_items.order_id', $paidOrders)
             ->join('products', 'order_items.product_id', '=', 'products.id')
-            ->whereIn('orders.status', self::PAID_ORDER_STATUSES);
-
-        $this->applyDateRange($query, 'orders.created_at', $start, $end);
-
-        return $query
             ->select(
                 'order_items.product_id',
                 'products.category_id',
                 DB::raw('SUM(order_items.quantity) as units_sold'),
                 DB::raw('SUM(order_items.subtotal) as product_revenue')
             )
-            ->groupBy('order_items.product_id', 'products.category_id')
-            ->get();
+            ->groupBy('order_items.product_id', 'products.category_id');
     }
 
     /**
      * @param  array<int, array{units: int, revenue: int}>  $paidProductMap
      * @return array<int, array<string, mixed>>
      */
-    private function buildTopProducts(array $paidProductMap, bool $isFiltered): array
+    private function buildTopProducts(array $paidProductMap): array
     {
         $products = Product::with('category:id,name')
-            ->get(['id', 'category_id', 'name', 'sku', 'stock', 'low_stock_threshold', 'sold_count', 'price', 'sale_price']);
+            ->get(['id', 'category_id', 'name', 'sku', 'stock', 'low_stock_threshold', 'price', 'sale_price']);
 
         return $products
-            ->map(function (Product $p) use ($paidProductMap, $isFiltered) {
+            ->map(function (Product $p) use ($paidProductMap) {
                 $paidUnits = $paidProductMap[$p->id]['units'] ?? 0;
                 $paidRevenue = $paidProductMap[$p->id]['revenue'] ?? 0;
-                $displaySold = $isFiltered ? $paidUnits : (int) $p->sold_count;
 
                 return [
                     'id' => $p->id,
@@ -179,7 +192,7 @@ class SalesAnalyticsService
                     'sku' => $p->sku,
                     'stock' => (int) $p->stock,
                     'low_stock_threshold' => (int) $p->low_stock_threshold,
-                    'sold_count' => $displaySold,
+                    'sold_count' => $paidUnits,
                     'paid_units' => $paidUnits,
                     'price' => (int) ($p->sale_price ?: $p->price),
                     'revenue' => $paidRevenue,
@@ -199,28 +212,27 @@ class SalesAnalyticsService
      * @param  array<int, array{units: int, revenue: int}>  $paidCategoryMap
      * @return array<int, array<string, mixed>>
      */
-    private function buildCategoryBreakdown(array $paidCategoryMap, bool $isFiltered): array
+    private function buildCategoryBreakdown(array $paidCategoryMap): array
     {
         $categories = DB::table('categories')
             ->leftJoin('products', 'categories.id', '=', 'products.category_id')
             ->select(
                 'categories.id',
                 'categories.name',
-                DB::raw('COALESCE(SUM(products.sold_count), 0) as catalog_sold'),
                 DB::raw('COALESCE(SUM(products.stock), 0) as stock')
             )
             ->groupBy('categories.id', 'categories.name')
             ->get();
 
         return $categories
-            ->map(function ($cat) use ($paidCategoryMap, $isFiltered) {
+            ->map(function ($cat) use ($paidCategoryMap) {
                 $catId = (int) $cat->id;
                 $paidUnits = $paidCategoryMap[$catId]['units'] ?? 0;
                 $paidRevenue = $paidCategoryMap[$catId]['revenue'] ?? 0;
 
                 return [
                     'name' => $cat->name,
-                    'sold' => $isFiltered ? $paidUnits : (int) $cat->catalog_sold,
+                    'sold' => $paidUnits,
                     'paid_units' => $paidUnits,
                     'stock' => (int) $cat->stock,
                     'revenue' => $paidRevenue,
@@ -242,6 +254,7 @@ class SalesAnalyticsService
     {
         $query = Payment::query()
             ->join('orders', 'payments.order_id', '=', 'orders.id')
+            ->where('payments.status', 'paid')
             ->whereIn('orders.status', self::PAID_ORDER_STATUSES);
 
         $this->applyDateRange($query, 'orders.created_at', $start, $end);
@@ -269,10 +282,9 @@ class SalesAnalyticsService
      */
     private function buildRecentPaidTransactions(?Carbon $start, ?Carbon $end): array
     {
-        $query = Order::query()
+        $query = Order::paid()
             ->with(['user:id,name', 'payment:id,order_id,payment_method,status'])
-            ->withCount('items')
-            ->whereIn('status', self::PAID_ORDER_STATUSES);
+            ->withCount('items');
 
         $this->applyDateRange($query, 'created_at', $start, $end);
 
@@ -310,7 +322,7 @@ class SalesAnalyticsService
 
     private function paymentMethodLabel(?string $method): string
     {
-        if (!$method) {
+        if (! $method) {
             return '-';
         }
 
@@ -338,12 +350,12 @@ class SalesAnalyticsService
      */
     private function formatPeriodMeta(?string $startDate, ?string $endDate): array
     {
-        if (!$startDate && !$endDate) {
+        if (! $startDate && ! $endDate) {
             return [
                 'start_date' => null,
                 'end_date' => null,
                 'label' => 'Semua Periode',
-                'generated_at' => now('Asia/Jakarta')->format('d M Y, H:i') . ' WIB',
+                'generated_at' => now('Asia/Jakarta')->format('d M Y, H:i').' WIB',
             ];
         }
 
@@ -354,7 +366,7 @@ class SalesAnalyticsService
             'start_date' => $startDate,
             'end_date' => $endDate,
             'label' => "{$startLabel} - {$endLabel}",
-            'generated_at' => now('Asia/Jakarta')->format('d M Y, H:i') . ' WIB',
+            'generated_at' => now('Asia/Jakarta')->format('d M Y, H:i').' WIB',
         ];
     }
 }

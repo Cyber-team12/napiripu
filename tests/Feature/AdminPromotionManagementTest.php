@@ -9,7 +9,10 @@ use App\Models\Product;
 use App\Models\Promotion;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\Client\Request;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
 class AdminPromotionManagementTest extends TestCase
@@ -20,7 +23,7 @@ class AdminPromotionManagementTest extends TestCase
     {
         return User::create([
             'name' => $role === 'admin' ? 'Admin NAPIRIPU' : 'Customer Promo',
-            'email' => uniqid($role . '_') . '@example.com',
+            'email' => uniqid($role.'_').'@example.com',
             'password' => 'secret1234',
             'role' => $role,
             'phone' => '081234567890',
@@ -139,9 +142,41 @@ class AdminPromotionManagementTest extends TestCase
         $this->assertDatabaseMissing('promotions', ['id' => $first->id]);
     }
 
-    public function test_checkout_applies_valid_promo_and_ignores_expired_promo(): void
+    public static function checkoutPromotions(): array
     {
-        \Illuminate\Support\Facades\Cache::flush();
+        return [
+            'capped percentage' => [
+                ['code' => 'HEMAT25', 'type' => 'percentage', 'value' => 20, 'max_discount' => 25000],
+                false, 25000, 190000,
+            ],
+            'fixed discount' => [
+                ['code' => 'HEMAT50', 'type' => 'fixed', 'value' => 50000],
+                false, 50000, 165000,
+            ],
+            'full shipping discount' => [
+                ['code' => 'GRATIS', 'type' => 'free_shipping', 'value' => 0],
+                false, 15000, 200000,
+            ],
+            'capped shipping discount' => [
+                ['code' => 'KIRIM', 'type' => 'free_shipping', 'value' => 13000],
+                false, 13000, 202000,
+            ],
+            'bundle discount' => [
+                ['code' => 'PAKET', 'type' => 'bundle', 'value' => 35000],
+                false, 35000, 180000,
+            ],
+            'expired fixed discount' => [
+                ['code' => 'EXPIRED50', 'type' => 'fixed', 'value' => 50000],
+                true, 0, 215000,
+            ],
+        ];
+    }
+
+    #[DataProvider('checkoutPromotions')]
+    public function test_checkout_applies_valid_promo_and_ignores_expired_promo(
+        array $offer, bool $expired, int $discount, int $total
+    ): void {
+        Cache::flush();
 
         config([
             'services.biteship.api_key' => 'biteship_test.fake',
@@ -151,6 +186,8 @@ class AdminPromotionManagementTest extends TestCase
             'services.midtrans.is_production' => false,
         ]);
 
+        $chargeUrl = 'https://api.sandbox.midtrans.com/v2/charge';
+        Http::preventStrayRequests();
         Http::fake([
             'https://api.biteship.com/v1/rates/couriers' => Http::response([
                 'success' => true,
@@ -163,7 +200,7 @@ class AdminPromotionManagementTest extends TestCase
                     'price' => 15000,
                 ]],
             ]),
-            'https://api.sandbox.midtrans.com/v2/charge' => Http::response([
+            $chargeUrl => Http::response([
                 'status_code' => '201',
                 'transaction_id' => 'mid-promo-1',
                 'va_numbers' => [['bank' => 'bca', 'va_number' => '6001300011223344']],
@@ -191,21 +228,17 @@ class AdminPromotionManagementTest extends TestCase
             'price' => 100000,
         ]);
 
-        // Active promo: 20% off 200,000 = 40,000, capped at 25,000 max_discount
         $promo = Promotion::create([
-            'name' => 'Diskon 20% Max 25k',
-            'code' => 'HEMAT25',
-            'type' => 'percentage',
-            'value' => 20,
+            ...$offer,
+            'name' => $offer['code'],
             'min_purchase' => 100000,
-            'max_discount' => 25000,
             'per_user_limit' => 1,
-            'starts_at' => now()->subDay(),
-            'ends_at' => now()->addDay(),
+            'starts_at' => now()->subDays(5),
+            'ends_at' => $expired ? now()->subDay() : now()->addDay(),
             'is_active' => true,
         ]);
 
-        $this->actingAs($customer)->post(route('checkout.store'), [
+        $response = $this->actingAs($customer)->post(route('checkout.store'), [
             'shipping_name' => 'Customer Promo',
             'shipping_phone' => '081234567890',
             'shipping_address' => 'Jl. Braga No. 10',
@@ -215,33 +248,25 @@ class AdminPromotionManagementTest extends TestCase
             'shipping_courier' => 'jne',
             'shipping_service' => 'reg',
             'payment_method' => 'bca_va',
-            'promo_code' => 'hemat25',
-        ])->assertRedirect();
-
-        $this->assertDatabaseHas('orders', [
-            'user_id' => $customer->id,
-            'promotion_id' => $promo->id,
-            'subtotal' => 200000,
-            'discount_amount' => 25000,
-            'shipping_cost' => 15000,
-            'total' => 190000,
+            'promo_code' => strtolower($promo->code),
+            'expected_total' => $total,
         ]);
 
-        $this->assertSame(1, $promo->fresh()->usage_count);
-
-        // Expired promo should not apply
-        $expiredPromo = Promotion::create([
-            'name' => 'Kadaluarsa',
-            'code' => 'EXPIRED50',
-            'type' => 'fixed',
-            'value' => 50000,
-            'min_purchase' => 0,
-            'per_user_limit' => 1,
-            'starts_at' => now()->subDays(5),
-            'ends_at' => now()->subDay(),
-            'is_active' => true,
-        ]);
-        $this->assertFalse($expiredPromo->isValid($customer->id));
+        $response->assertSessionHasNoErrors()->assertSessionHas('success');
+        $order = $customer->orders()->sole();
+        $response->assertRedirectToRoute('orders.show', $order);
+        $this->assertSame($expired ? null : $promo->id, $order->promotion_id);
+        $this->assertSame($expired ? null : 1, $order->promotion_slot);
+        $this->assertSame($expired ? 0 : 1, $promo->refresh()->usage_count);
+        $this->assertSame(200000, $order->subtotal);
+        $this->assertSame($discount, $order->discount_amount);
+        $this->assertSame(15000, $order->shipping_cost);
+        $this->assertSame($total, $order->total);
+        $this->assertSame($total, $order->payment->amount);
+        Http::assertSent(fn (Request $request) => $request->url() === $chargeUrl
+            && $request['transaction_details']['order_id'] === $order->order_number
+            && $request['transaction_details']['gross_amount'] === $total
+        );
     }
 
     public function test_non_admin_and_guest_cannot_manage_promotions(): void

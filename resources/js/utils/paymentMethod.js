@@ -1,6 +1,3 @@
-/**
- * Map persisted payment method codes to user-friendly labels across storefront & admin UI.
- */
 export function paymentMethodLabel(method) {
   if (!method) return '-';
   const normalized = String(method).trim().toLowerCase();

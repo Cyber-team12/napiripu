@@ -3,8 +3,10 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
-use App\Models\User;
 use App\Models\Order;
+use App\Models\User;
+use App\Services\OrderPaymentService;
+use App\Support\SafeCache;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
@@ -21,6 +23,9 @@ class CustomerController extends Controller
     {
         $query = User::where('role', 'customer')
             ->withCount('orders')
+            ->withSum([
+                'orders as total_spent' => fn ($orders) => $orders->paid(),
+            ], 'total')
             ->with(['orders' => function ($q) {
                 $q->latest()->limit(5);
             }]);
@@ -29,23 +34,21 @@ class CustomerController extends Controller
             $s = $request->search;
             $query->where(function ($q) use ($s) {
                 $q->where('name', 'like', "%{$s}%")
-                  ->orWhere('email', 'like', "%{$s}%")
-                  ->orWhere('phone', 'like', "%{$s}%");
+                    ->orWhere('email', 'like', "%{$s}%")
+                    ->orWhere('phone', 'like', "%{$s}%");
             });
         }
 
         $customers = $query->latest()->paginate(15)->withQueryString();
 
-        // Calculate total spend for each customer
         $customers->getCollection()->transform(function ($customer) {
-            $customer->total_spent = (int) Order::where('user_id', $customer->id)
-                ->whereIn('status', ['completed', 'delivered', 'shipped', 'processing'])
-                ->sum('total');
+            $customer->total_spent = (int) $customer->total_spent;
+
             return $customer;
         });
 
         $totalCustomers = User::where('role', 'customer')->count();
-        $totalRevenue = (int) Order::whereIn('status', ['completed', 'delivered', 'shipped', 'processing'])->sum('total');
+        $totalRevenue = (int) Order::paid()->sum('total');
         $avgSpent = $totalCustomers > 0 ? round($totalRevenue / $totalCustomers) : 0;
 
         $stats = [
@@ -81,18 +84,27 @@ class CustomerController extends Controller
         }
 
         $customer->update($validated);
+        SafeCache::forgetAdminSummaries();
 
         return back()->with('success', 'Data customer berhasil diperbarui!');
     }
 
-    public function destroy(User $customer)
+    public function destroy(User $customer, OrderPaymentService $orderPaymentService)
     {
-        $this->ensureCustomer($customer);
+        DB::transaction(function () use ($customer, $orderPaymentService) {
+            $lockedCustomer = User::whereKey($customer->id)->lockForUpdate()->firstOrFail();
+            $this->ensureCustomer($lockedCustomer);
 
-        DB::transaction(function () use ($customer) {
-            $customer->delete();
+            // The cascade removes order items, so release unpaid reservations first.
+            $pendingOrders = $lockedCustomer->orders()->pending()->orderBy('id')->lockForUpdate()->get(['id']);
+            foreach ($pendingOrders as $order) {
+                $orderPaymentService->cancelAndRestoreStock($order, 'failed');
+            }
+
+            $lockedCustomer->delete();
         });
+        SafeCache::forgetStorefrontAndAnalytics();
 
-        return back()->with('success', 'Data customer berhasil dihapus!');
+        return back()->with('success', 'Data pelanggan berhasil dihapus.');
     }
 }

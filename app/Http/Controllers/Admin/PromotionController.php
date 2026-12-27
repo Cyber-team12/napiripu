@@ -35,7 +35,7 @@ class PromotionController extends Controller
     public function update(Request $request, Promotion $promotion)
     {
         if ($request->boolean('toggle_active')) {
-            $promotion->update(['is_active' => !$promotion->is_active]);
+            $promotion->update(['is_active' => ! $promotion->is_active]);
             SafeCache::forgetStorefrontAndAnalytics();
 
             return back()->with('success', 'Status promosi diupdate!');
@@ -100,17 +100,17 @@ class PromotionController extends Controller
             'type' => $validated['type'],
             'value' => (int) ($validated['value'] ?? 0),
             'min_purchase' => (int) ($validated['min_purchase'] ?? 0),
-            'max_discount' => ($validated['type'] === 'percentage' && !empty($validated['max_discount']))
+            'max_discount' => ($validated['type'] === 'percentage' && ! empty($validated['max_discount']))
                 ? (int) $validated['max_discount']
                 : null,
-            'usage_limit' => !empty($validated['usage_limit'])
+            'usage_limit' => ! empty($validated['usage_limit'])
                 ? (int) $validated['usage_limit']
                 : null,
             'per_user_limit' => (int) ($validated['per_user_limit'] ?? 1),
-            'starts_at' => !empty($validated['starts_at'])
+            'starts_at' => ! empty($validated['starts_at'])
                 ? Carbon::parse($validated['starts_at'], 'Asia/Jakarta')->startOfDay()->utc()
                 : null,
-            'ends_at' => !empty($validated['ends_at'])
+            'ends_at' => ! empty($validated['ends_at'])
                 ? Carbon::parse($validated['ends_at'], 'Asia/Jakarta')->endOfDay()->utc()
                 : null,
             'is_active' => array_key_exists('is_active', $validated)

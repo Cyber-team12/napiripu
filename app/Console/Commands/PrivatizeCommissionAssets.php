@@ -30,7 +30,7 @@ class PrivatizeCommissionAssets extends Command
                     );
 
                     foreach (array_unique($paths) as $path) {
-                        if (!is_string($path)) {
+                        if (! is_string($path)) {
                             continue;
                         }
 
@@ -40,20 +40,22 @@ class PrivatizeCommissionAssets extends Command
                         }
 
                         if (
-                            !str_starts_with($clean, 'commissions/')
+                            ! str_starts_with($clean, 'commissions/')
                             || str_contains($clean, '..')
                             || $local->exists($clean)
-                            || !$public->exists($clean)
+                            || ! $public->exists($clean)
                         ) {
                             $skipped++;
+
                             continue;
                         }
 
                         $this->line("Commission #{$commission->id}: {$clean}");
-                        if (!$this->option('dry-run')) {
+                        if (! $this->option('dry-run')) {
                             $contents = $public->get($clean);
-                            if ($contents === null || !$local->put($clean, $contents)) {
+                            if ($contents === null || ! $local->put($clean, $contents)) {
                                 $this->error("Failed to copy {$clean}");
+
                                 continue;
                             }
                             $public->delete($clean);

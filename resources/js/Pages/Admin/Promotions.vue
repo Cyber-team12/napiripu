@@ -2,9 +2,10 @@
   <AdminLayout title="Promosi">
     <Head title="Admin - Promosi" />
 
-    <!-- Toolbar -->
     <div class="report-toolbar mb-5">
-      <div class="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-white/5 border border-white/10 text-sm text-gray-300">
+      <div
+        class="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-white/5 border border-white/10 text-sm text-gray-300"
+      >
         <TagIcon aria-hidden="true" class="w-4 h-4 adm-num shrink-0" />
         <span><span class="font-mono font-bold adm-num">{{ resolvedActiveCount }}</span> promosi aktif</span>
       </div>
@@ -14,13 +15,19 @@
       </button>
     </div>
 
-    <!-- Promo Cards Grid -->
     <div class="grid sm:grid-cols-2 lg:grid-cols-3 gap-4 mb-6">
       <div v-for="p in promotions.data" :key="p.id" class="card relative">
         <div class="flex items-start justify-between mb-3">
           <div class="flex items-center gap-2">
-            <span class="w-8 h-8 rounded-lg flex items-center justify-center shrink-0" :class="p.is_active ? 'bdg-ok' : 'bdg-er'">
-              <ReceiptPercentIcon v-if="p.type === 'percentage' || p.type === 'fixed' || p.type === 'bundle'" aria-hidden="true" class="w-4 h-4" />
+            <span
+              class="w-8 h-8 rounded-lg flex items-center justify-center shrink-0"
+              :class="p.is_active ? 'bdg-ok' : 'bdg-er'"
+            >
+              <ReceiptPercentIcon
+                v-if="p.type === 'percentage' || p.type === 'fixed' || p.type === 'bundle'"
+                aria-hidden="true"
+                class="w-4 h-4"
+              />
               <TruckIcon v-else-if="p.type === 'free_shipping'" aria-hidden="true" class="w-4 h-4" />
               <TagIcon v-else aria-hidden="true" class="w-4 h-4" />
             </span>
@@ -98,15 +105,24 @@
 
     <AdminPagination v-if="promotions.links?.length > 3" :paginator="promotions" />
 
-    <!-- Create / Edit Promo Modal -->
     <div v-if="showModal" class="modal-overlay open" @click.self="closeModal">
-      <div role="dialog" aria-modal="true" aria-labelledby="admPromoModalTitle" class="modal-box max-w-lg max-h-[90vh] overflow-y-auto">
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="admPromoModalTitle"
+        class="modal-box max-w-lg max-h-[90vh] overflow-y-auto"
+      >
         <div class="p-6">
           <div class="flex items-center justify-between mb-4">
             <h3 id="admPromoModalTitle" class="font-display text-base font-bold uppercase text-white">
               {{ editingPromo ? 'Edit Promosi' : 'Tambah Promosi' }}
             </h3>
-            <button type="button" class="text-gray-400 hover:text-white p-1.5 rounded-lg" aria-label="Tutup modal promosi" @click="closeModal">
+            <button
+              type="button"
+              class="text-gray-400 hover:text-white p-1.5 rounded-lg"
+              aria-label="Tutup modal promosi"
+              @click="closeModal"
+            >
               <XMarkIcon aria-hidden="true" class="w-4 h-4" />
             </button>
           </div>
@@ -114,7 +130,14 @@
           <form @submit.prevent="submitPromo" class="space-y-3">
             <div>
               <label for="promo-name" class="lbl">Nama Promosi *</label>
-              <input id="promo-name" v-model="form.name" class="inp" :class="{ '!border-red-500': form.errors.name }" placeholder="cth: Flash Sale 15% OFF" required />
+              <input
+                id="promo-name"
+                v-model="form.name"
+                class="inp"
+                :class="{ '!border-red-500': form.errors.name }"
+                placeholder="cth: Flash Sale 15% OFF"
+                required
+              />
               <p v-if="form.errors.name" class="text-xs text-red-400 mt-1">{{ form.errors.name }}</p>
             </div>
 
@@ -134,7 +157,12 @@
               </div>
               <div>
                 <label for="promo-type" class="lbl">Tipe Promosi</label>
-                <select id="promo-type" v-model="form.type" class="inp" :class="{ '!border-red-500': form.errors.type }">
+                <select
+                  id="promo-type"
+                  v-model="form.type"
+                  class="inp"
+                  :class="{ '!border-red-500': form.errors.type }"
+                >
                   <option value="percentage">Diskon Persentase (%)</option>
                   <option value="fixed">Diskon Nominal (Rp)</option>
                   <option value="free_shipping">Gratis Ongkir</option>
@@ -161,60 +189,110 @@
               </div>
               <div v-if="form.type === 'percentage'">
                 <label for="promo-max-discount" class="lbl">Maks. Potongan (Rp, opsional)</label>
-                <input id="promo-max-discount" v-model="form.max_discount" type="number" class="inp" :class="{ '!border-red-500': form.errors.max_discount }" min="0" placeholder="Kosong = tanpa batas" />
+                <input
+                  id="promo-max-discount"
+                  v-model="form.max_discount"
+                  type="number"
+                  class="inp"
+                  :class="{ '!border-red-500': form.errors.max_discount }"
+                  min="0"
+                  placeholder="Kosong = tanpa batas"
+                />
                 <p v-if="form.errors.max_discount" class="text-xs text-red-400 mt-1">{{ form.errors.max_discount }}</p>
               </div>
-              <div v-else>
+              <div>
                 <label for="promo-usage-limit" class="lbl">Kuota Pemakaian (opsional)</label>
-                <input id="promo-usage-limit" v-model="form.usage_limit" type="number" class="inp" :class="{ '!border-red-500': form.errors.usage_limit }" min="1" placeholder="Kosong = unlimited" />
+                <input
+                  id="promo-usage-limit"
+                  v-model="form.usage_limit"
+                  type="number"
+                  class="inp"
+                  :class="{ '!border-red-500': form.errors.usage_limit }"
+                  min="1"
+                  placeholder="Kosong = tanpa batas"
+                />
                 <p v-if="form.errors.usage_limit" class="text-xs text-red-400 mt-1">{{ form.errors.usage_limit }}</p>
               </div>
-            </div>
-
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
                 <label for="promo-min-purchase" class="lbl">Min. Belanja (Rp)</label>
-                <input id="promo-min-purchase" v-model="form.min_purchase" type="number" class="inp" :class="{ '!border-red-500': form.errors.min_purchase }" min="0" placeholder="0" />
+                <input
+                  id="promo-min-purchase"
+                  v-model="form.min_purchase"
+                  type="number"
+                  class="inp"
+                  :class="{ '!border-red-500': form.errors.min_purchase }"
+                  min="0"
+                  placeholder="0"
+                />
                 <p v-if="form.errors.min_purchase" class="text-xs text-red-400 mt-1">{{ form.errors.min_purchase }}</p>
               </div>
-              <div v-if="form.type === 'percentage'">
-                <label for="promo-usage-limit-pct" class="lbl">Kuota Pemakaian (opsional)</label>
-                <input id="promo-usage-limit-pct" v-model="form.usage_limit" type="number" class="inp" :class="{ '!border-red-500': form.errors.usage_limit }" min="1" placeholder="Kosong = unlimited" />
-                <p v-if="form.errors.usage_limit" class="text-xs text-red-400 mt-1">{{ form.errors.usage_limit }}</p>
-              </div>
-              <div v-else>
+              <div>
                 <label for="promo-per-user" class="lbl">Batas per Akun</label>
-                <input id="promo-per-user" v-model="form.per_user_limit" type="number" class="inp" :class="{ '!border-red-500': form.errors.per_user_limit }" min="1" placeholder="1" />
-                <p v-if="form.errors.per_user_limit" class="text-xs text-red-400 mt-1">{{ form.errors.per_user_limit }}</p>
+                <input
+                  id="promo-per-user"
+                  v-model="form.per_user_limit"
+                  type="number"
+                  class="inp"
+                  :class="{ '!border-red-500': form.errors.per_user_limit }"
+                  min="1"
+                  placeholder="1"
+                />
+                <p v-if="form.errors.per_user_limit" class="text-xs text-red-400 mt-1">
+                  {{ form.errors.per_user_limit }}
+                </p>
               </div>
             </div>
 
             <div class="grid grid-cols-2 gap-3">
               <div>
                 <label for="promo-start" class="lbl">Mulai</label>
-                <input id="promo-start" v-model="form.starts_at" type="date" class="inp" :class="{ '!border-red-500': form.errors.starts_at }" />
+                <input
+                  id="promo-start"
+                  v-model="form.starts_at"
+                  type="date"
+                  class="inp"
+                  :class="{ '!border-red-500': form.errors.starts_at }"
+                />
                 <p v-if="form.errors.starts_at" class="text-xs text-red-400 mt-1">{{ form.errors.starts_at }}</p>
               </div>
               <div>
                 <label for="promo-end" class="lbl">Berakhir</label>
-                <input id="promo-end" v-model="form.ends_at" type="date" class="inp" :class="{ '!border-red-500': form.errors.ends_at }" />
+                <input
+                  id="promo-end"
+                  v-model="form.ends_at"
+                  type="date"
+                  class="inp"
+                  :class="{ '!border-red-500': form.errors.ends_at }"
+                />
                 <p v-if="form.errors.ends_at" class="text-xs text-red-400 mt-1">{{ form.errors.ends_at }}</p>
               </div>
             </div>
 
             <div>
               <label for="promo-desc" class="lbl">Produk / Scope / Deskripsi</label>
-              <input id="promo-desc" v-model="form.description" class="inp" :class="{ '!border-red-500': form.errors.description }" placeholder="Semua Produk / Minimal belanja Rp 100.000" />
+              <input
+                id="promo-desc"
+                v-model="form.description"
+                class="inp"
+                :class="{ '!border-red-500': form.errors.description }"
+                placeholder="Semua Produk / Minimal belanja Rp 100.000"
+              />
               <p v-if="form.errors.description" class="text-xs text-red-400 mt-1">{{ form.errors.description }}</p>
             </div>
 
-            <label class="inline-flex items-center gap-2 text-xs sm:text-sm text-gray-300 cursor-pointer pt-1">
+            <label
+              class="inline-flex items-center gap-2 text-xs sm:text-sm text-gray-300 cursor-pointer pt-1"
+            >
               <input type="checkbox" v-model="form.is_active" class="rounded border-white/20" />
               <span>Aktifkan promosi segera</span>
             </label>
 
             <div class="flex gap-2 pt-3">
-              <button type="submit" class="btn-r flex-1 justify-center disabled:opacity-50" :disabled="form.processing">
+              <button
+                type="submit"
+                class="btn-r flex-1 justify-center disabled:opacity-50"
+                :disabled="form.processing"
+              >
                 {{ form.processing ? 'Menyimpan...' : (editingPromo ? 'Update Promosi' : 'Simpan') }}
               </button>
               <button type="button" class="btn-g flex-1 justify-center" @click="closeModal">
@@ -246,6 +324,7 @@ import {
   XMarkIcon,
 } from '@heroicons/vue/24/outline';
 import { useEscapeKey } from '@/composables/useEscapeKey';
+import { formatPriceOrZero as formatPrice } from '@/utils/format';
 
 const props = defineProps({
   promotions: Object,
@@ -255,21 +334,19 @@ const props = defineProps({
 const showModal = ref(false);
 const editingPromo = ref(null);
 
-const todayInputDate = () => {
-  const now = new Date();
-  const offsetMs = now.getTimezoneOffset() * 60000;
-  return new Date(now.getTime() - offsetMs).toISOString().slice(0, 10);
-};
+const inputDate = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Jakarta' });
+const displayDate = new Intl.DateTimeFormat('id-ID', {
+  timeZone: 'Asia/Jakarta', day: 'numeric', month: 'short', year: 'numeric',
+});
 
 const toDateInput = (value) => {
   if (!value) return '';
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return '';
-  const offsetMs = date.getTimezoneOffset() * 60000;
-  return new Date(date.getTime() - offsetMs).toISOString().slice(0, 10);
+  return inputDate.format(date);
 };
 
-const form = useForm({
+const form = useForm(() => ({
   name: '',
   code: '',
   type: 'percentage',
@@ -278,11 +355,11 @@ const form = useForm({
   max_discount: '',
   usage_limit: '',
   per_user_limit: 1,
-  starts_at: todayInputDate(),
+  starts_at: toDateInput(new Date()),
   ends_at: '',
   description: '',
   is_active: true,
-});
+}));
 
 const closeModal = () => {
   showModal.value = false;
@@ -294,7 +371,7 @@ useEscapeKey(() => showModal.value, closeModal);
 
 const resolvedActiveCount = computed(() => {
   if (typeof props.activeCount === 'number') return props.activeCount;
-  return (props.promotions?.data || []).filter(p => p.is_active).length;
+  return (props.promotions?.data || []).filter((p) => p.is_active).length;
 });
 
 const valueFieldLabel = computed(() => {
@@ -307,12 +384,7 @@ const valueFieldLabel = computed(() => {
   return map[form.type] || 'Nilai Diskon';
 });
 
-const formatPrice = (p) => new Intl.NumberFormat('id-ID').format(p || 0);
-
-const formatDate = (d) => {
-  if (!d) return '';
-  return new Date(d).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' });
-};
+const formatDate = (value) => displayDate.format(new Date(value));
 
 const formatPeriod = (start, end) => {
   if (!start && !end) return 'Berlaku seterusnya';
@@ -333,22 +405,7 @@ const formatType = (tp) => {
 
 const openCreateModal = () => {
   editingPromo.value = null;
-  form.clearErrors();
-  form.defaults({
-    name: '',
-    code: '',
-    type: 'percentage',
-    value: 15,
-    min_purchase: 0,
-    max_discount: '',
-    usage_limit: '',
-    per_user_limit: 1,
-    starts_at: todayInputDate(),
-    ends_at: '',
-    description: '',
-    is_active: true,
-  });
-  form.reset();
+  form.resetAndClearErrors();
   showModal.value = true;
 };
 
@@ -386,9 +443,13 @@ const submitPromo = () => {
 };
 
 const toggleActive = (p) => {
-  router.put(route('admin.promotions.update', p.id), {
-    toggle_active: true,
-  }, { preserveScroll: true });
+  router.put(
+    route('admin.promotions.update', p.id),
+    {
+      toggle_active: true,
+    },
+    { preserveScroll: true },
+  );
 };
 
 const deletePromo = (p) => {

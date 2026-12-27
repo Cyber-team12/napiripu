@@ -3,21 +3,23 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Models\Commission;
 use App\Models\Order;
+use App\Models\Payment;
 use App\Models\Product;
 use App\Models\User;
-use App\Models\Commission;
-use App\Models\Payment;
+use App\Services\SalesAnalyticsService;
 use App\Support\SafeCache;
-use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
 
 class DashboardController extends Controller
 {
-    public function index()
+    public function index(SalesAnalyticsService $analytics)
     {
-        $summary = SafeCache::remember(SafeCache::KEY_DASHBOARD, 120, function () {
-            $totalSales = (int) Order::whereIn('status', ['confirmed', 'processing', 'shipped', 'delivered', 'completed'])->sum('total');
+        $now = now('Asia/Jakarta');
+        $ttl = min(120, $now->copy()->addDay()->startOfDay()->timestamp - $now->timestamp);
+        $summary = SafeCache::remember(SafeCache::KEY_DASHBOARD, $ttl, function () use ($analytics, $now) {
+            $totalSales = (int) Order::paid()->sum('total');
 
             $stats = [
                 'total_revenue' => $totalSales,
@@ -25,7 +27,8 @@ class DashboardController extends Controller
                 'pending_orders' => Order::where('status', 'pending')->count(),
                 'total_products' => Product::count(),
                 'total_customers' => User::where('role', 'customer')->count(),
-                'low_stock' => Product::where('stock', '<=', 15)->count(),
+                'low_stock' => Product::lowStock()->count(),
+                'out_of_stock' => Product::where('stock', 0)->count(),
                 'pending_payments' => Payment::where('status', 'pending')->count(),
                 'pending_commissions' => Commission::where('status', 'pending')->count(),
             ];
@@ -36,15 +39,14 @@ class DashboardController extends Controller
                 ->get()
                 ->toArray();
 
-            // 7 days chart data
             $weeklySales = [];
             $dayLabels = ['Min', 'Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab'];
 
             for ($i = 6; $i >= 0; $i--) {
-                $date = now()->subDays($i);
+                $date = $now->copy()->subDays($i)->startOfDay();
                 $dayName = $dayLabels[$date->dayOfWeek];
-                $dayRev = Order::whereDate('created_at', $date->toDateString())
-                    ->whereIn('status', ['confirmed', 'processing', 'shipped', 'delivered', 'completed'])
+                $dayRev = Order::paid()->where('created_at', '>=', $date->copy()->utc())
+                    ->where('created_at', '<', $date->copy()->addDay()->utc())
                     ->sum('total');
                 $weeklySales[] = [
                     'day' => $dayName,
@@ -52,18 +54,10 @@ class DashboardController extends Controller
                 ];
             }
 
-            // Low stock products
-            $lowStockList = Product::where('stock', '<=', 15)
+            $lowStockList = Product::lowStock()
                 ->select('id', 'name', 'stock', 'status')
                 ->orderBy('stock')
                 ->limit(6)
-                ->get()
-                ->toArray();
-
-            // Top 5 products
-            $topProducts = Product::with('category')
-                ->orderByDesc('sold_count')
-                ->limit(5)
                 ->get()
                 ->toArray();
 
@@ -72,7 +66,7 @@ class DashboardController extends Controller
                 'recentOrders' => $recentOrders,
                 'weeklySales' => $weeklySales,
                 'lowStockList' => $lowStockList,
-                'topProducts' => $topProducts,
+                'topProducts' => $analytics->topSellingProducts(),
             ];
         });
 

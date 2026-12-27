@@ -115,7 +115,7 @@ class CommissionController extends Controller
             'total_price' => (int) $validated['total_price'],
             'revision_count' => $revisionCount,
             'max_revisions' => $maxRevisions,
-            'deadline_at' => !empty($validated['deadline_at']) ? $validated['deadline_at'] : null,
+            'deadline_at' => ! empty($validated['deadline_at']) ? $validated['deadline_at'] : null,
             'admin_notes' => filled($validated['admin_notes'] ?? null) ? trim($validated['admin_notes']) : null,
             'result_images' => $keptResults,
         ]);
@@ -128,7 +128,7 @@ class CommissionController extends Controller
     public function destroy(Commission $commission)
     {
         foreach ([$commission->reference_images ?? [], $commission->result_images ?? []] as $group) {
-            if (!is_array($group)) {
+            if (! is_array($group)) {
                 continue;
             }
             foreach ($group as $path) {
@@ -153,8 +153,8 @@ class CommissionController extends Controller
         }
         if (
             str_starts_with($cleanPath, 'commissions/')
-            && !str_contains($cleanPath, '..')
-            && !str_contains($cleanPath, '\\')
+            && ! str_contains($cleanPath, '..')
+            && ! str_contains($cleanPath, '\\')
         ) {
             Storage::disk('local')->delete($cleanPath);
             Storage::disk('public')->delete($cleanPath);

@@ -1,4 +1,4 @@
-/** Valid order statuses matching Admin OrderController validation. */
+// Keep these choices in sync with the admin order form validation.
 export const ORDER_STATUSES = [
   'pending',
   'confirmed',
@@ -10,7 +10,6 @@ export const ORDER_STATUSES = [
   'refunded',
 ];
 
-/** Map order status to its semantic Admin badge class. */
 export function orderStatusBadgeClass(status) {
   const map = {
     pending: 'bdg-wa',

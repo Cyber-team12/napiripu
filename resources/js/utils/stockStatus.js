@@ -1,15 +1,14 @@
-/** Map product stock count to its semantic Admin badge class. */
-export function stockBadgeClass(product) {
-  const threshold = product.low_stock_threshold || 15;
-  if (product.stock === 0) return 'bdg-er';
-  if (product.stock <= threshold) return 'bdg-wa';
-  return 'bdg-ok';
+function stockStatus(product) {
+  const threshold = product.low_stock_threshold ?? 15;
+  if (product.stock === 0) return { badge: 'bdg-er', label: 'Habis' };
+  if (product.stock <= threshold) return { badge: 'bdg-wa', label: 'Menipis' };
+  return { badge: 'bdg-ok', label: 'Aman' };
 }
 
-/** Map product stock count to its Admin status label. */
+export function stockBadgeClass(product) {
+  return stockStatus(product).badge;
+}
+
 export function stockStatusLabel(product) {
-  const threshold = product.low_stock_threshold || 15;
-  if (product.stock === 0) return 'Habis';
-  if (product.stock <= threshold) return 'Menipis';
-  return 'Aman';
+  return stockStatus(product).label;
 }

@@ -31,7 +31,7 @@ class Cart extends Model
      */
     public function totalPrice(): int
     {
-        return $this->cartItems->sum(fn (CartItem $item) => $item->product->price * $item->quantity);
+        return $this->cartItems->sum('subtotal');
     }
 
     /**

@@ -2,7 +2,6 @@
   <AdminLayout title="Verifikasi Pembayaran">
     <Head title="Admin - Pembayaran" />
 
-    <!-- Stat Cards -->
     <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 mb-5">
       <AdminStatCard
         label="Menunggu Verifikasi"
@@ -25,7 +24,6 @@
       />
     </div>
 
-    <!-- Payments Table Card -->
     <div class="card overflow-x-auto">
       <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
         <AdminSectionHeading title="Daftar Pembayaran" :icon="CreditCardIcon" tone="bl" />
@@ -34,7 +32,12 @@
             <FunnelIcon aria-hidden="true" class="w-4 h-4" />
           </span>
           <label for="adm-pay-status" class="sr-only">Filter status pembayaran</label>
-          <select id="adm-pay-status" v-model="filterStatus" @change="applyFilter" class="inp inp-icon !w-full h-[42px] whitespace-nowrap">
+          <select
+            id="adm-pay-status"
+            v-model="filterStatus"
+            @change="applyFilter"
+            class="inp inp-icon !w-full h-[42px] whitespace-nowrap"
+          >
             <option value="">Semua Status</option>
             <option value="pending">Pending</option>
             <option value="paid">Verified / Paid</option>
@@ -63,23 +66,45 @@
             <td>{{ paymentMethodLabel(pay.payment_method) }}</td>
             <td class="font-mono font-bold adm-num">Rp {{ formatPrice(pay.amount) }}</td>
             <td>
-              <span class="bdg" :class="pay.status === 'paid' ? 'bdg-ok' : (pay.status === 'pending' ? 'bdg-wa' : 'bdg-er')">
+              <span
+                class="bdg"
+                :class="pay.status === 'paid' ? 'bdg-ok' : (pay.status === 'pending' ? 'bdg-wa' : 'bdg-er')"
+              >
                 {{ pay.status === 'paid' ? 'Verified' : pay.status }}
               </span>
+              <p
+                v-if="pay.status === 'paid' && pay.order?.status === 'cancelled'"
+                class="mt-1 text-xs text-amber-500"
+              >
+                Pesanan dibatalkan. Periksa pembayaran ini.
+              </p>
             </td>
             <td class="text-sm text-gray-400">{{ formatDate(pay.created_at) }}</td>
             <td>
               <div v-if="pay.status === 'pending'" class="flex items-center gap-2">
-                <button type="button" class="btn-r !py-1.5 !px-3 !text-xs inline-flex items-center gap-1" @click="verifyPayment(pay, 'paid')">
+                <button
+                  type="button"
+                  class="btn-r !py-1.5 !px-3 !text-xs inline-flex items-center gap-1"
+                  @click="verifyPayment(pay, 'paid')"
+                >
                   <CheckIcon aria-hidden="true" class="w-3.5 h-3.5" />
                   <span>Verify</span>
                 </button>
-                <button type="button" class="btn-g !py-1.5 !px-3 !text-xs text-red-500 inline-flex items-center gap-1" @click="verifyPayment(pay, 'failed')">
+                <button
+                  type="button"
+                  class="btn-g !py-1.5 !px-3 !text-xs text-red-500 inline-flex items-center gap-1"
+                  @click="verifyPayment(pay, 'failed')"
+                >
                   <XMarkIcon aria-hidden="true" class="w-3.5 h-3.5" />
                   <span>Reject</span>
                 </button>
               </div>
-              <span v-else-if="pay.status === 'paid'" class="inline-flex items-center gap-1 text-emerald-500 text-xs font-medium" title="Terverifikasi" aria-label="Terverifikasi">
+              <span
+                v-else-if="pay.status === 'paid'"
+                class="inline-flex items-center gap-1 text-emerald-500 text-xs font-medium"
+                title="Terverifikasi"
+                aria-label="Terverifikasi"
+              >
                 <CheckCircleIcon aria-hidden="true" class="w-4 h-4" />
               </span>
               <span v-else class="text-sm text-gray-400">-</span>
@@ -94,7 +119,6 @@
       </table>
     </div>
 
-    <!-- Pagination -->
     <AdminPagination v-if="payments.links?.length > 3" :paginator="payments" />
   </AdminLayout>
 </template>
@@ -118,6 +142,7 @@ import {
   FunnelIcon,
   XMarkIcon,
 } from '@heroicons/vue/24/outline';
+import { formatPriceOrZero as formatPrice, formatDate } from '@/utils/format';
 
 const props = defineProps({
   payments: Object,
@@ -127,13 +152,14 @@ const props = defineProps({
 
 const filterStatus = ref(props.filters?.status || '');
 
-const formatPrice = (p) => new Intl.NumberFormat('id-ID').format(p || 0);
-const formatDate = (d) => new Date(d).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' });
-
 const applyFilter = () => {
-  router.get(route('admin.payments.index'), {
-    status: filterStatus.value || undefined,
-  }, { preserveState: true });
+  router.get(
+    route('admin.payments.index'),
+    {
+      status: filterStatus.value || undefined,
+    },
+    { preserveState: true },
+  );
 };
 
 const verifyPayment = (payment, status) => {

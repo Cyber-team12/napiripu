@@ -21,8 +21,8 @@ class ProductController extends Controller
             $s = $request->search;
             $query->where(function ($q) use ($s) {
                 $q->where('name', 'like', "%{$s}%")
-                  ->orWhere('sku', 'like', "%{$s}%")
-                  ->orWhere('description', 'like', "%{$s}%");
+                    ->orWhere('sku', 'like', "%{$s}%")
+                    ->orWhere('description', 'like', "%{$s}%");
             });
         }
 
@@ -46,9 +46,9 @@ class ProductController extends Controller
 
     public function store(Request $request)
     {
-        $data = $this->validateProductData($request, false);
-        $data['slug'] = Str::slug($data['name']) . '-' . time();
-        $data['sku'] = 'NP-' . strtoupper(Str::random(6));
+        $data = $this->validateProductData($request);
+        $data['slug'] = Str::slug($data['name']).'-'.time();
+        $data['sku'] = 'NP-'.strtoupper(Str::random(6));
 
         $this->handleUploadedImage($request, $data);
 
@@ -60,8 +60,10 @@ class ProductController extends Controller
 
     public function update(Request $request, Product $product)
     {
-        $data = $this->validateProductData($request, true);
-        $data['slug'] = Str::slug($data['name']) . '-' . $product->id;
+        $data = $this->validateProductData($request, $product);
+        if ($data['name'] !== $product->name) {
+            $data['slug'] = Str::slug($data['name']).'-'.$product->id;
+        }
 
         $this->handleUploadedImage($request, $data, $product);
 
@@ -75,14 +77,22 @@ class ProductController extends Controller
     {
         $product->delete();
         SafeCache::forgetStorefrontAndAnalytics();
+
         return back()->with('success', 'Produk berhasil dihapus!');
     }
 
     /**
      * Validate request input and normalize fields to match products table columns.
      */
-    private function validateProductData(Request $request, bool $isUpdate = false): array
+    private function validateProductData(Request $request, ?Product $product = null): array
     {
+        $isUpdate = $product !== null;
+        $variants = $product?->variants ?? [];
+        // Older forms may send only the first label of a multi-variant product.
+        $canEditVariant = $variants === [] || (
+            is_array($variants) && array_is_list($variants) && count($variants) === 1 && is_string($variants[0])
+        );
+
         $validated = $request->validate([
             'name' => 'required|string|max:255',
             'category_id' => 'required|exists:categories,id',
@@ -94,7 +104,7 @@ class ProductController extends Controller
             'status' => 'required|in:active,inactive,draft',
             'is_featured' => 'nullable|boolean',
             'is_flash_sale' => 'nullable|boolean',
-            'variant' => 'nullable|string|max:100',
+            'variant' => $canEditVariant ? 'nullable|string|max:100' : 'exclude',
             'image' => 'nullable|image|mimes:jpeg,jpg,png,webp,gif|max:5120',
         ]);
 
@@ -106,15 +116,15 @@ class ProductController extends Controller
             'status' => $validated['status'],
         ];
 
-        if (!$isUpdate || $request->exists('description')) {
+        if (! $isUpdate || $request->exists('description')) {
             $data['description'] = $validated['description'] ?? null;
         }
-        if (!$isUpdate || $request->exists('sale_price')) {
-            $data['sale_price'] = (!empty($validated['sale_price']) && (int) $validated['sale_price'] > 0)
+        if (! $isUpdate || $request->exists('sale_price')) {
+            $data['sale_price'] = (! empty($validated['sale_price']) && (int) $validated['sale_price'] > 0)
                 ? (int) $validated['sale_price']
                 : null;
         }
-        if (!$isUpdate || $request->exists('weight')) {
+        if (! $isUpdate || $request->exists('weight')) {
             $numericWeight = isset($validated['weight'])
                 ? (int) filter_var($validated['weight'], FILTER_SANITIZE_NUMBER_INT)
                 : 0;
@@ -126,8 +136,8 @@ class ProductController extends Controller
         if ($request->has('is_flash_sale')) {
             $data['is_flash_sale'] = $request->boolean('is_flash_sale');
         }
-        if ($request->has('variant')) {
-            $data['variants'] = filled($validated['variant'] ?? null)
+        if (array_key_exists('variant', $validated)) {
+            $data['variants'] = filled($validated['variant'])
                 ? [trim($validated['variant'])]
                 : null;
         }
@@ -140,7 +150,7 @@ class ProductController extends Controller
      */
     private function handleUploadedImage(Request $request, array &$data, ?Product $existingProduct = null): void
     {
-        if (!$request->hasFile('image')) {
+        if (! $request->hasFile('image')) {
             return;
         }
 
@@ -154,7 +164,7 @@ class ProductController extends Controller
         }
 
         $storedRelative = $request->file('image')->store('products', 'public');
-        $data['images'] = ['storage/' . $storedRelative];
+        $data['images'] = ['storage/'.$storedRelative];
         $data['thumbnail'] = $storedRelative;
     }
 }

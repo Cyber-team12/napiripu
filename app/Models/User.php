@@ -15,12 +15,13 @@ class User extends Authenticatable
         'address', 'city', 'province', 'postal_code', 'locale',
     ];
 
-    protected $hidden = ['password', 'remember_token'];
+    protected $hidden = ['password', 'remember_token', 'notifications_read_at'];
 
     protected function casts(): array
     {
         return [
             'email_verified_at' => 'datetime',
+            'notifications_read_at' => 'datetime',
             'password' => 'hashed',
         ];
     }

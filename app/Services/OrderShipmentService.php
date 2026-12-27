@@ -6,11 +6,21 @@ use App\Models\Cart;
 use App\Models\Order;
 use App\Models\Shipment;
 use App\Support\SafeCache;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
+use RuntimeException;
 
 class OrderShipmentService
 {
     public const DEFAULT_ITEM_WEIGHT_GRAMS = 250;
+
+    private const FALLBACK_SERVICES = [
+        'jne' => ['service' => 'reg', 'duration' => '2 - 3 hari', 'price' => 15000],
+        'jnt' => ['service' => 'ez', 'duration' => '2 - 3 hari', 'price' => 12000],
+        'sicepat' => ['service' => 'reg', 'duration' => '1 - 2 hari', 'price' => 13000],
+        'anteraja' => ['service' => 'reg', 'duration' => '2 - 3 hari', 'price' => 11000],
+    ];
 
     public const COURIERS = [
         'jne' => 'JNE Express',
@@ -35,9 +45,7 @@ class OrderShipmentService
         'returned' => 'Dikembalikan (Retur)',
     ];
 
-    public function __construct(private readonly ?BiteshipService $biteship = null)
-    {
-    }
+    public function __construct(private readonly ?BiteshipService $biteship = null) {}
 
     protected function biteshipClient(): BiteshipService
     {
@@ -55,6 +63,34 @@ class OrderShipmentService
             ->map(fn (string $name, string $code) => ['code' => $code, 'name' => $name])
             ->values()
             ->all();
+    }
+
+    public static function fallbackCouriers(): array
+    {
+        $options = [];
+        foreach (self::FALLBACK_SERVICES as $courier => $rate) {
+            $options[] = [
+                'key' => $courier.'-'.$rate['service'],
+                'courier_code' => $courier,
+                'courier_name' => self::COURIERS[$courier],
+                'courier_service_code' => $rate['service'],
+                'courier_service_name' => strtoupper($rate['service']),
+                'duration' => $rate['duration'],
+                'price' => $rate['price'],
+            ];
+        }
+
+        return $options;
+    }
+
+    public static function fallbackPrice(string $courier): int
+    {
+        // POS can be selected from a live quote but is not a default checkout option.
+        if ($courier === 'pos') {
+            return 10000;
+        }
+
+        return self::FALLBACK_SERVICES[$courier]['price'] ?? self::FALLBACK_SERVICES['jne']['price'];
     }
 
     /**
@@ -88,7 +124,7 @@ class OrderShipmentService
      */
     public function calculateCartWeight(?Cart $cart): int
     {
-        if (!$cart) {
+        if (! $cart) {
             return self::DEFAULT_ITEM_WEIGHT_GRAMS;
         }
 
@@ -103,18 +139,27 @@ class OrderShipmentService
         return max(self::DEFAULT_ITEM_WEIGHT_GRAMS, $totalWeight);
     }
 
-    /**
-     * Idempotently create a shipment row for an order if it does not exist yet.
-     */
+    private function assertCanManageShipment(Order $order): void
+    {
+        if (! $order->hasConfirmedPayment()) {
+            throw ValidationException::withMessages([
+                'order_id' => 'Pengiriman hanya bisa diproses untuk pesanan yang masih berlaku dan sudah lunas.',
+            ]);
+        }
+    }
+
     public function ensureShipmentForOrder(Order $order, array $overrides = []): Shipment
     {
         return DB::transaction(function () use ($order, $overrides) {
+            $order = Order::whereKey($order->id)->lockForUpdate()->firstOrFail();
+            $this->assertCanManageShipment($order);
+
             $existing = Shipment::where('order_id', $order->id)
                 ->lockForUpdate()
                 ->first();
 
             if ($existing) {
-                if (!empty($overrides['update_if_exists'])) {
+                if (! empty($overrides['update_if_exists'])) {
                     return $this->updateShipment($existing, $overrides);
                 }
 
@@ -153,7 +198,7 @@ class OrderShipmentService
                 'courier_service' => $courierService,
                 'tracking_number' => $trackingNumber,
                 'origin_postal_code' => $this->normalizeNullableString($overrides['origin_postal_code'] ?? config('services.biteship.origin_postal_code')),
-                'destination_area_id' => $this->normalizeNullableString($overrides['destination_area_id'] ?? null),
+                'destination_area_id' => $this->normalizeNullableString($overrides['destination_area_id'] ?? $order->shipping_area_id),
                 'shipping_cost' => $shippingCost,
                 'weight' => $weight,
                 'estimated_days' => isset($overrides['estimated_days']) ? (int) $overrides['estimated_days'] : null,
@@ -164,7 +209,7 @@ class OrderShipmentService
                 'notes' => $this->normalizeNullableString($overrides['notes'] ?? null),
             ]);
 
-            $this->syncOrderWithShipment($order, $shipment, !empty($overrides['promote_order']));
+            $this->syncOrderWithShipment($order, $shipment, ! empty($overrides['promote_order']));
 
             return $shipment;
         });
@@ -175,19 +220,35 @@ class OrderShipmentService
      */
     public function bookWithBiteship(Order $order, array $overrides = []): Shipment
     {
+        // Keep the 15-second HTTP request outside a database transaction. All workers share cache_locks.
+        $lock = Cache::store('database')->lock('biteship:booking:'.$order->id, 60);
+        $booking = $lock->get(fn () => $this->submitBooking($order, $overrides));
+        if ($booking === false) {
+            throw new RuntimeException('Booking Biteship untuk pesanan ini sedang diproses.');
+        }
+
+        return $booking;
+    }
+
+    private function submitBooking(Order $order, array $overrides): Shipment
+    {
         $shipment = $this->ensureShipmentForOrder($order, [
             ...$overrides,
             'promote_order' => true,
-            'update_if_exists' => !empty($overrides),
+            'update_if_exists' => ! empty($overrides),
         ]);
 
-        if (!empty($shipment->biteship_order_id)) {
+        if (! empty($shipment->biteship_order_id)) {
             return $this->syncTrackingFromBiteship($shipment);
         }
 
         $response = $this->biteshipClient()->createOrder($order->fresh(['items.product', 'user', 'shipment']), $overrides);
         $courier = is_array($response['courier'] ?? null) ? $response['courier'] : [];
         $biteshipOrderId = $this->normalizeNullableString($response['id'] ?? null);
+        if ($biteshipOrderId === null) {
+            throw new RuntimeException('ID booking belum diterima. Periksa pesanan di Biteship sebelum mencoba lagi.');
+        }
+
         $waybill = $this->normalizeNullableString($courier['waybill_id'] ?? null);
 
         $defaultNote = $waybill
@@ -207,7 +268,7 @@ class OrderShipmentService
             'status' => $this->biteshipClient()->mapStatus($response['status'] ?? 'confirmed'),
             'history' => is_array($courier['history'] ?? null) ? $courier['history'] : [],
             'raw' => $response,
-        ], $defaultNote);
+        ], $defaultNote, isBooking: true);
     }
 
     /**
@@ -268,20 +329,14 @@ class OrderShipmentService
                 return true;
             });
 
-        if (!$shipment) {
+        if (! $shipment) {
             return null;
         }
 
         $rawStatus = $this->normalizeNullableString($payload['status'] ?? null);
-        $requestedStatus = $rawStatus !== null
+        $mappedStatus = $rawStatus !== null
             ? $this->biteshipClient()->mapStatus($rawStatus)
             : $shipment->status;
-        $mappedStatus = $this->preventStatusRegression($shipment->status, $requestedStatus);
-
-        // Ignore stale webhook events instead of adding duplicate history or lowering a terminal state.
-        if ($requestedStatus !== $shipment->status && $mappedStatus === $shipment->status) {
-            return $shipment->fresh();
-        }
 
         $event = (string) ($payload['event'] ?? 'order.status');
 
@@ -289,7 +344,7 @@ class OrderShipmentService
             'order.waybill_id' => $waybillId
                 ? "Nomor resi resmi diterbitkan oleh kurir: {$waybillId}."
                 : 'Nomor resi pengiriman diperbarui via Biteship.',
-            default => "Update webhook Biteship: " . (self::STATUS_LABELS[$mappedStatus] ?? $mappedStatus) . '.',
+            default => 'Update webhook Biteship: '.(self::STATUS_LABELS[$mappedStatus] ?? $mappedStatus).'.',
         };
 
         return $this->applyBiteshipTrackingSnapshot($shipment, [
@@ -313,7 +368,7 @@ class OrderShipmentService
             return 'returned';
         }
 
-        if ($currentStatus === 'in_transit' && $incomingStatus === 'pending') {
+        if ($currentStatus === 'in_transit' && in_array($incomingStatus, ['pending', 'picked_up'], true)) {
             return 'in_transit';
         }
 
@@ -331,10 +386,8 @@ class OrderShipmentService
     {
         return DB::transaction(function () use ($shipment, $data) {
             /** @var Shipment $locked */
-            $locked = Shipment::whereKey($shipment->id)
-                ->with('order')
-                ->lockForUpdate()
-                ->firstOrFail();
+            $locked = $this->lockShipmentWithOrder($shipment);
+            $this->assertCanManageShipment($locked->order);
 
             $oldStatus = $locked->status;
             $oldTracking = $locked->tracking_number;
@@ -380,7 +433,7 @@ class OrderShipmentService
                     $newStatus === 'in_transit' => "Paket dalam perjalanan menuju alamat tujuan ({$courierName}).",
                     $newStatus === 'delivered' => 'Paket telah diterima di alamat tujuan.',
                     $newStatus === 'returned' => 'Paket dikembalikan ke pengirim.',
-                    default => "Status pengiriman diperbarui ke " . (self::STATUS_LABELS[$newStatus] ?? $newStatus) . '.',
+                    default => 'Status pengiriman diperbarui ke '.(self::STATUS_LABELS[$newStatus] ?? $newStatus).'.',
                 };
 
                 $history[] = [
@@ -414,16 +467,34 @@ class OrderShipmentService
         });
     }
 
-    private function applyBiteshipTrackingSnapshot(Shipment $shipment, array $snapshot, ?string $fallbackNote = null): Shipment
+    private function lockShipmentWithOrder(Shipment $shipment): Shipment
     {
-        return DB::transaction(function () use ($shipment, $snapshot, $fallbackNote) {
-            /** @var Shipment $locked */
-            $locked = Shipment::whereKey($shipment->id)
-                ->with('order')
-                ->lockForUpdate()
-                ->firstOrFail();
+        // Payment confirmation also locks the order before touching its shipment.
+        $order = Order::whereKey($shipment->order_id)->lockForUpdate()->firstOrFail();
 
-            $newStatus = $snapshot['status'] ?? $locked->status;
+        return $order->shipment()->whereKey($shipment->id)->lockForUpdate()->firstOrFail()
+            ->setRelation('order', $order);
+    }
+
+    private function applyBiteshipTrackingSnapshot(
+        Shipment $shipment, array $snapshot, ?string $fallbackNote = null, bool $isBooking = false
+    ): Shipment {
+        return DB::transaction(function () use ($shipment, $snapshot, $fallbackNote, $isBooking) {
+            /** @var Shipment $locked */
+            $locked = $this->lockShipmentWithOrder($shipment);
+            // A webhook may have advanced the shipment while the tracking request was in flight.
+            $requestedStatus = $snapshot['status'] ?? $locked->status;
+            $newStatus = $this->preventStatusRegression($locked->status, $requestedStatus);
+            if ($newStatus !== $requestedStatus) {
+                if (! $isBooking) {
+                    return $locked;
+                }
+
+                // Save the new booking identifiers without appending the older status to the timeline.
+                $snapshot['history'] = [];
+                $fallbackNote = null;
+            }
+
             $courierCode = strtolower(trim((string) ($snapshot['courier_code'] ?? $locked->courier_code ?: 'jne')));
             $courierName = $this->resolveCourierName($courierCode);
             $courierService = $this->normalizeNullableString($snapshot['courier_service'] ?? null)
@@ -484,7 +555,7 @@ class OrderShipmentService
         $biteshipClient = $this->biteshipClient();
         $indexed = [];
         foreach ($existing as $entry) {
-            $key = ($entry['status'] ?? '') . '|' . ($entry['note'] ?? '') . '|' . ($entry['updated_at'] ?? '');
+            $key = ($entry['status'] ?? '').'|'.($entry['note'] ?? '').'|'.($entry['updated_at'] ?? '');
             $indexed[$key] = true;
         }
 
@@ -495,7 +566,7 @@ class OrderShipmentService
             $updatedAt = (string) ($remote['updated_at'] ?? now()->toIso8601String());
             $key = "{$mapped}|{$note}|{$updatedAt}";
 
-            if (!isset($indexed[$key])) {
+            if (! isset($indexed[$key])) {
                 $existing[] = [
                     'status' => $mapped,
                     'label' => self::STATUS_LABELS[$mapped] ?? ucfirst($mapped),
@@ -508,7 +579,7 @@ class OrderShipmentService
             }
         }
 
-        if (!$addedRemote && $fallbackNote !== null) {
+        if (! $addedRemote && $fallbackNote !== null) {
             $lastNote = end($existing)['note'] ?? null;
             if ($lastNote !== $fallbackNote) {
                 $existing[] = [
@@ -526,6 +597,10 @@ class OrderShipmentService
 
     private function syncOrderWithShipment(Order $order, Shipment $shipment, bool $promoteConfirmed): void
     {
+        if (in_array($order->status, ['completed', 'delivered'], true) || ! $order->hasConfirmedPayment()) {
+            return;
+        }
+
         $orderUpdates = [
             'shipping_courier' => $shipment->courier_code,
             'shipping_service' => $shipment->courier_service,

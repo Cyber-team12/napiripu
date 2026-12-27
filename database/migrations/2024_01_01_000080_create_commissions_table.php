@@ -21,7 +21,7 @@ return new class extends Migration
             $table->unsignedBigInteger('base_price');
             $table->unsignedBigInteger('total_price');
             $table->enum('status', [
-                'pending', 'accepted', 'in_progress', 'revision', 'completed', 'cancelled'
+                'pending', 'accepted', 'in_progress', 'revision', 'completed', 'cancelled',
             ])->default('pending');
             $table->json('result_images')->nullable();
             $table->unsignedTinyInteger('revision_count')->default(0);

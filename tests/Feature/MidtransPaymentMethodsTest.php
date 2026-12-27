@@ -9,11 +9,14 @@ use App\Models\Order;
 use App\Models\OrderItem;
 use App\Models\Payment;
 use App\Models\Product;
+use App\Models\Promotion;
 use App\Models\User;
+use App\Services\MidtransService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\Request as HttpClientRequest;
 use Illuminate\Support\Facades\Http;
 use Inertia\Testing\AssertableInertia;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
 class MidtransPaymentMethodsTest extends TestCase
@@ -37,7 +40,7 @@ class MidtransPaymentMethodsTest extends TestCase
     {
         return User::create([
             'name' => 'Siti Customer',
-            'email' => uniqid('cust_') . '@example.com',
+            'email' => uniqid('cust_').'@example.com',
             'password' => 'password123',
             'role' => 'customer',
             'phone' => '081234567890',
@@ -59,13 +62,64 @@ class MidtransPaymentMethodsTest extends TestCase
 
         return Product::create([
             'category_id' => $category->id,
-            'name' => 'SVT Keychain ' . uniqid(),
-            'slug' => 'svt-keychain-' . uniqid(),
+            'name' => 'SVT Keychain '.uniqid(),
+            'slug' => 'svt-keychain-'.uniqid(),
             'price' => 75000,
             'stock' => $stock,
             'weight' => 250,
             'status' => 'active',
         ]);
+    }
+
+    public static function failedCharges(): array
+    {
+        return [
+            'empty response' => ['qris', [], 200],
+            'missing transaction reference' => ['bca_va', ['status_code' => '201'], 201],
+            'declined without a transaction status' => ['bca_va', ['status_code' => '202', 'transaction_id' => 'tx-denied'], 200],
+            'failed transaction' => ['qris', ['status_code' => '201', 'transaction_id' => 'tx-test', 'transaction_status' => 'failure'], 201],
+            'gateway unavailable' => ['bca_va', ['status_code' => '503'], 503],
+        ];
+    }
+
+    #[DataProvider('failedCharges')]
+    public function test_failed_charge_keeps_cart_stock_and_promo_quota(string $method, array $body, int $status): void
+    {
+        config(['services.biteship.api_key' => '']);
+        Http::preventStrayRequests();
+        Http::fake(['https://api.sandbox.midtrans.com/v2/charge' => Http::response($body, $status)]);
+        $customer = $this->createCustomer();
+        $product = $this->createProduct(2);
+        $cart = $customer->cart()->create();
+        $cart->items()->create(['product_id' => $product->id, 'price' => 75000, 'quantity' => 2]);
+        $promo = Promotion::create([
+            'name' => 'Promo test', 'code' => 'SAVE', 'type' => 'fixed', 'value' => 5000, 'usage_limit' => 1,
+        ]);
+
+        $this->actingAs($customer)->post(route('checkout.store'), [
+            'shipping_name' => $customer->name, 'shipping_phone' => $customer->phone,
+            'shipping_address' => $customer->address, 'shipping_city' => $customer->city,
+            'shipping_province' => $customer->province, 'shipping_postal_code' => $customer->postal_code,
+            'shipping_courier' => 'jne', 'shipping_service' => 'reg',
+            'payment_method' => $method, 'promo_code' => 'SAVE',
+        ])->assertSessionHas('error')->assertSessionMissing('success');
+
+        Http::assertSentCount(1);
+        $this->assertDatabaseCount('orders', 0);
+        $this->assertDatabaseCount('order_items', 0);
+        $this->assertDatabaseCount('payments', 0);
+        $this->assertSame(2, $cart->items()->sole()->quantity);
+        $this->assertSame(2, $product->refresh()->stock);
+        $this->assertSame(0, $product->sold_count);
+        $this->assertSame(0, $promo->refresh()->usage_count);
+    }
+
+    public function test_qris_supports_the_second_version_of_the_qr_image_action(): void
+    {
+        $url = 'https://api.sandbox.midtrans.com/v4/qris/example/qr-code';
+        $this->assertSame($url, app(MidtransService::class)->extractQrCodeUrl([
+            'actions' => [['name' => 'generate-qr-code-v2', 'method' => 'GET', 'url' => $url]],
+        ]));
     }
 
     public function test_customer_can_checkout_with_bca_virtual_account_and_view_va_number(): void
@@ -134,6 +188,7 @@ class MidtransPaymentMethodsTest extends TestCase
                 return false;
             }
             $data = $req->data();
+
             return ($data['payment_type'] ?? null) === 'bank_transfer'
                 && ($data['bank_transfer']['bank'] ?? null) === 'bca'
                 && ($data['custom_expiry']['unit'] ?? null) === 'minute'
@@ -193,7 +248,7 @@ class MidtransPaymentMethodsTest extends TestCase
         $grossAmount = '87000.00';
         $statusCode = '200';
         $serverKey = 'SB-Mid-server-test-key';
-        $signatureKey = hash('sha512', $order->order_number . $statusCode . $grossAmount . $serverKey);
+        $signatureKey = hash('sha512', $order->order_number.$statusCode.$grossAmount.$serverKey);
 
         $this->postJson(route('midtrans.webhook'), [
             'order_id' => $order->order_number,
@@ -299,14 +354,21 @@ class MidtransPaymentMethodsTest extends TestCase
             'expired_at' => now()->addMinutes(19),
         ]);
 
-        Http::fake([
-            'https://api.sandbox.midtrans.com/v2/NP-BCAVACHK/status' => Http::response([
+        Http::preventStrayRequests();
+        Http::fakeSequence('https://api.sandbox.midtrans.com/v2/NP-BCAVACHK/status')
+            ->push(['status_code' => '404', 'status_message' => 'Transaction not found'])
+            ->push([
                 'status_code' => '200',
                 'transaction_status' => 'settlement',
                 'transaction_id' => 'mid-va-chk-1',
                 'payment_type' => 'bank_transfer',
-            ], 200),
-        ]);
+            ]);
+
+        $this->actingAs($customer)->postJson(route('orders.check-payment', $order))
+            ->assertUnprocessable()
+            ->assertJsonPath('success', false)
+            ->assertJsonPath('payment_status', 'pending');
+        $this->assertNull($order->fresh()->shipment);
 
         $this->actingAs($customer)
             ->postJson(route('orders.check-payment', $order))

@@ -23,7 +23,7 @@ class RedisCacheAndCartTest extends TestCase
     {
         return User::create([
             'name' => $role === 'admin' ? 'Admin Tester' : 'Customer Tester',
-            'email' => uniqid($role . '_') . '@example.com',
+            'email' => uniqid($role.'_').'@example.com',
             'password' => 'secret1234',
             'role' => $role,
             'phone' => '081234567890',
@@ -38,7 +38,7 @@ class RedisCacheAndCartTest extends TestCase
     {
         return Category::first() ?? Category::create([
             'name' => 'Merchandise',
-            'slug' => 'merchandise-' . uniqid(),
+            'slug' => 'merchandise-'.uniqid(),
             'is_active' => true,
             'sort_order' => 1,
         ]);
@@ -49,7 +49,7 @@ class RedisCacheAndCartTest extends TestCase
         return Product::create([
             'category_id' => $category->id,
             'name' => $name,
-            'slug' => 'product-' . uniqid(),
+            'slug' => 'product-'.uniqid(),
             'price' => 55000,
             'stock' => 15,
             'weight' => $weight,
@@ -69,8 +69,7 @@ class RedisCacheAndCartTest extends TestCase
         ]);
 
         $response->assertRedirect();
-        $response->assertSessionHas('success', fn (string $message) =>
-            str_contains($message, 'BTS TinyTAN Keychain')
+        $response->assertSessionHas('success', fn (string $message) => str_contains($message, 'BTS TinyTAN Keychain')
             && str_contains($message, '(2x)')
             && str_contains($message, 'keranjang')
         );
@@ -239,6 +238,7 @@ class RedisCacheAndCartTest extends TestCase
         $calls = 0;
         $result = SafeCache::remember('resilience:key', 60, function () use (&$calls) {
             $calls++;
+
             return 'fallback-ok';
         });
 

@@ -15,7 +15,7 @@ return new class extends Migration
             $table->string('courier_service')->nullable();
             $table->string('tracking_number')->nullable();
             $table->enum('status', [
-                'pending', 'picked_up', 'in_transit', 'delivered', 'returned'
+                'pending', 'picked_up', 'in_transit', 'delivered', 'returned',
             ])->default('pending');
             $table->unsignedBigInteger('shipping_cost')->default(0);
             $table->unsignedInteger('estimated_days')->nullable();

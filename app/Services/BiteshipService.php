@@ -73,7 +73,7 @@ class BiteshipService
             return [];
         }
 
-        $cacheKey = 'biteship:areas:' . md5(strtolower($cleanQuery));
+        $cacheKey = 'biteship:areas:'.md5(strtolower($cleanQuery));
 
         return SafeCache::remember($cacheKey, 86400, function () use ($cleanQuery) {
             $data = $this->request('get', '/maps/areas', [
@@ -140,7 +140,7 @@ class BiteshipService
             'items' => array_map(fn (array $i) => [$i['weight'], $i['quantity'], $i['value']], $payload['items']),
         ]));
 
-        return SafeCache::remember('biteship:rates:' . $rateSignature, 600, function () use ($payload) {
+        return SafeCache::remember('biteship:rates:'.$rateSignature, 600, function () use ($payload) {
             $data = $this->request('post', '/rates/couriers', $payload);
 
             return collect($data['pricing'] ?? [])
@@ -234,19 +234,19 @@ class BiteshipService
      */
     public function fetchShipmentTracking(Shipment $shipment): array
     {
-        if (!empty($shipment->biteship_tracking_id)) {
-            $data = $this->request('get', '/trackings/' . urlencode((string) $shipment->biteship_tracking_id));
+        if (! empty($shipment->biteship_tracking_id)) {
+            $data = $this->request('get', '/trackings/'.urlencode((string) $shipment->biteship_tracking_id));
 
             return $this->normalizeTrackingPayload($data);
         }
 
-        if (!empty($shipment->biteship_order_id)) {
-            $data = $this->request('get', '/orders/' . urlencode((string) $shipment->biteship_order_id));
+        if (! empty($shipment->biteship_order_id)) {
+            $data = $this->request('get', '/orders/'.urlencode((string) $shipment->biteship_order_id));
 
             return $this->normalizeOrderAsTracking($data);
         }
 
-        if (!empty($shipment->tracking_number) && !empty($shipment->courier_code)) {
+        if (! empty($shipment->tracking_number) && ! empty($shipment->courier_code)) {
             $waybill = urlencode((string) $shipment->tracking_number);
             $courier = urlencode(strtolower((string) $shipment->courier_code));
             $data = $this->request('get', "/trackings/{$waybill}/couriers/{$courier}");
@@ -296,7 +296,7 @@ class BiteshipService
     private function request(string $method, string $path, array $payload = []): array
     {
         $client = $this->client();
-        $url = $this->baseUrl() . $path;
+        $url = $this->baseUrl().$path;
 
         $response = match (strtolower($method)) {
             'get' => $client->get($url, $payload),
@@ -332,7 +332,7 @@ class BiteshipService
      */
     private function normalizeRateItems(array $params): array
     {
-        if (!empty($params['items']) && is_array($params['items'])) {
+        if (! empty($params['items']) && is_array($params['items'])) {
             return collect($params['items'])
                 ->map(fn (array $item) => [
                     'name' => Str::limit((string) ($item['name'] ?? 'K-Pop Merchandise'), 100, ''),
@@ -367,7 +367,7 @@ class BiteshipService
     {
         if ($order->items->isEmpty()) {
             return [[
-                'name' => 'Order ' . $order->order_number,
+                'name' => 'Order '.$order->order_number,
                 'description' => 'NAPIRIPU Merchandise',
                 'value' => max(1, (int) $order->subtotal ?: 50000),
                 'length' => 20,
@@ -411,7 +411,7 @@ class BiteshipService
             return 1;
         }
 
-        if (preg_match_all('/\d+/', $text, $matches) && !empty($matches[0])) {
+        if (preg_match_all('/\d+/', $text, $matches) && ! empty($matches[0])) {
             return max(1, (int) max(array_map('intval', $matches[0])));
         }
 

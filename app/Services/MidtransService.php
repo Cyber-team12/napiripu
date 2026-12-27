@@ -16,7 +16,7 @@ class MidtransService
      */
     public function isConfigured(): bool
     {
-        return !empty(config('services.midtrans.server_key'));
+        return ! empty(config('services.midtrans.server_key'));
     }
 
     /**
@@ -94,12 +94,14 @@ class MidtransService
             ->acceptJson()
             ->asJson()
             ->timeout(15)
-            ->post($this->baseUrl() . '/v2/charge', $payload);
+            ->post($this->baseUrl().'/v2/charge', $payload);
 
         $data = $response->json() ?? [];
         $statusCode = (int) ($data['status_code'] ?? $response->status());
 
-        if ($response->failed() || $statusCode >= 300) {
+        if (! $response->successful() || ! in_array($statusCode, [200, 201], true)
+            || ! is_string($data['transaction_id'] ?? null) || trim($data['transaction_id']) === ''
+            || in_array($data['transaction_status'] ?? null, ['cancel', 'deny', 'expire', 'failure'], true)) {
             $message = $data['status_message'] ?? $defaultError;
             throw new RuntimeException("Midtrans error ({$statusCode}): {$message}");
         }
@@ -120,10 +122,15 @@ class MidtransService
         $response = Http::withBasicAuth($serverKey, '')
             ->acceptJson()
             ->timeout(10)
-            ->get($this->baseUrl() . '/v2/' . urlencode($orderNumber) . '/status');
+            ->get($this->baseUrl().'/v2/'.urlencode($orderNumber).'/status');
 
         $data = $response->json() ?? [];
-        if ($response->failed()) {
+        $statusCode = (int) ($data['status_code'] ?? $response->status());
+        $transactionStatus = $data['transaction_status'] ?? null;
+        // A successful status lookup can report a transaction that already expired.
+        $expired = $statusCode === 407 && $transactionStatus === 'expire';
+        if (! $response->successful() || (! $expired && ($statusCode < 200 || $statusCode >= 300))
+            || ! is_string($transactionStatus) || trim($transactionStatus) === '') {
             $message = $data['status_message'] ?? 'Gagal memeriksa status transaksi Midtrans.';
             throw new RuntimeException($message);
         }
@@ -146,7 +153,7 @@ class MidtransService
             return false;
         }
 
-        $expected = hash('sha512', $orderId . $statusCode . $grossAmount . $serverKey);
+        $expected = hash('sha512', $orderId.$statusCode.$grossAmount.$serverKey);
 
         return hash_equals($expected, $signatureKey);
     }
@@ -157,12 +164,12 @@ class MidtransService
     public function extractQrCodeUrl(?array $midtransResponse): ?string
     {
         $actions = $midtransResponse['actions'] ?? [];
-        if (!is_array($actions)) {
+        if (! is_array($actions)) {
             return null;
         }
 
         foreach ($actions as $action) {
-            if (($action['name'] ?? null) === 'generate-qr-code' && !empty($action['url'])) {
+            if (in_array($action['name'] ?? null, ['generate-qr-code', 'generate-qr-code-v2'], true) && ! empty($action['url'])) {
                 return $action['url'];
             }
         }
@@ -176,19 +183,19 @@ class MidtransService
     public function extractBcaVaNumber(?array $midtransResponse): ?string
     {
         $vaNumbers = $midtransResponse['va_numbers'] ?? [];
-        if (!is_array($vaNumbers)) {
+        if (! is_array($vaNumbers)) {
             return null;
         }
 
         foreach ($vaNumbers as $entry) {
-            if (($entry['bank'] ?? null) === 'bca' && !empty($entry['va_number'])) {
+            if (($entry['bank'] ?? null) === 'bca' && ! empty($entry['va_number'])) {
                 return (string) $entry['va_number'];
             }
         }
 
         $firstVa = $vaNumbers[0]['va_number'] ?? null;
 
-        return !empty($firstVa) ? (string) $firstVa : null;
+        return ! empty($firstVa) ? (string) $firstVa : null;
     }
 
     /**
@@ -200,7 +207,7 @@ class MidtransService
 
         foreach ($order->items as $item) {
             $details[] = [
-                'id' => 'PROD-' . $item->product_id,
+                'id' => 'PROD-'.$item->product_id,
                 'price' => (int) $item->price,
                 'quantity' => (int) $item->quantity,
                 'name' => Str::limit((string) $item->product_name, 50, ''),
@@ -212,7 +219,7 @@ class MidtransService
                 'id' => 'SHIPPING',
                 'price' => (int) $order->shipping_cost,
                 'quantity' => 1,
-                'name' => Str::limit('Ongkos Kirim (' . strtoupper((string) $order->shipping_courier) . ')', 50, ''),
+                'name' => Str::limit('Ongkos Kirim ('.strtoupper((string) $order->shipping_courier).')', 50, ''),
             ];
         }
 
@@ -231,7 +238,7 @@ class MidtransService
                 'id' => $order->order_number,
                 'price' => (int) $order->total,
                 'quantity' => 1,
-                'name' => 'Pesanan ' . $order->order_number,
+                'name' => 'Pesanan '.$order->order_number,
             ]];
         }
 

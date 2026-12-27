@@ -2,8 +2,8 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\Product;
 use App\Models\Category;
+use App\Models\Product;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 
@@ -24,7 +24,7 @@ class ProductController extends Controller
             $params['search'] = $request->search;
         }
 
-        return redirect()->to(route('home', $params) . '#catalog');
+        return redirect()->to(route('home', $params).'#catalog');
     }
 
     public function show(Product $product)

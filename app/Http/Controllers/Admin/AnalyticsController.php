@@ -17,7 +17,7 @@ class AnalyticsController extends Controller
         $startDate = $filters['start_date'] ?? null;
         $endDate = $filters['end_date'] ?? null;
 
-        if (!$startDate && !$endDate) {
+        if (! $startDate && ! $endDate) {
             $analytics = SafeCache::remember(
                 SafeCache::KEY_ANALYTICS,
                 300,
@@ -52,7 +52,7 @@ class AnalyticsController extends Controller
             ->setPaper('a4', 'portrait');
 
         $suffix = ($startDate || $endDate)
-            ? ($startDate ?: 'awal') . '-sd-' . ($endDate ?: 'sekarang')
+            ? ($startDate ?: 'awal').'-sd-'.($endDate ?: 'sekarang')
             : now('Asia/Jakarta')->format('Ymd-His');
 
         return $pdf->download("laporan-omset-penjualan-{$suffix}.pdf");

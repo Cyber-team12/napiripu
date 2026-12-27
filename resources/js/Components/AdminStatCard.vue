@@ -4,7 +4,11 @@
     <div class="flex items-start justify-between gap-3">
       <div class="min-w-0 flex-1">
         <p class="stat-label leading-snug break-words">{{ label }}</p>
-        <p class="font-display font-bold mt-1.5 leading-tight" :class="valueClass" :title="title || undefined">
+        <p
+          class="font-display font-bold mt-1.5 leading-tight"
+          :class="valueClass"
+          :title="title || undefined"
+        >
           <slot>{{ value }}</slot>
         </p>
         <div v-if="$slots.hint || hint" class="text-xs text-gray-400 mt-1.5">
@@ -24,6 +28,7 @@
 
 <script setup>
 import { computed } from 'vue';
+import { adminBadgeClass } from '@/utils/adminBadge';
 
 const props = defineProps({
   label: { type: String, required: true },
@@ -35,15 +40,5 @@ const props = defineProps({
   title: { type: String, default: '' },
 });
 
-const toneMap = {
-  bl: 'bdg-bl',
-  ok: 'bdg-ok',
-  wa: 'bdg-wa',
-  er: 'bdg-er',
-  pk: 'bdg-pk',
-  in: 'bdg-in',
-  pu: 'bdg-pu',
-};
-
-const toneClass = computed(() => toneMap[props.tone] || 'bdg-bl');
+const toneClass = computed(() => adminBadgeClass(props.tone));
 </script>

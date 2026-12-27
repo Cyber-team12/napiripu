@@ -58,7 +58,7 @@ class SafeZiggy
                     return true;
                 }
 
-                if (!$isAuthenticated) {
+                if (! $isAuthenticated) {
                     return false;
                 }
 

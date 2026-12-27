@@ -2,7 +2,6 @@
   <AdminLayout title="Pesanan">
     <Head title="Admin - Pesanan" />
 
-    <!-- Toolbar -->
     <div class="report-toolbar mb-4">
       <div class="flex items-center gap-2.5 flex-wrap w-full sm:w-auto">
         <div class="inp-icon-wrap w-full sm:w-64">
@@ -10,27 +9,40 @@
             <MagnifyingGlassIcon aria-hidden="true" class="w-4 h-4" />
           </span>
           <label for="adm-orders-search" class="sr-only">Cari pesanan atau customer</label>
-          <input id="adm-orders-search" v-model="search" @input="debounceFilter" type="text" class="inp inp-icon !w-full h-[42px]" placeholder="Cari pesanan / customer..." />
+          <input
+            id="adm-orders-search"
+            v-model="search"
+            @input="debounceFilter"
+            type="text"
+            class="inp inp-icon !w-full h-[42px]"
+            placeholder="Cari pesanan / customer..."
+          />
         </div>
         <div class="inp-icon-wrap w-full sm:w-48">
           <span class="inp-icon-left">
             <FunnelIcon aria-hidden="true" class="w-4 h-4" />
           </span>
           <label for="adm-orders-status" class="sr-only">Filter status pesanan</label>
-          <select id="adm-orders-status" v-model="filterStatus" @change="applyFilter" class="inp inp-icon !w-full h-[42px] whitespace-nowrap">
+          <select
+            id="adm-orders-status"
+            v-model="filterStatus"
+            @change="applyFilter"
+            class="inp inp-icon !w-full h-[42px] whitespace-nowrap"
+          >
             <option value="">Semua Status</option>
             <option v-for="s in statuses" :key="s" :value="s">{{ s.toUpperCase() }}</option>
           </select>
         </div>
       </div>
 
-      <div class="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-white/5 border border-white/10 text-xs sm:text-sm text-gray-300">
+      <div
+        class="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-white/5 border border-white/10 text-xs sm:text-sm text-gray-300"
+      >
         <ClipboardDocumentListIcon aria-hidden="true" class="w-4 h-4 adm-num shrink-0" />
         <span>Total: <strong class="font-mono adm-num">{{ orders.total ?? (orders.data?.length || 0) }}</strong> pesanan</span>
       </div>
     </div>
 
-    <!-- Orders Table Card -->
     <div class="card overflow-x-auto mb-6">
       <AdminSectionHeading
         title="Daftar Pesanan"
@@ -59,7 +71,11 @@
               <span class="bdg" :class="orderStatusBadgeClass(order.status)">{{ order.status }}</span>
             </td>
             <td>
-              <Link :href="route('admin.orders.show', order.id)" class="btn-g !py-1.5 !px-3 !text-xs inline-flex items-center gap-1.5 whitespace-nowrap" title="Lihat Rincian Pesanan">
+              <Link
+                :href="route('admin.orders.show', order.id)"
+                class="btn-g !py-1.5 !px-3 !text-xs inline-flex items-center gap-1.5 whitespace-nowrap"
+                title="Lihat Rincian Pesanan"
+              >
                 <EyeIcon aria-hidden="true" class="w-4 h-4" />
                 <span>Rincian</span>
               </Link>
@@ -78,7 +94,6 @@
       </table>
     </div>
 
-    <!-- Pagination -->
     <AdminPagination :paginator="orders" />
   </AdminLayout>
 </template>
@@ -90,8 +105,15 @@ import AdminLayout from '@/Layouts/AdminLayout.vue';
 import AdminPagination from '@/Components/AdminPagination.vue';
 import AdminSectionHeading from '@/Components/AdminSectionHeading.vue';
 import AdminEmptyState from '@/Components/AdminEmptyState.vue';
-import { ClipboardDocumentListIcon, EyeIcon, FunnelIcon, MagnifyingGlassIcon } from '@heroicons/vue/24/outline';
+import {
+  ClipboardDocumentListIcon,
+  EyeIcon,
+  FunnelIcon,
+  MagnifyingGlassIcon,
+} from '@heroicons/vue/24/outline';
 import { ORDER_STATUSES, orderStatusBadgeClass } from '@/utils/orderStatus';
+import { debounce } from '@/utils/debounce';
+import { formatPriceOrZero as formatPrice, formatDate } from '@/utils/format';
 
 const props = defineProps({
   orders: Object,
@@ -102,19 +124,16 @@ const search = ref(props.filters?.search || '');
 const filterStatus = ref(props.filters?.status || '');
 const statuses = ORDER_STATUSES;
 
-let timeout = null;
-const debounceFilter = () => {
-  clearTimeout(timeout);
-  timeout = setTimeout(applyFilter, 300);
-};
-
 const applyFilter = () => {
-  router.get(route('admin.orders.index'), {
-    search: search.value || undefined,
-    status: filterStatus.value || undefined,
-  }, { preserveState: true, replace: true });
+  router.get(
+    route('admin.orders.index'),
+    {
+      search: search.value || undefined,
+      status: filterStatus.value || undefined,
+    },
+    { preserveState: true, replace: true },
+  );
 };
 
-const formatPrice = (p) => new Intl.NumberFormat('id-ID').format(p || 0);
-const formatDate = (d) => new Date(d).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' });
+const debounceFilter = debounce(applyFilter, 300);
 </script>

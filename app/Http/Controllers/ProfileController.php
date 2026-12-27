@@ -2,10 +2,11 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\Order;
 use App\Models\Product;
 use App\Models\Promotion;
+use App\Services\OrderPaymentService;
 use App\Support\CommissionCatalog;
+use App\Support\SafeCache;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\Rule;
@@ -17,36 +18,33 @@ class ProfileController extends Controller
     /**
      * Display the customer profile page.
      */
-    public function index(Request $request)
+    public function index(Request $request, OrderPaymentService $orderPaymentService)
     {
         $user = $request->user();
+        $orderPaymentService->cancelExpiredOrders($user->id);
 
-        // Load customer recent orders with items & shipment
-        $orders = Order::where('user_id', $user->id)
+        $orders = $user->orders()
             ->with(['items.product', 'shipment', 'payment'])
             ->latest()
+            ->orderByDesc('id')
             ->take(10)
             ->get();
 
-        // Sample favorite products for wishlist (or recent products)
         $suggestedProducts = Product::where('status', 'active')
             ->take(6)
             ->get();
 
-        // Active promotions from database
-        $activePromotions = Promotion::where('is_active', true)
-            ->where(function ($q) {
-                $q->whereNull('starts_at')->orWhere('starts_at', '<=', now());
-            })
-            ->where(function ($q) {
-                $q->whereNull('ends_at')->orWhere('ends_at', '>=', now());
-            })
+        $activePromotions = Promotion::available($user->id)
             ->orderByDesc('id')
             ->get(['id', 'name', 'code', 'type', 'value']);
 
         return Inertia::render('Customer/Profile', [
             'user' => $user,
             'orders' => $orders,
+            'orderStats' => [
+                'total' => $user->orders()->count(),
+                'in_transit' => $user->orders()->whereIn('status', ['processing', 'shipped'])->count(),
+            ],
             'suggestedProducts' => $suggestedProducts,
             'activePromotions' => $activePromotions,
         ]);
@@ -61,7 +59,7 @@ class ProfileController extends Controller
 
         $validated = $request->validate([
             'name' => 'required|string|max:255',
-            'email' => 'required|string|email|max:255|unique:users,email,' . $user->id,
+            'email' => 'required|string|email|max:255|unique:users,email,'.$user->id,
             'phone' => 'nullable|string|max:20',
             'avatar' => ['nullable', Rule::in(CommissionCatalog::avatarPresets())],
             'address' => 'nullable|string|max:500',
@@ -71,6 +69,7 @@ class ProfileController extends Controller
         ]);
 
         $user->update($validated);
+        SafeCache::forgetAdminSummaries();
 
         return redirect()->route('profile.index')
             ->with('success', 'Profil berhasil diperbarui!');
@@ -92,7 +91,9 @@ class ProfileController extends Controller
 
         $request->session()->regenerate();
 
-        return redirect()->route('profile.index')
+        $destination = $request->user()->isAdmin() ? 'admin.settings.index' : 'profile.index';
+
+        return redirect()->route($destination)
             ->with('success', 'Password berhasil diperbarui!');
     }
 }

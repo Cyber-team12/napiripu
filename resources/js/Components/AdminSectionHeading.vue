@@ -16,6 +16,7 @@
 
 <script setup>
 import { computed } from 'vue';
+import { adminBadgeClass } from '@/utils/adminBadge';
 
 const props = defineProps({
   title: { type: String, required: true },
@@ -24,15 +25,5 @@ const props = defineProps({
   tone: { type: String, default: 'bl' },
 });
 
-const toneMap = {
-  bl: 'bdg-bl',
-  ok: 'bdg-ok',
-  wa: 'bdg-wa',
-  er: 'bdg-er',
-  pk: 'bdg-pk',
-  in: 'bdg-in',
-  pu: 'bdg-pu',
-};
-
-const toneClass = computed(() => toneMap[props.tone] || 'bdg-bl');
+const toneClass = computed(() => adminBadgeClass(props.tone));
 </script>

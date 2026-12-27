@@ -2,9 +2,13 @@
 
 namespace Tests\Feature;
 
+use App\Models\Category;
 use App\Models\Order;
+use App\Models\Promotion;
 use App\Models\User;
+use App\Support\SafeCache;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Hash;
 use Tests\TestCase;
 
@@ -16,7 +20,7 @@ class AdminCustomerManagementTest extends TestCase
     {
         return User::create(array_merge([
             'name' => $role === 'admin' ? 'Admin Tester' : 'Customer Tester',
-            'email' => uniqid($role . '_') . '@example.com',
+            'email' => uniqid($role.'_').'@example.com',
             'password' => 'secret1234',
             'role' => $role,
             'phone' => '081234567890',
@@ -108,6 +112,62 @@ class AdminCustomerManagementTest extends TestCase
         $response->assertSessionHas('success');
         $this->assertDatabaseMissing('users', ['id' => $customer->id]);
         $this->assertDatabaseMissing('orders', ['order_number' => 'NPP-TEST-001']);
+    }
+
+    public function test_deleting_a_customer_only_releases_their_unpaid_reservations_once(): void
+    {
+        $customer = $this->createUser();
+        $other = $this->createUser();
+        $product = Category::create(['name' => 'Merch', 'slug' => 'merch'])
+            ->products()->create([
+                'name' => 'Pin', 'slug' => 'pin', 'price' => 25000, 'stock' => 12, 'sold_count' => 8,
+            ]);
+        $promo = Promotion::create([
+            'name' => 'Promo toko', 'code' => 'TOKO', 'type' => 'fixed', 'value' => 5000,
+            'usage_count' => 4, 'per_user_limit' => 3,
+        ]);
+
+        foreach ([
+            [$customer, 'pending', 'pending', 2],
+            [$customer, 'pending', null, 1],
+            [$customer, 'completed', 'paid', 3],
+            [$customer, 'cancelled', 'expired', 1],
+            [$other, 'pending', 'pending', 2],
+        ] as [$buyer, $status, $paymentStatus, $quantity]) {
+            $subtotal = $product->price * $quantity;
+            $order = $buyer->orders()->create([
+                'order_number' => Order::generateOrderNumber(), 'status' => $status,
+                'promotion_id' => $promo->id, 'subtotal' => $subtotal, 'discount_amount' => $promo->value,
+                'shipping_cost' => 0, 'total' => $subtotal - $promo->value,
+                'shipping_name' => $buyer->name, 'shipping_phone' => $buyer->phone,
+                'shipping_address' => $buyer->address, 'shipping_city' => $buyer->city,
+                'shipping_province' => $buyer->province, 'shipping_postal_code' => $buyer->postal_code,
+            ]);
+            $order->items()->create([
+                'product_id' => $product->id, 'product_name' => $product->name,
+                'quantity' => $quantity, 'price' => $product->price, 'subtotal' => $subtotal,
+            ]);
+            if ($paymentStatus !== null) {
+                $order->payment()->create([
+                    'payment_method' => 'qris', 'amount' => $order->total, 'status' => $paymentStatus,
+                ]);
+            }
+        }
+
+        // A storefront read during deletion may still see the stock before the transaction commits.
+        User::deleting(function (): void {
+            Cache::put(SafeCache::KEY_STOREFRONT, ['stock' => 12]);
+        });
+        $url = route('admin.customers.destroy', $customer);
+        $this->actingAs($this->createUser('admin'))->delete($url)->assertSessionHas('success');
+        $this->delete($url)->assertNotFound();
+
+        $this->assertSame(15, $product->refresh()->stock);
+        $this->assertSame(5, $product->sold_count);
+        $this->assertSame(2, $promo->refresh()->usage_count);
+        $this->assertDatabaseMissing('orders', ['user_id' => $customer->id]);
+        $this->assertDatabaseHas('orders', ['user_id' => $other->id, 'status' => 'pending']);
+        $this->assertFalse(Cache::has(SafeCache::KEY_STOREFRONT));
     }
 
     public function test_admin_cannot_edit_or_delete_admin_user_via_customer_routes(): void

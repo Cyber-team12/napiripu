@@ -10,6 +10,8 @@ use App\Services\OrderPaymentService;
 use App\Services\OrderShipmentService;
 use App\Support\SafeCache;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 
 class OrderController extends Controller
@@ -25,8 +27,8 @@ class OrderController extends Controller
         }
         if ($request->filled('search')) {
             $query->where(function ($q) use ($request) {
-                $q->where('order_number', 'like', '%' . $request->search . '%')
-                  ->orWhereHas('user', fn($u) => $u->where('name', 'like', '%' . $request->search . '%'));
+                $q->where('order_number', 'like', '%'.$request->search.'%')
+                    ->orWhereHas('user', fn ($u) => $u->where('name', 'like', '%'.$request->search.'%'));
             });
         }
 
@@ -50,6 +52,8 @@ class OrderController extends Controller
 
         return Inertia::render('Admin/OrderDetail', [
             'order' => $order,
+            'allowedStatuses' => $order->allowedAdminStatuses(),
+            'canManageShipment' => $order->hasConfirmedPayment(),
             'courierOptions' => $orderShipmentService->courierOptions(),
             'defaultWeight' => $orderShipmentService->calculateOrderWeight($order),
             'biteshipConfigured' => $biteship->isConfigured(),
@@ -57,15 +61,39 @@ class OrderController extends Controller
         ]);
     }
 
-    public function updateStatus(Request $request, Order $order)
+    public function updateStatus(Request $request, Order $order, OrderPaymentService $orderPaymentService)
     {
-        $request->validate([
-            'status' => 'required|in:pending,confirmed,processing,shipped,delivered,completed,cancelled,refunded',
+        $statuses = ['pending', ...Order::PAID_STATUSES, 'cancelled', 'refunded'];
+        $validated = $request->validate([
+            'status' => ['required', 'string', Rule::in($statuses)],
+            'expected_status' => ['sometimes', 'string', Rule::in($statuses)],
         ]);
+        $status = $validated['status'];
+        $expected = $validated['expected_status'] ?? $order->status;
 
-        $order->update(['status' => $request->status]);
+        if ($status === 'cancelled' && $expected === 'pending') {
+            if (! $orderPaymentService->cancelAndRestoreStock($order, 'failed')) {
+                return back()->with('error', 'Status pesanan atau pembayaran sudah berubah. Periksa kembali sebelum membatalkan.');
+            }
+
+            return back()->with('success', 'Pesanan dibatalkan dan stok dikembalikan.');
+        }
+
+        $updated = DB::transaction(function () use ($order, $status, $expected) {
+            $current = Order::whereKey($order->id)->lockForUpdate()->firstOrFail();
+            if ($current->status !== $expected || ! in_array($status, $current->allowedAdminStatuses(), true)) {
+                return false;
+            }
+
+            return $current->update(['status' => $status]);
+        });
+
+        if (! $updated) {
+            return back()->with('error', 'Status pesanan tidak dapat diubah. Periksa kembali status pesanan dan pembayaran.');
+        }
+
         SafeCache::forgetAdminSummaries();
 
-        return back()->with('success', 'Status pesanan diperbarui!');
+        return back()->with('success', 'Status pesanan diperbarui.');
     }
 }

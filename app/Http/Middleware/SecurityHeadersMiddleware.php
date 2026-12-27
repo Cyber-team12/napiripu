@@ -33,7 +33,7 @@ class SecurityHeadersMiddleware
 
         if ($isLocal) {
             $scriptSources .= " 'unsafe-inline' 'unsafe-eval' http://localhost:5173 http://127.0.0.1:5173";
-            $connectSources .= " ws://localhost:5173 ws://127.0.0.1:5173 ws://[::1]:5173";
+            $connectSources .= ' ws://localhost:5173 ws://127.0.0.1:5173 ws://[::1]:5173';
         }
 
         $csp = [
@@ -54,12 +54,12 @@ class SecurityHeadersMiddleware
 
         if ($request->isSecure()) {
             $response->headers->set('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
-            if (!$isLocal) {
+            if (! $isLocal) {
                 $csp[] = 'upgrade-insecure-requests';
             }
         }
 
-        if (!$response->headers->has('Content-Security-Policy')) {
+        if (! $response->headers->has('Content-Security-Policy')) {
             $response->headers->set('Content-Security-Policy', implode('; ', $csp));
         }
 

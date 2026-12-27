@@ -1,6 +1,5 @@
 <template>
   <div class="min-h-screen flex admin-shell" :class="{ 'admin-light': theme === 'light' }">
-    <!-- Mobile Sidebar Backdrop -->
     <button
       v-if="sidebarOpen"
       type="button"
@@ -9,40 +8,49 @@
       class="fixed inset-0 z-40 bg-black/50 md:hidden cursor-default"
     ></button>
 
-    <!-- Sidebar -->
     <aside
       aria-label="Navigasi Panel Admin"
       class="admin-sidebar flex flex-col md:translate-x-0"
       :class="{ '-translate-x-full': !sidebarOpen, 'translate-x-0': sidebarOpen }"
       ref="sidebar"
     >
-      <!-- Logo -->
       <div class="px-5 py-5 border-b border-white/10">
         <Link :href="route('admin.dashboard')" class="flex items-center gap-2.5">
           <span class="text-xl font-bold font-display gradient-text tracking-tight">NAPIRIPU</span>
-          <span class="text-xs px-2.5 py-0.5 rounded-full font-mono font-bold tracking-wider"
-                :class="theme === 'light' ? 'bg-sky-100 text-sky-700' : 'bg-[#89CFF0]/20 text-[#89CFF0]'">
+          <span
+            class="text-xs px-2.5 py-0.5 rounded-full font-mono font-bold tracking-wider"
+            :class="theme === 'light' ? 'bg-sky-100 text-sky-700' : 'bg-[#89CFF0]/20 text-[#89CFF0]'"
+          >
             ADMIN
           </span>
         </Link>
       </div>
 
-      <!-- Menu -->
       <nav class="flex-1 px-3 py-4 space-y-1.5 overflow-y-auto" aria-label="Menu Admin">
-        <Link v-for="item in menuItems" :key="item.route" :href="route(item.route)"
+        <Link
+          v-for="item in menuItems"
+          :key="item.route"
+          :href="route(item.route)"
           class="sidebar-item"
           :class="{ active: isActive(item.route) }"
-          :aria-current="isActive(item.route) ? 'page' : undefined">
+          :aria-current="isActive(item.route) ? 'page' : undefined"
+        >
           <component :is="item.icon" aria-hidden="true" class="w-5 h-5 shrink-0" />
           <span class="text-[15px] font-medium">{{ item.label }}</span>
-          <span v-if="item.badge" class="ml-auto text-xs bg-red-500 text-white keep-white px-2 py-0.5 rounded-full font-mono tabular-nums">{{ item.badge }}</span>
+          <span
+            v-if="item.badge"
+            class="ml-auto text-xs bg-red-500 text-white keep-white px-2 py-0.5 rounded-full font-mono tabular-nums"
+          >
+            {{ item.badge }}
+          </span>
         </Link>
       </nav>
 
-      <!-- User Info -->
       <div class="p-4 border-t border-white/10">
         <div class="flex items-center gap-3">
-          <div class="w-10 h-10 rounded-full bg-gradient-to-r from-[#89CFF0] to-[#FF85A1] text-[#060d17] keep-dark-text flex items-center justify-center text-base font-bold flex-shrink-0 shadow">
+          <div
+            class="w-10 h-10 rounded-full bg-gradient-to-r from-[#89CFF0] to-[#FF85A1] text-[#060d17] keep-dark-text flex items-center justify-center text-base font-bold flex-shrink-0 shadow"
+          >
             {{ $page.props.auth.user?.name?.charAt(0)?.toUpperCase() || 'A' }}
           </div>
           <div class="flex-1 min-w-0">
@@ -62,10 +70,10 @@
       </div>
     </aside>
 
-    <!-- Main Area -->
     <div class="admin-main flex flex-col">
-      <!-- Header -->
-      <header class="glass admin-header sticky top-0 z-30 px-6 py-3.5 flex items-center justify-between gap-4">
+      <header
+        class="glass admin-header sticky top-0 z-30 px-6 py-3.5 flex items-center justify-between gap-4"
+      >
         <div class="flex items-center gap-3.5 min-w-0">
           <button
             type="button"
@@ -83,39 +91,50 @@
         </div>
 
         <div class="flex items-center gap-3">
-          <!-- Light / Dark Theme Toggle (Default: Dark) -->
-          <button @click="toggleTheme"
-                  type="button"
-                  id="adminThemeToggle"
-                  class="btn-g !py-1.5 !px-3.5 text-sm font-semibold rounded-xl flex items-center gap-2 transition"
-                  :title="theme === 'dark' ? 'Ubah ke Mode Terang' : 'Ubah ke Mode Gelap'">
+          <button
+            @click="toggleTheme"
+            type="button"
+            id="adminThemeToggle"
+            class="btn-g !py-1.5 !px-3.5 text-sm font-semibold rounded-xl flex items-center gap-2 transition"
+            :title="theme === 'dark' ? 'Ubah ke Mode Terang' : 'Ubah ke Mode Gelap'"
+          >
             <SunIcon v-if="theme === 'dark'" aria-hidden="true" class="w-4 h-4 text-amber-300" />
             <MoonIcon v-else aria-hidden="true" class="w-4 h-4 text-sky-700" />
             <span>{{ theme === 'dark' ? 'Mode Terang' : 'Mode Gelap' }}</span>
           </button>
 
-          <Link :href="route('home')" class="text-sm font-medium text-gray-300 hover:text-[#89CFF0] transition flex items-center gap-1.5 px-2.5 py-1 rounded-lg hover:bg-white/5" target="_blank">
+          <Link
+            :href="route('home')"
+            class="text-sm font-medium text-gray-300 hover:text-[#89CFF0] transition flex items-center gap-1.5 px-2.5 py-1 rounded-lg hover:bg-white/5"
+            target="_blank"
+          >
             <ArrowTopRightOnSquareIcon aria-hidden="true" class="w-4 h-4" />
             <span>Lihat Toko</span>
           </Link>
         </div>
       </header>
 
-      <!-- Content -->
       <main class="flex-1 p-6">
         <slot />
       </main>
     </div>
 
-    <!-- Flash Messages -->
     <Transition name="slide-up">
-      <div v-if="$page.props.flash.success" role="status" class="fixed bottom-6 right-6 z-50 glass rounded-xl px-6 py-3.5 border-l-4 border-green-500 text-sm font-medium text-white max-w-sm shadow-xl flex items-center gap-2.5">
+      <div
+        v-if="$page.props.flash.success"
+        role="status"
+        class="fixed bottom-6 right-6 z-50 glass rounded-xl px-6 py-3.5 border-l-4 border-green-500 text-sm font-medium text-white max-w-sm shadow-xl flex items-center gap-2.5"
+      >
         <CheckCircleIcon aria-hidden="true" class="w-5 h-5 text-emerald-400 shrink-0" />
         <span>{{ $page.props.flash.success }}</span>
       </div>
     </Transition>
     <Transition name="slide-up">
-      <div v-if="$page.props.flash.error" role="alert" class="fixed bottom-6 right-6 z-50 glass rounded-xl px-6 py-3.5 border-l-4 border-red-500 text-sm font-medium text-red-300 max-w-sm shadow-xl flex items-center gap-2.5">
+      <div
+        v-if="$page.props.flash.error"
+        role="alert"
+        class="fixed bottom-6 right-6 z-50 glass rounded-xl px-6 py-3.5 border-l-4 border-red-500 text-sm font-medium text-red-300 max-w-sm shadow-xl flex items-center gap-2.5"
+      >
         <ExclamationTriangleIcon aria-hidden="true" class="w-5 h-5 text-red-400 shrink-0" />
         <span>{{ $page.props.flash.error }}</span>
       </div>
@@ -157,9 +176,12 @@ const page = usePage();
 const sidebarOpen = ref(false);
 const theme = ref('dark');
 
-useEscapeKey(() => sidebarOpen.value, () => {
-  sidebarOpen.value = false;
-});
+useEscapeKey(
+  () => sidebarOpen.value,
+  () => {
+    sidebarOpen.value = false;
+  },
+);
 
 const applyRootThemeClass = (val) => {
   document.documentElement.classList.toggle('admin-light-root', val === 'light');
@@ -211,7 +233,7 @@ const menuItems = computed(() => [
 ]);
 
 const isActive = (routeName) => {
-  return route().current(routeName) || route().current(routeName + '.*');
+  return route().current(routeName.replace(/\.index$/, '.*'));
 };
 
 const headerIcon = computed(() => {
@@ -234,16 +256,19 @@ const logout = () => {
   color: #cbd5e1;
   transition: all 0.2s;
 }
+
 .sidebar-item:hover {
   color: #fff;
   background: rgba(255, 255, 255, 0.09);
 }
+
 .sidebar-item.active {
   color: #fff;
   background: rgba(137, 207, 240, 0.14);
   border-left: 3px solid #89CFF0;
   font-weight: 600;
 }
+
 .sidebar-item.active svg {
   color: #89CFF0;
 }
@@ -251,16 +276,19 @@ const logout = () => {
 .admin-light .sidebar-item {
   color: #475569;
 }
+
 .admin-light .sidebar-item:hover {
   color: #0f172a;
   background: #f1f5f9;
 }
+
 .admin-light .sidebar-item.active {
   color: #0369a1;
   background: #e0f2fe;
   border-left: 3px solid #0284c7;
   font-weight: 600;
 }
+
 .admin-light .sidebar-item.active svg {
   color: #0284c7;
 }
@@ -268,6 +296,7 @@ const logout = () => {
 .slide-up-enter-active, .slide-up-leave-active {
   transition: all 0.3s ease;
 }
+
 .slide-up-enter-from, .slide-up-leave-to {
   opacity: 0;
   transform: translateY(20px);

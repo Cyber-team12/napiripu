@@ -59,12 +59,30 @@ class Promotion extends Model
             ->where(fn (Builder $q) => $q->whereNull('ends_at')->orWhere('ends_at', '>=', $now));
     }
 
+    public function scopeAvailable(Builder $query, ?int $userId = null): Builder
+    {
+        $query->active()->where(fn (Builder $q) => $q
+            ->whereNull('usage_limit')->orWhereColumn('usage_count', '<', 'usage_limit'));
+
+        if ($userId === null) {
+            return $query;
+        }
+
+        $uses = Order::query()->selectRaw('count(*)')
+            ->whereColumn('orders.promotion_id', 'promotions.id')
+            ->where('user_id', $userId)
+            ->whereNotIn('status', ['cancelled', 'refunded']);
+
+        return $query->where(fn (Builder $q) => $q
+            ->where('per_user_limit', '<=', 0)->orWhere('per_user_limit', '>', $uses));
+    }
+
     /**
      * Check whether this promotion is currently active and within quota limits.
      */
     public function isValid(?int $userId = null): bool
     {
-        if (!$this->is_active) {
+        if (! $this->is_active) {
             return false;
         }
 

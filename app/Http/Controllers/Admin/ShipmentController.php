@@ -8,13 +8,14 @@ use App\Models\Shipment;
 use App\Services\BiteshipService;
 use App\Services\OrderShipmentService;
 use Illuminate\Http\Request;
+use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 
 class ShipmentController extends Controller
 {
     public function index(Request $request, OrderShipmentService $orderShipmentService, BiteshipService $biteship)
     {
-        $query = Shipment::with('order.user');
+        $query = Shipment::with('order.user', 'order.payment:id,order_id,status');
 
         if ($request->filled('status')) {
             $query->where('status', $request->status);
@@ -34,20 +35,26 @@ class ShipmentController extends Controller
             });
         }
 
-        $shipments = $query->latest()->paginate(15)->withQueryString();
+        $shipments = $query->latest()->paginate(15)->withQueryString()
+            ->through(fn (Shipment $shipment) => $shipment->setAttribute('can_manage', $shipment->order?->hasConfirmedPayment() ?? false));
 
-        $ordersReadyToShip = Order::whereIn('status', ['confirmed', 'processing'])
+        $ordersReadyToShip = Order::readyToShip()
             ->doesntHave('shipment')
             ->with('user', 'items.product')
             ->latest()
             ->get()
             ->map(function (Order $order) use ($orderShipmentService) {
                 $order->setAttribute('default_weight', $orderShipmentService->calculateOrderWeight($order));
+
                 return $order;
             });
 
+        $awaitingPickup = Shipment::where('status', 'pending')
+            ->whereHas('order', fn ($order) => $order->readyToShip())
+            ->count();
+
         $stats = [
-            'ready' => Shipment::where('status', 'pending')->count() + $ordersReadyToShip->count(),
+            'ready' => $awaitingPickup + $ordersReadyToShip->count(),
             'shipped' => Shipment::whereIn('status', ['in_transit', 'picked_up'])->count(),
             'delivered' => Shipment::where('status', 'delivered')->count(),
             'unpaid' => Order::where('status', 'pending')->count(),
@@ -79,30 +86,30 @@ class ShipmentController extends Controller
             'book_with_biteship' => 'nullable|boolean',
         ]);
 
-        $order = Order::with('items.product', 'shipment')->findOrFail($validated['order_id']);
-
-        if (in_array($order->status, ['cancelled', 'refunded'], true)) {
-            return back()->with('error', 'Pesanan yang dibatalkan atau di-refund tidak dapat dibuatkan pengiriman.');
-        }
-
+        $order = Order::findOrFail($validated['order_id']);
         $options = collect($validated)->except('book_with_biteship')->all();
 
-        $shipment = $orderShipmentService->ensureShipmentForOrder($order, [
-            ...$options,
-            'promote_order' => true,
-            'update_if_exists' => true,
-        ]);
+        try {
+            $orderShipmentService->ensureShipmentForOrder($order, [
+                ...$options,
+                'promote_order' => true,
+                'update_if_exists' => true,
+            ]);
+        } catch (ValidationException $e) {
+            return back()->with('error', $e->getMessage());
+        }
 
         if ($request->boolean('book_with_biteship') && $biteship->isConfigured()) {
             try {
                 $booked = $orderShipmentService->bookWithBiteship($order->fresh(), $options);
+
                 return back()->with(
                     'success',
-                    'Pengiriman dibuat & dibooking ke Biteship (' . ($booked->biteship_order_id ?? '-') . ')'
-                    . ($booked->tracking_number ? " · Resi: {$booked->tracking_number}" : '')
+                    'Pengiriman dibuat & dibooking ke Biteship ('.($booked->biteship_order_id ?? '-').')'
+                    .($booked->tracking_number ? " · Resi: {$booked->tracking_number}" : '')
                 );
             } catch (\Throwable $e) {
-                return back()->with('error', 'Data pengiriman tersimpan, namun booking Biteship gagal: ' . $e->getMessage());
+                return back()->with('error', 'Data pengiriman tersimpan, namun booking Biteship gagal: '.$e->getMessage());
             }
         }
 
@@ -123,7 +130,11 @@ class ShipmentController extends Controller
             'history_location' => 'nullable|string|max:120',
         ]);
 
-        $orderShipmentService->updateShipment($shipment, $validated);
+        try {
+            $orderShipmentService->updateShipment($shipment, $validated);
+        } catch (ValidationException $e) {
+            return back()->with('error', $e->getMessage());
+        }
 
         return back()->with('success', 'Status pengiriman diperbarui!');
     }
@@ -134,7 +145,7 @@ class ShipmentController extends Controller
         OrderShipmentService $orderShipmentService,
         BiteshipService $biteship
     ) {
-        if (!$biteship->isConfigured()) {
+        if (! $biteship->isConfigured()) {
             return back()->with('error', 'API Key Biteship belum dikonfigurasi di .env.');
         }
 
@@ -145,17 +156,17 @@ class ShipmentController extends Controller
             'notes' => 'sometimes|nullable|string|max:500',
         ]);
 
-        $shipment->loadMissing('order.items.product', 'order.user');
-        if (!$shipment->order || in_array($shipment->order->status, ['cancelled', 'refunded'], true)) {
+        if (! $shipment->order?->hasConfirmedPayment()) {
             return back()->with('error', 'Pesanan ini tidak dapat dibooking ke Biteship.');
         }
 
         try {
             $updated = $orderShipmentService->bookWithBiteship($shipment->order, array_filter($overrides, fn ($v) => $v !== null && $v !== ''));
+
             return back()->with(
                 'success',
-                'Booking Biteship berhasil (' . ($updated->biteship_order_id ?? '-') . ')'
-                . ($updated->tracking_number ? " · Resi: {$updated->tracking_number}" : '')
+                'Booking Biteship berhasil ('.($updated->biteship_order_id ?? '-').')'
+                .($updated->tracking_number ? " · Resi: {$updated->tracking_number}" : '')
             );
         } catch (\Throwable $e) {
             return back()->with('error', $e->getMessage());
@@ -167,16 +178,17 @@ class ShipmentController extends Controller
         OrderShipmentService $orderShipmentService,
         BiteshipService $biteship
     ) {
-        if (!$biteship->isConfigured()) {
+        if (! $biteship->isConfigured()) {
             return back()->with('error', 'API Key Biteship belum dikonfigurasi di .env.');
         }
 
         try {
             $updated = $orderShipmentService->syncTrackingFromBiteship($shipment);
+
             return back()->with(
                 'success',
                 'Status disinkronkan dari Biteship: '
-                . (OrderShipmentService::STATUS_LABELS[$updated->status] ?? $updated->status)
+                .(OrderShipmentService::STATUS_LABELS[$updated->status] ?? $updated->status)
             );
         } catch (\Throwable $e) {
             return back()->with('error', $e->getMessage());

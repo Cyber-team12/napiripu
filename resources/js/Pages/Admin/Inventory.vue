@@ -2,7 +2,6 @@
   <AdminLayout title="Inventory">
     <Head title="Inventory" />
 
-    <!-- Stat Cards -->
     <div class="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-5">
       <AdminStatCard
         label="Total Stok"
@@ -31,7 +30,6 @@
     </div>
 
     <div class="grid lg:grid-cols-2 gap-4">
-      <!-- Stock Table -->
       <div class="card flex flex-col justify-between">
         <div>
           <div class="flex items-center justify-between gap-2 mb-4">
@@ -57,7 +55,11 @@
                   <td class="font-mono font-semibold adm-num">{{ p.stock }}</td>
                   <td><span class="bdg" :class="stockBadgeClass(p)">{{ stockStatusLabel(p) }}</span></td>
                   <td>
-                    <button type="button" class="btn-r !py-1.5 !px-3 !text-xs inline-flex items-center gap-1" @click="openAdjust(p)">
+                    <button
+                      type="button"
+                      class="btn-r !py-1.5 !px-3 !text-xs inline-flex items-center gap-1"
+                      @click="openAdjust(p)"
+                    >
                       <WrenchIcon aria-hidden="true" class="w-3.5 h-3.5" />
                       <span>Adjust</span>
                     </button>
@@ -75,7 +77,6 @@
         <AdminPagination :paginator="products" />
       </div>
 
-      <!-- Inventory Log -->
       <div class="card flex flex-col justify-between">
         <div>
           <div class="flex items-center justify-between gap-2 mb-4">
@@ -106,7 +107,10 @@
                 </tr>
                 <tr v-if="!inventoryLog.data?.length">
                   <td colspan="5">
-                    <AdminEmptyState :icon="ClipboardDocumentListIcon" message="Belum ada riwayat perubahan stok" />
+                    <AdminEmptyState
+                      :icon="ClipboardDocumentListIcon"
+                      message="Belum ada riwayat perubahan stok"
+                    />
                   </td>
                 </tr>
               </tbody>
@@ -117,13 +121,19 @@
       </div>
     </div>
 
-    <!-- Adjust Modal -->
     <div v-if="adjustProduct" class="modal-overlay open" @click.self="adjustProduct = null">
       <div role="dialog" aria-modal="true" aria-labelledby="admInvAdjustTitle" class="modal-box max-w-md">
-        <div class="p-6">
+        <form class="p-6" @submit.prevent="saveAdjust">
           <div class="flex items-center justify-between mb-3">
-            <h3 id="admInvAdjustTitle" class="font-display text-lg font-bold uppercase text-white">Adjust Stok: {{ adjustProduct.name }}</h3>
-            <button type="button" class="text-gray-400 hover:text-white p-1.5 rounded-lg" aria-label="Tutup modal adjust stok" @click="adjustProduct = null">
+            <h3
+              id="admInvAdjustTitle"
+              class="font-display text-lg font-bold uppercase text-white">Adjust Stok: {{ adjustProduct.name }}</h3>
+            <button
+              type="button"
+              class="text-gray-400 hover:text-white p-1.5 rounded-lg"
+              aria-label="Tutup modal adjust stok"
+              @click="adjustProduct = null"
+            >
               <XMarkIcon aria-hidden="true" class="w-4 h-4" />
             </button>
           </div>
@@ -135,21 +145,38 @@
                 <option value="in">Stok Masuk</option>
                 <option value="out">Stok Keluar</option>
               </select>
+              <p v-if="adjustForm.errors.type" role="alert" class="text-xs text-red-400 mt-1">{{ adjustForm.errors.type }}</p>
             </div>
             <div>
               <label for="inv-adj-qty" class="lbl">Jumlah</label>
-              <input id="inv-adj-qty" v-model.number="adjustForm.quantity" type="number" min="1" class="inp" />
+              <input
+                id="inv-adj-qty"
+                v-model.number="adjustForm.quantity"
+                type="number"
+                min="1"
+                required
+                class="inp"
+                :aria-invalid="!!adjustForm.errors.quantity"
+                :aria-describedby="adjustForm.errors.quantity ? 'inv-adj-qty-error' : undefined"
+              />
+              <p v-if="adjustForm.errors.quantity" id="inv-adj-qty-error" role="alert" class="text-xs text-red-400 mt-1">
+                {{ adjustForm.errors.quantity }}
+              </p>
             </div>
             <div class="col-span-2">
               <label for="inv-adj-note" class="lbl">Catatan</label>
-              <input id="inv-adj-note" v-model="adjustForm.note" class="inp" placeholder="Alasan perubahan" />
+              <input id="inv-adj-note" v-model="adjustForm.note" maxlength="255" class="inp" placeholder="Alasan perubahan" />
+              <p v-if="adjustForm.errors.note" role="alert" class="text-xs text-red-400 mt-1">{{ adjustForm.errors.note }}</p>
             </div>
           </div>
           <div class="flex gap-2 mt-5">
-            <button type="button" class="btn-r flex-1 justify-center" @click="saveAdjust" :disabled="adjustForm.processing">Simpan</button>
+            <button
+              type="submit"
+              class="btn-r flex-1 justify-center"
+              :disabled="adjustForm.processing">Simpan</button>
             <button type="button" class="btn-g flex-1 justify-center" @click="adjustProduct = null">Batal</button>
           </div>
-        </div>
+        </form>
       </div>
     </div>
   </AdminLayout>
@@ -176,6 +203,7 @@ import {
   WrenchIcon,
   XMarkIcon,
 } from '@heroicons/vue/24/outline';
+import { formatOptionalDate as formatDate } from '@/utils/format';
 
 const props = defineProps({
   products: Object,
@@ -184,26 +212,29 @@ const props = defineProps({
 });
 
 const adjustProduct = ref(null);
-useEscapeKey(() => !!adjustProduct.value, () => { adjustProduct.value = null; });
-const adjustForm = useForm({
+useEscapeKey(
+  () => !!adjustProduct.value,
+  () => {
+    adjustProduct.value = null;
+  },
+);
+const adjustForm = useForm(() => ({
   type: 'in',
   quantity: 1,
   note: '',
-});
-
-const formatDate = (d) => {
-  if (!d) return '-';
-  return new Date(d).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' });
-};
+}));
 
 const openAdjust = (p) => {
   adjustProduct.value = p;
-  adjustForm.reset();
+  adjustForm.resetAndClearErrors();
 };
 
 const saveAdjust = () => {
+  if (adjustForm.processing) return;
   adjustForm.patch(route('admin.inventory.adjust', adjustProduct.value.id), {
-    onSuccess: () => { adjustProduct.value = null; },
+    onSuccess: () => {
+      adjustProduct.value = null;
+    },
   });
 };
 </script>

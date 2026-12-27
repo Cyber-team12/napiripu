@@ -17,12 +17,12 @@ class MidtransWebhookController extends Controller
     ): JsonResponse {
         $payload = $request->all();
 
-        if (!$midtrans->verifySignature($payload)) {
+        if (! $midtrans->verifySignature($payload)) {
             return response()->json(['message' => 'Invalid signature key'], 403);
         }
 
         $order = Order::where('order_number', $payload['order_id'] ?? '')->first();
-        if (!$order) {
+        if (! $order) {
             return response()->json(['message' => 'Order not found'], 404);
         }
 

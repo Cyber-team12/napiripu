@@ -17,8 +17,9 @@ class OrderPaymentService
 
     public function __construct(?OrderShipmentService $orderShipmentService = null)
     {
-        $this->orderShipmentService = $orderShipmentService ?? new OrderShipmentService();
+        $this->orderShipmentService = $orderShipmentService ?? new OrderShipmentService;
     }
+
     /**
      * Cancel an unpaid pending order and atomically restore deducted product stock.
      */
@@ -30,7 +31,7 @@ class OrderPaymentService
                 ->lockForUpdate()
                 ->first();
 
-            if (!$lockedOrder || $lockedOrder->status !== 'pending') {
+            if (! $lockedOrder || $lockedOrder->status !== 'pending') {
                 return false;
             }
 
@@ -38,18 +39,19 @@ class OrderPaymentService
                 return false;
             }
 
-            foreach ($lockedOrder->items as $item) {
+            // Match checkout's lock order when stock and the last promo slot are reused concurrently.
+            if ($lockedOrder->promotion_id !== null) {
+                Promotion::whereKey($lockedOrder->promotion_id)
+                    ->where('usage_count', '>', 0)
+                    ->decrement('usage_count');
+            }
+
+            foreach ($lockedOrder->items->sortBy('product_id') as $item) {
                 $qty = (int) $item->quantity;
                 Product::whereKey($item->product_id)->increment('stock', $qty);
                 Product::whereKey($item->product_id)
                     ->where('sold_count', '>=', $qty)
                     ->decrement('sold_count', $qty);
-            }
-
-            if ($lockedOrder->promotion_id !== null) {
-                Promotion::whereKey($lockedOrder->promotion_id)
-                    ->where('usage_count', '>', 0)
-                    ->decrement('usage_count');
             }
 
             $lockedOrder->update(['status' => 'cancelled']);
@@ -75,6 +77,47 @@ class OrderPaymentService
         return $cancelled;
     }
 
+    public function confirmManually(Payment $payment, ?string $notes = null): bool
+    {
+        $confirmed = DB::transaction(function () use ($payment, $notes) {
+            // Serialize the decision with expiry, cancellation and Midtrans notifications.
+            $order = Order::whereKey($payment->order_id)->lockForUpdate()->first();
+            if (! $order || in_array($order->status, ['cancelled', 'refunded'], true)) {
+                return false;
+            }
+
+            $pending = $order->payment()->whereKey($payment->id)->pending()->lockForUpdate()->first();
+            if (! $pending) {
+                return false;
+            }
+
+            $pending->update(['status' => 'paid', 'paid_at' => now(), 'notes' => $notes]);
+            $this->preparePaidOrder($order, 'Pembayaran diverifikasi admin, pesanan siap diproses untuk pengiriman.');
+
+            return true;
+        });
+
+        if ($confirmed) {
+            SafeCache::forgetAdminSummaries();
+        }
+
+        return $confirmed;
+    }
+
+    private function preparePaidOrder(Order $order, string $historyNote): void
+    {
+        // A late settlement still records money received, but stock was already released.
+        if ($order->status === 'cancelled') {
+            return;
+        }
+
+        if ($order->status === 'pending') {
+            $order->update(['status' => 'confirmed']);
+        }
+
+        $this->orderShipmentService->ensureShipmentForOrder($order, ['history_note' => $historyNote]);
+    }
+
     /**
      * Apply Midtrans transaction status updates idempotently inside a database transaction.
      */
@@ -85,11 +128,13 @@ class OrderPaymentService
 
         if ($txStatus === 'expire') {
             $this->cancelAndRestoreStock($order, 'expired', $payload);
+
             return;
         }
 
-        if (in_array($txStatus, ['cancel', 'deny'], true)) {
+        if (in_array($txStatus, ['cancel', 'deny', 'failure'], true)) {
             $this->cancelAndRestoreStock($order, 'failed', $payload);
+
             return;
         }
 
@@ -101,16 +146,20 @@ class OrderPaymentService
                 ->lockForUpdate()
                 ->first();
 
-            if (!$lockedOrder || !$lockedOrder->payment) {
+            if (! $lockedOrder || ! $lockedOrder->payment) {
                 return;
             }
 
             $payment = $lockedOrder->payment;
+            if ($lockedOrder->status === 'refunded' || $payment->status === 'refunded') {
+                return;
+            }
+
             $mergedResponse = array_merge($payment->midtrans_response ?? [], $payload);
             $txId = $payload['transaction_id'] ?? $payment->transaction_id;
 
             $isPaid = in_array($txStatus, ['settlement', 'capture'], true)
-                && !in_array($fraudStatus, ['deny', 'challenge'], true);
+                && ! in_array($fraudStatus, ['deny', 'challenge'], true);
 
             if ($isPaid) {
                 if ($payment->status !== 'paid') {
@@ -122,18 +171,13 @@ class OrderPaymentService
                     ]);
                 }
 
-                if ($lockedOrder->status === 'pending') {
-                    $lockedOrder->update(['status' => 'confirmed']);
-                }
-
                 $paymentLabel = $payment->payment_method === 'bca_va'
                     ? 'Pembayaran BCA Virtual Account'
                     : 'Pembayaran QRIS';
 
-                $this->orderShipmentService->ensureShipmentForOrder($lockedOrder, [
-                    'history_note' => "{$paymentLabel} terkonfirmasi, pesanan siap diproses untuk pengiriman.",
-                ]);
+                $this->preparePaidOrder($lockedOrder, "{$paymentLabel} terkonfirmasi, pesanan siap diproses untuk pengiriman.");
                 $paidUpdated = true;
+
                 return;
             }
 
@@ -151,15 +195,16 @@ class OrderPaymentService
     }
 
     /**
-     * Cancel all pending Midtrans orders whose payment expiry timestamp has passed.
+     * Release expired Midtrans reservations, optionally for a single customer.
      */
-    public function cancelExpiredOrders(): int
+    public function cancelExpiredOrders(?int $userId = null): int
     {
         $expiredPayments = Payment::where('status', 'pending')
             ->whereIn('payment_method', self::MIDTRANS_METHODS)
             ->whereNotNull('expired_at')
             ->where('expired_at', '<=', now())
-            ->whereHas('order', fn ($q) => $q->where('status', 'pending'))
+            ->whereHas('order', fn ($q) => $q->pending()
+                ->when($userId !== null, fn ($q) => $q->where('user_id', $userId)))
             ->with('order')
             ->get();
 
@@ -231,7 +276,7 @@ class OrderPaymentService
     {
         $this->cancelExpiredOrders();
 
-        if (!$midtrans->isConfigured()) {
+        if (! $midtrans->isConfigured()) {
             return;
         }
 

@@ -70,7 +70,13 @@ class CartController extends Controller
         ]);
 
         $cartItem->loadMissing('product');
-        $available = max(0, (int) $cartItem->product?->stock);
+        if ($cartItem->product?->status !== 'active') {
+            throw ValidationException::withMessages([
+                'quantity' => 'Produk ini sudah tidak tersedia. Hapus dari keranjang untuk melanjutkan.',
+            ]);
+        }
+
+        $available = max(0, (int) $cartItem->product->stock);
         $quantity = (int) $validated['quantity'];
 
         if ($quantity > $available) {
@@ -80,6 +86,7 @@ class CartController extends Controller
         }
 
         $cartItem->update(['quantity' => $quantity]);
+
         return back()->with('success', 'Keranjang diperbarui.');
     }
 
@@ -87,13 +94,14 @@ class CartController extends Controller
     {
         $this->ensureCartItemOwner($request, $cartItem);
         $cartItem->delete();
+
         return back()->with('success', 'Produk dihapus dari keranjang.');
     }
 
     private function ensureCartItemOwner(Request $request, CartItem $cartItem): void
     {
         $cartItem->loadMissing('cart');
-        if (!$cartItem->cart || (int) $cartItem->cart->user_id !== (int) $request->user()?->id) {
+        if (! $cartItem->cart || (int) $cartItem->cart->user_id !== (int) $request->user()?->id) {
             abort(404);
         }
     }
@@ -103,6 +111,7 @@ class CartController extends Controller
         if ($request->user()) {
             return Cart::firstOrCreate(['user_id' => $request->user()->id]);
         }
+
         return Cart::firstOrCreate(['session_id' => $request->session()->getId()]);
     }
 }

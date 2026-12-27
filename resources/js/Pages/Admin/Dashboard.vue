@@ -2,7 +2,6 @@
   <AdminLayout title="Dashboard">
     <Head title="Admin Dashboard" />
 
-    <!-- Stat Cards -->
     <div class="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-5">
       <AdminStatCard
         label="Total Penjualan"
@@ -30,8 +29,10 @@
       />
     </div>
 
-    <!-- Pending Commission Alert Bar -->
-    <div v-if="stats.pending_commissions > 0" class="card mb-5 flex flex-wrap items-center justify-between gap-3 border-l-4 border-[#FF85A1]">
+    <div
+      v-if="stats.pending_commissions > 0"
+      class="card mb-5 flex flex-wrap items-center justify-between gap-3 border-l-4 border-[#FF85A1]"
+    >
       <div class="flex items-center gap-3">
         <span class="w-9 h-9 rounded-xl bdg-pk flex items-center justify-center shrink-0">
           <PaintBrushIcon aria-hidden="true" class="w-5 h-5" />
@@ -48,9 +49,7 @@
       </Link>
     </div>
 
-    <!-- Chart + Low Stock Grid -->
     <div class="grid lg:grid-cols-3 gap-4 mb-5">
-      <!-- Sales Chart (7 Days) -->
       <div class="card lg:col-span-2">
         <AdminSectionHeading
           title="Grafik Penjualan (7 Hari)"
@@ -70,24 +69,44 @@
                 <stop offset="100%" stop-color="#89CFF0" stop-opacity="0.0" />
               </linearGradient>
             </defs>
-            <!-- Grid Lines -->
-            <line v-for="i in 4" :key="i" x1="40" :y1="20 + (i - 1) * 35" x2="490" :y2="20 + (i - 1) * 35" stroke="var(--adm-chart-grid)" stroke-width="1" />
-            
-            <!-- Area & Line Path -->
+            <line
+              v-for="i in 4"
+              :key="i"
+              x1="40"
+              :y1="20 + (i - 1) * 35"
+              x2="490"
+              :y2="20 + (i - 1) * 35"
+              stroke="var(--adm-chart-grid)"
+              stroke-width="1"
+            />
+
             <path :d="areaPath" fill="url(#fillGrad)" />
-            <path :d="linePath" fill="none" stroke="url(#salesGrad)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" />
-            
-            <!-- Data Points -->
-            <circle v-for="(p, i) in chartPoints" :key="i" :cx="p.x" :cy="p.y" r="4.5" fill="var(--adm-num)" stroke="var(--adm-chart-dot-stroke)" stroke-width="2" />
+            <path
+              :d="linePath"
+              fill="none"
+              stroke="url(#salesGrad)"
+              stroke-width="3"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            />
+
+            <circle
+              v-for="(p, i) in chartPoints"
+              :key="i"
+              :cx="p.x"
+              :cy="p.y"
+              r="4.5"
+              fill="var(--adm-num)"
+              stroke="var(--adm-chart-dot-stroke)"
+              stroke-width="2"
+            />
           </svg>
         </div>
-        <!-- Labels -->
         <div class="flex justify-between pl-10 pr-2 mt-2 text-xs sm:text-sm text-gray-400 font-mono">
           <span v-for="item in weeklySales" :key="item.day">{{ item.day }}</span>
         </div>
       </div>
 
-      <!-- Low Stock Widget -->
       <div class="card">
         <AdminSectionHeading
           title="Stok Menipis"
@@ -96,12 +115,23 @@
           class="mb-3"
         />
         <div class="space-y-2.5 mt-2">
-          <div v-for="item in lowStockList" :key="item.id" class="flex justify-between items-center text-sm py-1.5 border-b border-white/5 last:border-0">
+          <div
+            v-for="item in lowStockList"
+            :key="item.id"
+            class="flex justify-between items-center text-sm py-1.5 border-b border-white/5 last:border-0"
+          >
             <span class="truncate flex-1 mr-3 text-white font-medium">{{ item.name }}</span>
             <span class="font-mono font-bold adm-num">{{ item.stock }}</span>
           </div>
+          <Link
+            v-if="stats.out_of_stock"
+            :href="route('admin.inventory.index')"
+            class="block text-sm text-red-400 hover:underline"
+          >
+            Stok habis untuk {{ stats.out_of_stock }} produk
+          </Link>
           <AdminEmptyState
-            v-if="!lowStockList || lowStockList.length === 0"
+            v-else-if="!lowStockList || lowStockList.length === 0"
             :icon="CheckCircleIcon"
             message="Semua stok aman"
           />
@@ -109,11 +139,13 @@
       </div>
     </div>
 
-    <!-- Top Products Table -->
     <div class="card mb-5">
       <div class="flex items-center justify-between gap-3 mb-4">
         <AdminSectionHeading title="Produk Terlaris" :icon="SparklesIcon" tone="pk" />
-        <Link :href="route('admin.products.index')" class="text-sm font-medium adm-num hover:underline inline-flex items-center gap-1 shrink-0">
+        <Link
+          :href="route('admin.products.index')"
+          class="text-sm font-medium adm-num hover:underline inline-flex items-center gap-1 shrink-0"
+        >
           Kelola Produk
           <ChevronRightIcon aria-hidden="true" class="w-4 h-4" />
         </Link>
@@ -133,9 +165,9 @@
             <tr v-for="(p, i) in topProducts" :key="p.id">
               <td class="font-mono adm-num font-semibold">{{ i + 1 }}</td>
               <td class="font-semibold text-white">{{ p.name }}</td>
-              <td>{{ p.category?.name || 'SEVENTEEN' }}</td>
+              <td>{{ p.category?.name || '-' }}</td>
               <td class="font-mono font-semibold adm-num">{{ p.sold_count }}</td>
-              <td class="font-mono font-bold adm-num">Rp {{ formatPrice(p.price * p.sold_count) }}</td>
+              <td class="font-mono font-bold adm-num">Rp {{ formatPrice(p.revenue) }}</td>
             </tr>
             <tr v-if="!topProducts || topProducts.length === 0">
               <td colspan="5">
@@ -147,11 +179,13 @@
       </div>
     </div>
 
-    <!-- Recent Orders Table -->
     <div class="card">
       <div class="flex items-center justify-between gap-3 mb-4">
         <AdminSectionHeading title="Pesanan Terbaru" :icon="ClipboardDocumentListIcon" tone="bl" />
-        <Link :href="route('admin.orders.index')" class="text-sm font-medium adm-num hover:underline inline-flex items-center gap-1 shrink-0">
+        <Link
+          :href="route('admin.orders.index')"
+          class="text-sm font-medium adm-num hover:underline inline-flex items-center gap-1 shrink-0"
+        >
           Lihat Semua Pesanan
           <ChevronRightIcon aria-hidden="true" class="w-4 h-4" />
         </Link>
@@ -180,7 +214,12 @@
               </td>
               <td class="text-sm text-gray-400">{{ formatDate(order.created_at) }}</td>
               <td>
-                <Link :href="route('admin.orders.show', order.id)" class="btn-i" title="Detail pesanan" aria-label="Detail pesanan">
+                <Link
+                  :href="route('admin.orders.show', order.id)"
+                  class="btn-i"
+                  title="Detail pesanan"
+                  aria-label="Detail pesanan"
+                >
                   <EyeIcon aria-hidden="true" class="w-4 h-4" />
                 </Link>
               </td>
@@ -219,6 +258,7 @@ import {
   ShoppingBagIcon,
   SparklesIcon,
 } from '@heroicons/vue/24/outline';
+import { formatPriceOrZero as formatPrice } from '@/utils/format';
 
 const props = defineProps({
   stats: Object,
@@ -228,7 +268,6 @@ const props = defineProps({
   topProducts: Array,
 });
 
-const formatPrice = (p) => new Intl.NumberFormat('id-ID').format(p || 0);
 const formatDate = (d) => new Date(d).toLocaleDateString('id-ID', { day: 'numeric', month: 'short' });
 
 const statusBadge = (s) => {
@@ -243,12 +282,14 @@ const statusBadge = (s) => {
   return map[s] || 'bdg-wa';
 };
 
-// SVG Chart calculation
 const chartPoints = computed(() => {
   const sales = props.weeklySales || [];
   if (sales.length === 0) return [];
-  const max = Math.max(...sales.map(s => s.amount), 100000) * 1.15;
-  const pL = 50, pR = 20, pT = 20, pB = 30;
+  const max = Math.max(...sales.map((s) => s.amount), 100000) * 1.15;
+  const pL = 50,
+    pR = 20,
+    pT = 20,
+    pB = 30;
   const cw = 500 - pL - pR;
   const ch = 170 - pT - pB;
 

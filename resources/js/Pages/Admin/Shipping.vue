@@ -2,7 +2,6 @@
   <AdminLayout title="Pengiriman">
     <Head title="Admin - Pengiriman" />
 
-    <!-- Toolbar -->
     <div class="report-toolbar mb-4">
       <div class="flex items-center gap-2.5 flex-wrap w-full sm:w-auto">
         <div class="inp-icon-wrap w-full sm:w-64">
@@ -24,7 +23,12 @@
             <FunnelIcon aria-hidden="true" class="w-4 h-4" />
           </span>
           <label for="adm-ship-status" class="sr-only">Filter status pengiriman</label>
-          <select id="adm-ship-status" v-model="filterStatus" @change="applyFilter" class="inp inp-icon !w-full h-[42px]">
+          <select
+            id="adm-ship-status"
+            v-model="filterStatus"
+            @change="applyFilter"
+            class="inp inp-icon !w-full h-[42px]"
+          >
             <option value="">Semua Status</option>
             <option v-for="st in shipmentStatuses" :key="st.value" :value="st.value">{{ st.label }}</option>
           </select>
@@ -46,7 +50,6 @@
       </button>
     </div>
 
-    <!-- Stat Cards -->
     <div class="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-5">
       <AdminStatCard
         label="Siap Kirim"
@@ -74,7 +77,6 @@
       />
     </div>
 
-    <!-- Orders Paid & Ready for Shipment Creation -->
     <div v-if="ordersReadyToShip.length > 0" class="card mb-5 border-l-4 border-[#89CFF0]">
       <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
         <AdminSectionHeading
@@ -109,7 +111,6 @@
       </div>
     </div>
 
-    <!-- Table Card -->
     <div class="card overflow-x-auto">
       <div class="flex items-center justify-between gap-2 mb-4 flex-wrap">
         <AdminSectionHeading title="Daftar Pengiriman" :icon="TruckIcon" tone="bl" />
@@ -142,19 +143,28 @@
               <span v-else>-</span>
             </td>
             <td>
-              <p class="font-semibold text-white truncate max-w-[165px]">{{ ship.order?.shipping_name || ship.order?.user?.name || '-' }}</p>
+              <p class="font-semibold text-white truncate max-w-[165px]">
+                {{ ship.order?.shipping_name || ship.order?.user?.name || '-' }}
+              </p>
               <p class="text-xs text-gray-400 truncate max-w-[165px]">
                 {{ ship.order?.shipping_city || '-' }}, {{ ship.order?.shipping_province || '' }}
               </p>
             </td>
             <td class="whitespace-nowrap">
-              <span class="font-semibold text-white">{{ ship.courier_name || ship.courier_code?.toUpperCase() || 'JNE' }}</span>
-              <span v-if="ship.courier_service" class="text-xs text-gray-400 block font-mono">{{ ship.courier_service }}</span>
+              <span class="font-semibold text-white">
+                {{ ship.courier_name || ship.courier_code?.toUpperCase() || 'JNE' }}
+              </span>
+              <span v-if="ship.courier_service" class="text-xs text-gray-400 block font-mono">
+                {{ ship.courier_service }}
+              </span>
             </td>
             <td>
               <div class="space-y-1">
                 <div class="flex items-center gap-1.5 whitespace-nowrap">
-                  <span class="font-mono" :class="ship.tracking_number ? 'text-white font-semibold' : 'text-amber-400'">
+                  <span
+                    class="font-mono"
+                    :class="ship.tracking_number ? 'text-white font-semibold' : 'text-amber-400'"
+                  >
                     {{ ship.tracking_number || 'Belum ada' }}
                   </span>
                   <button
@@ -179,7 +189,11 @@
                     <ArrowTopRightOnSquareIcon aria-hidden="true" class="w-3.5 h-3.5" />
                   </a>
                 </div>
-                <p v-if="ship.biteship_order_id" class="text-[10px] font-mono text-emerald-400 truncate max-w-[165px]" :title="ship.biteship_order_id">
+                <p
+                  v-if="ship.biteship_order_id"
+                  class="text-[10px] font-mono text-emerald-400 truncate max-w-[165px]"
+                  :title="ship.biteship_order_id"
+                >
                   Biteship #{{ ship.biteship_order_id.slice(-8) }}
                 </p>
               </div>
@@ -201,13 +215,13 @@
                   type="button"
                   class="btn-i"
                   @click="openModal(ship)"
-                  title="Update &amp; Detail Pengiriman"
-                  :aria-label="'Update pengiriman ' + (ship.order?.order_number || '')"
+                  :title="ship.can_manage ? 'Kelola pengiriman' : 'Detail pengiriman'"
+                  :aria-label="(ship.can_manage ? 'Kelola pengiriman ' : 'Detail pengiriman ') + (ship.order?.order_number || '')"
                 >
                   <TruckIcon aria-hidden="true" class="w-4 h-4" />
                 </button>
                 <button
-                  v-if="biteshipConfigured && !ship.biteship_order_id"
+                  v-if="biteshipConfigured && ship.can_manage && !ship.biteship_order_id"
                   type="button"
                   class="btn-g !py-1 !px-2 !text-[11px] whitespace-nowrap"
                   :disabled="busyShipmentId === ship.id"
@@ -217,7 +231,7 @@
                   {{ busyShipmentId === ship.id ? '...' : 'Book' }}
                 </button>
                 <button
-                  v-else-if="biteshipConfigured && (ship.biteship_order_id || ship.tracking_number)"
+                  v-else-if="biteshipConfigured && canSyncTracking(ship)"
                   type="button"
                   class="btn-g !py-1 !px-2 !text-[11px] whitespace-nowrap inline-flex items-center gap-1"
                   :disabled="busyShipmentId === ship.id"
@@ -241,14 +255,27 @@
 
     <AdminPagination v-if="shipments.links?.length > 3" :paginator="shipments" />
 
-    <!-- Create Shipment Modal -->
     <div v-if="showCreateModal" class="modal-overlay open" @click.self="showCreateModal = false">
       <div role="dialog" aria-modal="true" aria-labelledby="admCreateShipTitle" class="modal-box max-w-lg">
         <div class="p-6">
           <div class="flex items-center justify-between mb-3">
             <h3 id="admCreateShipTitle" class="font-display text-lg font-bold uppercase text-white">Buat Pengiriman Baru</h3>
-            <button type="button" class="text-gray-400 hover:text-white p-1.5 rounded-lg" aria-label="Tutup modal buat pengiriman" @click="showCreateModal = false">
-              <svg aria-hidden="true" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+            <button
+              type="button"
+              class="text-gray-400 hover:text-white p-1.5 rounded-lg"
+              aria-label="Tutup modal buat pengiriman"
+              @click="showCreateModal = false"
+            >
+              <svg
+                aria-hidden="true"
+                class="w-4 h-4"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                viewBox="0 0 24 24"
+              >
+                <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+              </svg>
             </button>
           </div>
 
@@ -260,7 +287,13 @@
           <form v-else @submit.prevent="submitCreate" class="space-y-3">
             <div>
               <label for="create-ship-order" class="lbl">Pilih Pesanan *</label>
-              <select id="create-ship-order" v-model="createForm.order_id" @change="onSelectCreateOrder" class="inp" required>
+              <select
+                id="create-ship-order"
+                v-model="createForm.order_id"
+                @change="onSelectCreateOrder"
+                class="inp"
+                required
+              >
                 <option v-for="ord in ordersReadyToShip" :key="ord.id" :value="ord.id">
                   {{ ord.order_number }} — {{ ord.shipping_name || ord.user?.name }} ({{ ord.shipping_city }})
                 </option>
@@ -276,19 +309,46 @@
               </div>
               <div>
                 <label for="create-ship-service" class="lbl">Layanan</label>
-                <input id="create-ship-service" v-model="createForm.courier_service" class="inp" placeholder="REG / EZ / YES" />
+                <input
+                  id="create-ship-service"
+                  v-model="createForm.courier_service"
+                  class="inp"
+                  placeholder="REG / EZ / YES"
+                />
               </div>
               <div>
                 <label for="create-ship-weight" class="lbl">Berat Paket (gram)</label>
-                <input id="create-ship-weight" v-model.number="createForm.weight" type="number" min="1" class="inp" required />
+                <input
+                  id="create-ship-weight"
+                  v-model.number="createForm.weight"
+                  type="number"
+                  min="1"
+                  class="inp"
+                  required
+                />
               </div>
               <div>
                 <label for="create-ship-cost" class="lbl">Ongkir (Rp)</label>
-                <input id="create-ship-cost" v-model.number="createForm.shipping_cost" type="number" min="0" class="inp" required />
+                <input
+                  id="create-ship-cost"
+                  v-model.number="createForm.shipping_cost"
+                  type="number"
+                  min="0"
+                  class="inp"
+                  required
+                />
               </div>
               <div>
                 <label for="create-ship-eta" class="lbl">Estimasi (hari)</label>
-                <input id="create-ship-eta" v-model.number="createForm.estimated_days" type="number" min="1" max="60" class="inp" placeholder="cth: 2" />
+                <input
+                  id="create-ship-eta"
+                  v-model.number="createForm.estimated_days"
+                  type="number"
+                  min="1"
+                  max="60"
+                  class="inp"
+                  placeholder="cth: 2"
+                />
               </div>
               <div>
                 <label for="create-ship-status" class="lbl">Status Awal</label>
@@ -300,16 +360,33 @@
 
             <div>
               <label for="create-ship-resi" class="lbl">Nomor Resi (Opsional)</label>
-              <input id="create-ship-resi" v-model="createForm.tracking_number" class="inp" placeholder="Kosongkan jika belum ada resi" />
+              <input
+                id="create-ship-resi"
+                v-model="createForm.tracking_number"
+                class="inp"
+                placeholder="Kosongkan jika belum ada resi"
+              />
             </div>
 
             <div>
               <label for="create-ship-notes" class="lbl">Catatan</label>
-              <input id="create-ship-notes" v-model="createForm.notes" class="inp" placeholder="Catatan packing / pickup kurir" />
+              <input
+                id="create-ship-notes"
+                v-model="createForm.notes"
+                class="inp"
+                placeholder="Catatan packing / pickup kurir"
+              />
             </div>
 
-            <label v-if="biteshipConfigured" class="flex items-center gap-2.5 text-xs text-gray-300 cursor-pointer select-none pt-1">
-              <input v-model="createForm.book_with_biteship" type="checkbox" class="rounded border-white/20 bg-transparent text-[#89CFF0]" />
+            <label
+              v-if="biteshipConfigured"
+              class="flex items-center gap-2.5 text-xs text-gray-300 cursor-pointer select-none pt-1"
+            >
+              <input
+                v-model="createForm.book_with_biteship"
+                type="checkbox"
+                class="rounded border-white/20 bg-transparent text-[#89CFF0]"
+              />
               <span>Langsung booking kurir &amp; generate resi via Biteship API</span>
             </label>
 
@@ -324,24 +401,38 @@
       </div>
     </div>
 
-    <!-- Update & Tracking Timeline Modal -->
     <div v-if="selectedShipment" class="modal-overlay open" @click.self="selectedShipment = null">
       <div role="dialog" aria-modal="true" aria-labelledby="admShipModalTitle" class="modal-box max-w-xl">
         <div class="p-6 space-y-4">
           <div class="flex items-center justify-between">
             <div>
-              <h3 id="admShipModalTitle" class="font-display text-lg font-bold uppercase text-white">Kelola Pengiriman</h3>
+              <h3 id="admShipModalTitle" class="font-display text-lg font-bold uppercase text-white">
+                {{ selectedShipment.can_manage ? 'Kelola Pengiriman' : 'Detail Pengiriman' }}
+              </h3>
               <p class="text-xs text-gray-400 mt-0.5">
                 Order <strong class="font-mono text-white">{{ selectedShipment.order?.order_number }}</strong>
                 — {{ selectedShipment.order?.shipping_name || selectedShipment.order?.user?.name }}
               </p>
             </div>
-            <button type="button" class="text-gray-400 hover:text-white p-1.5 rounded-lg" aria-label="Tutup modal pengiriman" @click="selectedShipment = null">
-              <svg aria-hidden="true" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+            <button
+              type="button"
+              class="text-gray-400 hover:text-white p-1.5 rounded-lg"
+              aria-label="Tutup modal pengiriman"
+              @click="selectedShipment = null"
+            >
+              <svg
+                aria-hidden="true"
+                class="w-4 h-4"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                viewBox="0 0 24 24"
+              >
+                <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+              </svg>
             </button>
           </div>
 
-          <!-- Destination Address Box -->
           <div v-if="selectedShipment.order" class="adm-subcard !p-3.5 text-xs space-y-1">
             <p class="lbl !mb-1">Alamat Tujuan</p>
             <p class="font-semibold text-white">
@@ -350,14 +441,17 @@
             <p class="text-gray-300">
               {{ selectedShipment.order.shipping_address }}, {{ selectedShipment.order.shipping_city }}, {{ selectedShipment.order.shipping_province }} {{ selectedShipment.order.shipping_postal_code }}
             </p>
-            <div v-if="biteshipConfigured" class="pt-2 mt-2 border-t border-white/10 flex flex-wrap items-center justify-between gap-2">
+            <div
+              v-if="biteshipConfigured"
+              class="pt-2 mt-2 border-t border-white/10 flex flex-wrap items-center justify-between gap-2"
+            >
               <div class="font-mono text-[11px] text-gray-400">
                 <span v-if="selectedShipment.biteship_order_id">Biteship Order: <strong class="text-emerald-400">{{ selectedShipment.biteship_order_id }}</strong></span>
                 <span v-else>Belum dibooking ke Biteship</span>
               </div>
               <div class="flex items-center gap-2">
                 <button
-                  v-if="!selectedShipment.biteship_order_id"
+                  v-if="selectedShipment.can_manage && !selectedShipment.biteship_order_id"
                   type="button"
                   class="btn-r !py-1 !px-2.5 !text-[11px]"
                   :disabled="busyShipmentId === selectedShipment.id"
@@ -366,7 +460,7 @@
                   {{ busyShipmentId === selectedShipment.id ? 'Memproses...' : 'Booking ke Biteship' }}
                 </button>
                 <button
-                  v-else
+                  v-else-if="canSyncTracking(selectedShipment)"
                   type="button"
                   class="btn-g !py-1 !px-2.5 !text-[11px]"
                   :disabled="busyShipmentId === selectedShipment.id"
@@ -387,7 +481,7 @@
             </div>
           </div>
 
-          <form @submit.prevent="saveShipment" class="space-y-3">
+          <form v-if="selectedShipment.can_manage" @submit.prevent="saveShipment" class="space-y-3">
             <div class="grid sm:grid-cols-2 gap-3">
               <div>
                 <label for="ship-courier" class="lbl">Ekspedisi</label>
@@ -397,7 +491,12 @@
               </div>
               <div>
                 <label for="ship-service" class="lbl">Layanan</label>
-                <input id="ship-service" v-model="form.courier_service" class="inp" placeholder="REG / EZ / YES" />
+                <input
+                  id="ship-service"
+                  v-model="form.courier_service"
+                  class="inp"
+                  placeholder="REG / EZ / YES"
+                />
               </div>
               <div>
                 <label for="ship-weight" class="lbl">Berat (gram)</label>
@@ -405,13 +504,26 @@
               </div>
               <div>
                 <label for="ship-eta" class="lbl">Estimasi (hari)</label>
-                <input id="ship-eta" v-model.number="form.estimated_days" type="number" min="1" max="60" class="inp" placeholder="cth: 2" />
+                <input
+                  id="ship-eta"
+                  v-model.number="form.estimated_days"
+                  type="number"
+                  min="1"
+                  max="60"
+                  class="inp"
+                  placeholder="cth: 2"
+                />
               </div>
             </div>
 
             <div>
               <label for="ship-resi" class="lbl">No. Resi</label>
-              <input id="ship-resi" v-model="form.tracking_number" class="inp" placeholder="Masukkan nomor resi pengiriman" />
+              <input
+                id="ship-resi"
+                v-model="form.tracking_number"
+                class="inp"
+                placeholder="Masukkan nomor resi pengiriman"
+              />
             </div>
 
             <div class="grid sm:grid-cols-2 gap-3">
@@ -423,18 +535,33 @@
               </div>
               <div>
                 <label for="ship-location" class="lbl">Lokasi Checkpoint (Opsional)</label>
-                <input id="ship-location" v-model="form.history_location" class="inp" placeholder="cth: Hub Jakarta Selatan" />
+                <input
+                  id="ship-location"
+                  v-model="form.history_location"
+                  class="inp"
+                  placeholder="cth: Hub Jakarta Selatan"
+                />
               </div>
             </div>
 
             <div>
               <label for="ship-history-note" class="lbl">Catatan Update Timeline (Opsional)</label>
-              <input id="ship-history-note" v-model="form.history_note" class="inp" placeholder="cth: Paket sedang menuju kota tujuan" />
+              <input
+                id="ship-history-note"
+                v-model="form.history_note"
+                class="inp"
+                placeholder="cth: Paket sedang menuju kota tujuan"
+              />
             </div>
 
             <div>
               <label for="ship-notes" class="lbl">Catatan Internal</label>
-              <input id="ship-notes" v-model="form.notes" class="inp" placeholder="Catatan tambahan pengiriman" />
+              <input
+                id="ship-notes"
+                v-model="form.notes"
+                class="inp"
+                placeholder="Catatan tambahan pengiriman"
+              />
             </div>
 
             <div class="flex gap-2 pt-2">
@@ -447,7 +574,6 @@
             </div>
           </form>
 
-          <!-- Tracking History Log -->
           <div v-if="selectedShipment.tracking_history?.length" class="pt-3 border-t border-white/10">
             <p class="lbl mb-2">Riwayat Timeline Pengiriman</p>
             <div class="space-y-2 max-h-44 overflow-y-auto pr-1">
@@ -503,6 +629,8 @@ import {
   shipmentStatusLabel,
   formatShipmentTimestamp,
 } from '@/utils/shipmentStatus';
+import { debounce } from '@/utils/debounce';
+import { formatPriceOrZero as formatPrice } from '@/utils/format';
 
 const props = defineProps({
   shipments: Object,
@@ -524,24 +652,23 @@ const props = defineProps({
 });
 
 const shipmentStatuses = SHIPMENT_STATUSES;
+const canSyncTracking = (ship) => ship.biteship_tracking_id || ship.biteship_order_id || (ship.tracking_number && ship.courier_code);
 const busyShipmentId = ref(null);
 const search = ref(props.filters?.search || '');
 const filterStatus = ref(props.filters?.status || '');
-let filterTimer = null;
 
 const applyFilter = () => {
-  router.get(route('admin.shipping.index'), {
-    search: search.value || undefined,
-    status: filterStatus.value || undefined,
-  }, { preserveState: true, replace: true });
+  router.get(
+    route('admin.shipping.index'),
+    {
+      search: search.value || undefined,
+      status: filterStatus.value || undefined,
+    },
+    { preserveState: true, replace: true },
+  );
 };
 
-const debounceFilter = () => {
-  clearTimeout(filterTimer);
-  filterTimer = setTimeout(applyFilter, 300);
-};
-
-const formatPrice = (p) => new Intl.NumberFormat('id-ID').format(p || 0);
+const debounceFilter = debounce(applyFilter, 300);
 
 const copyText = (val) => {
   if (!val) return;
@@ -551,8 +678,18 @@ const copyText = (val) => {
 const selectedShipment = ref(null);
 const showCreateModal = ref(false);
 
-useEscapeKey(() => !!selectedShipment.value, () => { selectedShipment.value = null; });
-useEscapeKey(() => showCreateModal.value, () => { showCreateModal.value = false; });
+useEscapeKey(
+  () => !!selectedShipment.value,
+  () => {
+    selectedShipment.value = null;
+  },
+);
+useEscapeKey(
+  () => showCreateModal.value,
+  () => {
+    showCreateModal.value = false;
+  },
+);
 
 const form = useForm({
   courier_code: 'jne',
@@ -630,7 +767,9 @@ const openModal = (ship) => {
 const saveShipment = () => {
   form.patch(route('admin.shipping.update', selectedShipment.value.id), {
     preserveScroll: true,
-    onSuccess: () => { selectedShipment.value = null; },
+    onSuccess: () => {
+      selectedShipment.value = null;
+    },
   });
 };
 
@@ -647,7 +786,9 @@ const bookShipmentWithBiteship = (ship, fromModal = false) => {
 
   router.post(route('admin.shipping.book-biteship', ship.id), payload, {
     preserveScroll: true,
-    onFinish: () => { busyShipmentId.value = null; },
+    onFinish: () => {
+      busyShipmentId.value = null;
+    },
     onSuccess: () => {
       if (selectedShipment.value?.id === ship.id) {
         selectedShipment.value = null;
@@ -658,14 +799,20 @@ const bookShipmentWithBiteship = (ship, fromModal = false) => {
 
 const syncShipmentTracking = (ship) => {
   busyShipmentId.value = ship.id;
-  router.post(route('admin.shipping.sync-biteship', ship.id), {}, {
-    preserveScroll: true,
-    onFinish: () => { busyShipmentId.value = null; },
-    onSuccess: () => {
-      if (selectedShipment.value?.id === ship.id) {
-        selectedShipment.value = null;
-      }
+  router.post(
+    route('admin.shipping.sync-biteship', ship.id),
+    {},
+    {
+      preserveScroll: true,
+      onFinish: () => {
+        busyShipmentId.value = null;
+      },
+      onSuccess: () => {
+        if (selectedShipment.value?.id === ship.id) {
+          selectedShipment.value = null;
+        }
+      },
     },
-  });
+  );
 };
 </script>

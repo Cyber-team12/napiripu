@@ -2,7 +2,6 @@
   <AdminLayout title="Custom Commission">
     <Head title="Admin - Custom Commission" />
 
-    <!-- Stat Cards -->
     <div class="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-5">
       <AdminStatCard
         label="Menunggu Review"
@@ -30,7 +29,6 @@
       />
     </div>
 
-    <!-- Filter Toolbar -->
     <div class="report-toolbar mb-4">
       <div class="flex items-center gap-2.5 flex-wrap w-full lg:w-auto">
         <div class="inp-icon-wrap w-full sm:w-64">
@@ -53,7 +51,12 @@
             <FunnelIcon aria-hidden="true" class="w-4 h-4" />
           </span>
           <label for="adm-comm-status" class="sr-only">Filter status commission</label>
-          <select id="adm-comm-status" v-model="filterStatus" @change="applyFilter" class="inp inp-icon !w-full h-[42px] whitespace-nowrap">
+          <select
+            id="adm-comm-status"
+            v-model="filterStatus"
+            @change="applyFilter"
+            class="inp inp-icon !w-full h-[42px] whitespace-nowrap"
+          >
             <option value="">Semua Status</option>
             <option v-for="st in statusOptions" :key="st" :value="st">{{ commissionStatusLabel(st) }}</option>
           </select>
@@ -61,7 +64,12 @@
 
         <div class="w-full sm:w-40">
           <label for="adm-comm-type" class="sr-only">Filter gaya ilustrasi</label>
-          <select id="adm-comm-type" v-model="filterType" @change="applyFilter" class="inp !w-full h-[42px] whitespace-nowrap">
+          <select
+            id="adm-comm-type"
+            v-model="filterType"
+            @change="applyFilter"
+            class="inp !w-full h-[42px] whitespace-nowrap"
+          >
             <option value="">Semua Gaya</option>
             <option value="chibi">Chibi</option>
             <option value="normal">Normal</option>
@@ -70,26 +78,34 @@
 
         <div class="w-full sm:w-44">
           <label for="adm-comm-usage" class="sr-only">Filter lisensi penggunaan</label>
-          <select id="adm-comm-usage" v-model="filterUsage" @change="applyFilter" class="inp !w-full h-[42px] whitespace-nowrap">
+          <select
+            id="adm-comm-usage"
+            v-model="filterUsage"
+            @change="applyFilter"
+            class="inp !w-full h-[42px] whitespace-nowrap"
+          >
             <option value="">Semua Lisensi</option>
             <option value="personal">Personal Use</option>
             <option value="commercial">Commercial Use</option>
           </select>
         </div>
 
-        <label class="inline-flex items-center gap-2 px-3 h-[42px] rounded-lg border border-white/10 bg-white/5 text-xs font-semibold text-gray-300 cursor-pointer">
+        <label
+          class="inline-flex items-center gap-2 px-3 h-[42px] rounded-lg border border-white/10 bg-white/5 text-xs font-semibold text-gray-300 cursor-pointer"
+        >
           <input type="checkbox" v-model="rushOnly" @change="applyFilter" class="accent-[#FF85A1]" />
           <span>In Rush ({{ stats.rush_pending }} pending)</span>
         </label>
       </div>
 
-      <div class="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-white/5 border border-white/10 text-xs sm:text-sm text-gray-300">
+      <div
+        class="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-white/5 border border-white/10 text-xs sm:text-sm text-gray-300"
+      >
         <PaintBrushIcon aria-hidden="true" class="w-4 h-4 adm-num shrink-0" />
         <span>Total: <strong class="font-mono adm-num">{{ commissions.total ?? (commissions.data?.length || 0) }}</strong> pengajuan</span>
       </div>
     </div>
 
-    <!-- Commissions Table Card -->
     <div class="card overflow-x-auto mb-6">
       <AdminSectionHeading
         title="Daftar Pengajuan Commission"
@@ -185,11 +201,9 @@
 
     <AdminPagination v-if="commissions.links?.length > 3" :paginator="commissions" />
 
-    <!-- ═══ REVIEW & MANAGE COMMISSION MODAL ═══ -->
     <div v-if="activeItem" class="modal-overlay" @click.self="closeReviewModal">
       <div role="dialog" aria-modal="true" aria-labelledby="admCommModalTitle" class="modal-box !max-w-3xl">
         <div class="p-6 space-y-5">
-          <!-- Header -->
           <div class="flex items-start justify-between gap-3 pb-3 border-b border-white/10">
             <div>
               <div class="flex items-center gap-2.5 flex-wrap">
@@ -205,12 +219,16 @@
                 Pemohon: <strong class="text-white">{{ activeItem.user?.name }}</strong> ({{ activeItem.user?.email }}) · Diajukan {{ formatDate(activeItem.created_at) }}
               </p>
             </div>
-            <button type="button" @click="closeReviewModal" aria-label="Tutup modal tinjau commission" class="text-gray-400 hover:text-white p-1.5 rounded-lg">
+            <button
+              type="button"
+              @click="closeReviewModal"
+              aria-label="Tutup modal tinjau commission"
+              class="text-gray-400 hover:text-white p-1.5 rounded-lg"
+            >
               <XMarkIcon aria-hidden="true" class="w-5 h-5" />
             </button>
           </div>
 
-          <!-- Customer Spec Subcard -->
           <div class="adm-subcard space-y-3">
             <div class="grid sm:grid-cols-3 gap-3 text-xs">
               <div><span class="text-gray-400 block">Gaya &amp; Paket</span><strong class="text-white">{{ commissionTypeLabel(activeItem.type) }} · {{ commissionStyleLabel(activeItem.style) }}</strong></div>
@@ -231,13 +249,15 @@
               <p class="text-xs text-gray-300 whitespace-pre-line">{{ activeItem.revision_notes }}</p>
             </div>
 
-            <!-- Reference Gallery -->
             <div class="pt-2 border-t border-white/10">
               <div class="flex items-center justify-between gap-2 mb-2">
                 <span class="lbl mb-0">Referensi Gambar ({{ (activeItem.reference_images || []).length }})</span>
                 <span class="text-[11px] font-mono adm-num">Penyimpanan Lokal · Dilindungi Non-AI</span>
               </div>
-              <div v-if="(activeItem.reference_images || []).length > 0" class="grid grid-cols-3 sm:grid-cols-5 gap-2.5">
+              <div
+                v-if="(activeItem.reference_images || []).length > 0"
+                class="grid grid-cols-3 sm:grid-cols-5 gap-2.5"
+              >
                 <a
                   v-for="(img, idx) in activeItem.reference_images"
                   :key="'adm-ref-' + idx"
@@ -246,24 +266,41 @@
                   rel="noopener"
                   class="aspect-square rounded-lg overflow-hidden border border-white/10 hover:border-[#89CFF0] block"
                 >
-                  <img :src="resolveCommissionAssetUrl(img, activeItem.id, 'reference', idx)" :alt="'Referensi ' + (idx + 1)" class="w-full h-full object-cover" />
+                  <img
+                    :src="resolveCommissionAssetUrl(img, activeItem.id, 'reference', idx)"
+                    :alt="'Referensi ' + (idx + 1)"
+                    class="w-full h-full object-cover"
+                  />
                 </a>
               </div>
               <p v-else class="text-xs text-gray-400">Tidak ada gambar referensi yang diunggah.</p>
             </div>
           </div>
 
-          <!-- Admin Review Form -->
           <form @submit.prevent="submitReview" class="space-y-4">
-            <!-- Quick Status Shortcuts -->
             <div>
               <span class="lbl">Aksi Cepat Status</span>
               <div class="flex flex-wrap gap-2">
-                <button type="button" @click="reviewForm.status = 'accepted'" class="btn-g !py-1.5 !px-3 !text-xs">Setujui (ACC)</button>
-                <button type="button" @click="reviewForm.status = 'in_progress'" class="btn-g !py-1.5 !px-3 !text-xs">Mulai Dikerjakan</button>
-                <button type="button" @click="reviewForm.status = 'revision'" class="btn-g !py-1.5 !px-3 !text-xs">Minta Revisi</button>
-                <button type="button" @click="reviewForm.status = 'completed'" class="btn-g !py-1.5 !px-3 !text-xs">Tandai Selesai</button>
-                <button type="button" @click="reviewForm.status = 'cancelled'" class="btn-g !py-1.5 !px-3 !text-xs text-red-400">Tolak / Batalkan</button>
+                <button
+                  type="button"
+                  @click="reviewForm.status = 'accepted'"
+                  class="btn-g !py-1.5 !px-3 !text-xs">Setujui (ACC)</button>
+                <button
+                  type="button"
+                  @click="reviewForm.status = 'in_progress'"
+                  class="btn-g !py-1.5 !px-3 !text-xs">Mulai Dikerjakan</button>
+                <button
+                  type="button"
+                  @click="reviewForm.status = 'revision'"
+                  class="btn-g !py-1.5 !px-3 !text-xs">Minta Revisi</button>
+                <button
+                  type="button"
+                  @click="reviewForm.status = 'completed'"
+                  class="btn-g !py-1.5 !px-3 !text-xs">Tandai Selesai</button>
+                <button
+                  type="button"
+                  @click="reviewForm.status = 'cancelled'"
+                  class="btn-g !py-1.5 !px-3 !text-xs text-red-400">Tolak / Batalkan</button>
               </div>
             </div>
 
@@ -290,23 +327,47 @@
                 <p v-if="activeItem.usage_type === 'commercial'" class="text-[11px] text-gray-400 mt-1">
                   Pengajuan Commercial Use — sesuaikan tarif final sesuai kesepakatan.
                 </p>
-                <p v-if="reviewForm.errors.total_price" class="text-xs text-red-400 mt-1">{{ reviewForm.errors.total_price }}</p>
+                <p
+                  v-if="reviewForm.errors.total_price"
+                  class="text-xs text-red-400 mt-1"
+                >
+                  {{ reviewForm.errors.total_price }}
+                </p>
               </div>
 
               <div>
                 <label for="adm-rev-deadline" class="lbl">Target Deadline Pengerjaan</label>
                 <input id="adm-rev-deadline" v-model="reviewForm.deadline_at" type="date" class="inp" />
-                <p v-if="reviewForm.errors.deadline_at" class="text-xs text-red-400 mt-1">{{ reviewForm.errors.deadline_at }}</p>
+                <p
+                  v-if="reviewForm.errors.deadline_at"
+                  class="text-xs text-red-400 mt-1"
+                >
+                  {{ reviewForm.errors.deadline_at }}
+                </p>
               </div>
 
               <div class="grid grid-cols-2 gap-2.5">
                 <div>
                   <label for="adm-rev-count" class="lbl">Revisi Terpakai</label>
-                  <input id="adm-rev-count" v-model.number="reviewForm.revision_count" type="number" min="0" max="20" class="inp font-mono" />
+                  <input
+                    id="adm-rev-count"
+                    v-model.number="reviewForm.revision_count"
+                    type="number"
+                    min="0"
+                    max="20"
+                    class="inp font-mono"
+                  />
                 </div>
                 <div>
                   <label for="adm-rev-max" class="lbl">Maks. Revisi</label>
-                  <input id="adm-rev-max" v-model.number="reviewForm.max_revisions" type="number" min="1" max="20" class="inp font-mono" />
+                  <input
+                    id="adm-rev-max"
+                    v-model.number="reviewForm.max_revisions"
+                    type="number"
+                    min="1"
+                    max="20"
+                    class="inp font-mono"
+                  />
                 </div>
               </div>
             </div>
@@ -320,10 +381,11 @@
                 class="inp"
                 placeholder="Contoh: Disetujui! Silakan lakukan DP 50% (Rp ...) via QRIS/BCA dan cek preview sketsa awal..."
               ></textarea>
-              <p v-if="reviewForm.errors.admin_notes" class="text-xs text-red-400 mt-1">{{ reviewForm.errors.admin_notes }}</p>
+              <p v-if="reviewForm.errors.admin_notes" class="text-xs text-red-400 mt-1">
+                {{ reviewForm.errors.admin_notes }}
+              </p>
             </div>
 
-            <!-- Result Images Manager -->
             <div>
               <label for="adm-res-files" class="lbl">Unggah Preview / Hasil Karya (maks. 5 file)</label>
               <input
@@ -334,9 +396,13 @@
                 @change="handleResultFiles"
                 class="inp"
               />
-              <p v-if="reviewForm.errors.result_images" class="text-xs text-red-400 mt-1">{{ reviewForm.errors.result_images }}</p>
+              <p
+                v-if="reviewForm.errors.result_images"
+                class="text-xs text-red-400 mt-1"
+              >
+                {{ reviewForm.errors.result_images }}
+              </p>
 
-              <!-- Existing Results -->
               <div v-if="(activeItem.result_images || []).length > 0" class="mt-3">
                 <span class="text-xs text-gray-400 block mb-2">File Hasil Tersimpan (klik Hapus jika ingin mengganti):</span>
                 <div class="grid grid-cols-3 sm:grid-cols-5 gap-2.5">
@@ -346,7 +412,11 @@
                     class="relative aspect-square rounded-lg overflow-hidden border"
                     :class="reviewForm.remove_result_images.includes(img) ? 'border-red-500 opacity-45' : 'border-emerald-500/40'"
                   >
-                    <img :src="resolveCommissionAssetUrl(img, activeItem.id, 'result', idx)" :alt="'Hasil tersimpan ' + (idx + 1)" class="w-full h-full object-cover" />
+                    <img
+                      :src="resolveCommissionAssetUrl(img, activeItem.id, 'result', idx)"
+                      :alt="'Hasil tersimpan ' + (idx + 1)"
+                      class="w-full h-full object-cover"
+                    />
                     <button
                       type="button"
                       @click="toggleRemoveExistingResult(img)"
@@ -370,7 +440,6 @@
       </div>
     </div>
 
-    <!-- ═══ CONFIRM DELETE MODAL ═══ -->
     <div v-if="deleteTarget" class="modal-overlay" @click.self="deleteTarget = null">
       <div role="dialog" aria-modal="true" aria-labelledby="admDeleteCommTitle" class="modal-box max-w-md">
         <div class="p-6 space-y-4">
@@ -418,6 +487,8 @@ import {
   TrashIcon,
   XMarkIcon,
 } from '@heroicons/vue/24/outline';
+import { debounce } from '@/utils/debounce';
+import { formatPrice as formatNumber, formatOptionalDate as formatDate } from '@/utils/format';
 
 const props = defineProps({
   commissions: Object,
@@ -442,7 +513,12 @@ const closeReviewModal = () => {
 };
 
 useEscapeKey(() => !!activeItem.value, closeReviewModal);
-useEscapeKey(() => !!deleteTarget.value, () => { deleteTarget.value = null; });
+useEscapeKey(
+  () => !!deleteTarget.value,
+  () => {
+    deleteTarget.value = null;
+  },
+);
 
 const reviewForm = useForm({
   status: 'pending',
@@ -455,12 +531,6 @@ const reviewForm = useForm({
   result_images: [],
 });
 
-let filterTimer = null;
-const debounceFilter = () => {
-  clearTimeout(filterTimer);
-  filterTimer = setTimeout(applyFilter, 300);
-};
-
 const applyFilter = () => {
   router.get(
     route('admin.commissions.index'),
@@ -471,9 +541,11 @@ const applyFilter = () => {
       usage_type: filterUsage.value || undefined,
       rush_only: rushOnly.value ? 1 : undefined,
     },
-    { preserveState: true, replace: true }
+    { preserveState: true, replace: true },
   );
 };
+
+const debounceFilter = debounce(applyFilter, 300);
 
 const openReviewModal = (item) => {
   activeItem.value = item;
@@ -481,7 +553,11 @@ const openReviewModal = (item) => {
   reviewForm.total_price = Number(item.total_price || 0);
   reviewForm.revision_count = Number(item.revision_count || 0);
   reviewForm.max_revisions = Number(item.max_revisions || 3);
-  reviewForm.deadline_at = item.deadline_at ? String(item.deadline_at).slice(0, 10) : (item.preferred_deadline ? String(item.preferred_deadline).slice(0, 10) : '');
+  reviewForm.deadline_at = item.deadline_at
+    ? String(item.deadline_at).slice(0, 10)
+    : item.preferred_deadline
+      ? String(item.preferred_deadline).slice(0, 10)
+      : '';
   reviewForm.admin_notes = item.admin_notes || '';
   reviewForm.remove_result_images = [];
   reviewForm.result_images = [];
@@ -524,9 +600,5 @@ const executeDelete = () => {
   router.delete(route('admin.commissions.destroy', id), { preserveScroll: true });
 };
 
-const formatPrice = (p) => new Intl.NumberFormat('id-ID').format(Number(p || 0));
-const formatDate = (d) => {
-  if (!d) return '-';
-  return new Date(d).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' });
-};
+const formatPrice = (value) => formatNumber(Number(value || 0));
 </script>

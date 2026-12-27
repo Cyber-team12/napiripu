@@ -22,7 +22,7 @@ class AnalyticsReportPdfTest extends TestCase
     {
         return User::create([
             'name' => $role === 'admin' ? 'Admin NAPIRIPU' : 'Pembeli Uji',
-            'email' => uniqid($role . '_') . '@example.com',
+            'email' => uniqid($role.'_').'@example.com',
             'password' => 'secret1234',
             'role' => $role,
             'phone' => '081234567890',
@@ -85,13 +85,72 @@ class AnalyticsReportPdfTest extends TestCase
             'order_id' => $order->id,
             'payment_method' => $paymentMethod,
             'payment_channel' => $paymentMethod === 'bca_va' ? 'midtrans_bca_va' : 'midtrans_qris',
-            'transaction_id' => 'tx-' . uniqid(),
+            'transaction_id' => 'tx-'.uniqid(),
             'status' => in_array($status, ['pending', 'cancelled', 'refunded'], true) ? 'pending' : 'paid',
             'amount' => $total,
             'paid_at' => in_array($status, ['pending', 'cancelled', 'refunded'], true) ? null : now(),
         ]);
 
         return $order;
+    }
+
+    public function test_dashboard_counts_paid_items_at_their_recorded_price_and_uses_jakarta_days(): void
+    {
+        $this->travelTo(now('UTC')->setDate(2026, 12, 24)->setTime(18, 0));
+        $customer = $this->createUser();
+        $category = Category::create(['name' => 'Pin', 'slug' => 'pin']);
+        $product = $category->products()->create([
+            'name' => 'Bulan', 'slug' => 'bulan', 'price' => 50000, 'sold_count' => 4,
+        ]);
+        $unpaid = $category->products()->create([
+            'name' => 'Bintang', 'slug' => 'bintang', 'price' => 30000, 'sold_count' => 10,
+        ]);
+        $this->createPaidFixtureOrder($customer, $product, 1, 'completed', 'qris', 0, 0, '2026-12-24 16:59:59');
+        $this->createPaidFixtureOrder($customer, $product, 2, 'confirmed', 'bca_va', 0, 0, '2026-12-24 17:00:00');
+        $this->createPaidFixtureOrder($customer, $product, 1, 'pending', 'qris');
+        $this->createPaidFixtureOrder($customer, $unpaid, 10, 'pending', 'qris');
+        $product->update(['price' => 65000]);
+
+        $this->actingAs($this->createUser('admin'))->get(route('admin.dashboard'))
+            ->assertInertia(fn (AssertableInertia $page) => $page
+                ->where('stats.total_revenue', 150000)
+                ->where('weeklySales.5.day', 'Kam')
+                ->where('weeklySales.5.amount', 50000)
+                ->where('weeklySales.6.day', 'Jum')
+                ->where('weeklySales.6.amount', 100000)
+                ->has('topProducts', 1)
+                ->where('topProducts.0.name', 'Bulan')
+                ->where('topProducts.0.sold_count', 3)
+                ->where('topProducts.0.revenue', 150000)
+                ->where('topProducts.0.category.name', 'Pin')
+            );
+    }
+
+    public function test_admin_totals_skip_unpaid_confirmations_and_include_legacy_sales_without_payment_records(): void
+    {
+        $customer = $this->createUser();
+        $category = Category::create(['name' => 'Pin', 'slug' => 'pin']);
+        $product = $category->products()->create(['name' => 'Bulan', 'slug' => 'bulan', 'price' => 50000]);
+        $legacy = $this->createPaidFixtureOrder($customer, $product, 1, 'completed', 'qris');
+        $legacy->payment()->delete();
+        $unpaid = $this->createPaidFixtureOrder($customer, $product, 2, 'pending', 'bca_va');
+        $unpaid->update(['status' => 'confirmed']);
+
+        $this->actingAs($this->createUser('admin'))->get(route('admin.dashboard'))
+            ->assertInertia(fn (AssertableInertia $page) => $page
+                ->where('stats.total_revenue', 65000)
+                ->where('weeklySales.6.amount', 65000)
+                ->where('topProducts.0.revenue', 50000)
+            );
+        $this->get(route('admin.analytics.index'))->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('stats.total_revenue', 65000)
+            ->where('stats.paid_units_sold', 1)
+            ->has('transactions', 1)->where('transactions.0.id', $legacy->id)
+            ->has('byPaymentMethod', 0)
+        );
+        $this->get(route('admin.customers.index'))->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('stats.total_revenue', 65000)->where('customers.data.0.total_spent', 65000)
+        );
     }
 
     public function test_admin_analytics_calculates_revenue_from_paid_orders_and_excludes_pending_and_cancelled(): void
@@ -144,6 +203,11 @@ class AnalyticsReportPdfTest extends TestCase
             ->where('stats.cancelled_orders_count', 1)
             ->where('stats.average_order_value', 108500)
             ->where('stats.paid_units_sold', 3)
+            ->where('stats.total_sold', 3)
+            ->where('stats.top_product_sold', 2)
+            ->where('stats.top_category_sold', 2)
+            ->where('topProducts.0.sold_count', 2)
+            ->where('byCategory.0.sold', 2)
             ->has('byPaymentMethod', 2)
             ->has('transactions', 2)
         );

@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Models\Order;
 use App\Models\Product;
 use App\Support\SafeCache;
 use Illuminate\Http\Request;
@@ -21,23 +22,33 @@ class InventoryController extends Controller
 
         $stats = [
             'total_stock' => Product::sum('stock'),
-            'low_stock' => Product::whereColumn('stock', '<=', 'low_stock_threshold')->where('stock', '>', 0)->count(),
+            'low_stock' => Product::lowStock()->count(),
             'out_of_stock' => Product::where('stock', 0)->count(),
             'total_sku' => Product::count(),
         ];
 
-        // Inventory log — recent stock changes (we'll simulate from order items)
-        $inventoryLog = DB::table('order_items')
-            ->join('products', 'order_items.product_id', '=', 'products.id')
+        $orderMovements = DB::table('order_items')
             ->join('orders', 'order_items.order_id', '=', 'orders.id')
+            ->leftJoinSub(Order::paid()->select('id'), 'paid', 'orders.id', '=', 'paid.id')
+            ->whereNotIn('orders.status', ['cancelled', 'refunded'])
             ->select(
                 'orders.created_at as date',
-                'products.name as product_name',
+                'order_items.product_name',
                 DB::raw("'out' as type"),
                 'order_items.quantity as qty',
-                DB::raw("'Penjualan' as note")
-            )
-            ->orderByDesc('orders.created_at')
+                DB::raw("CASE WHEN paid.id IS NULL THEN 'Reservasi' ELSE 'Penjualan' END as note"),
+                'order_items.id',
+                DB::raw('0 as manual')
+            );
+
+        $adjustments = DB::table('inventory_adjustments')
+            ->select('created_at', 'product_name', 'type', 'quantity', 'note', 'id', DB::raw('1 as manual'));
+
+        $inventoryLog = DB::query()->fromSub($orderMovements->unionAll($adjustments), 'movements')
+            ->select('date', 'product_name', 'type', 'qty', 'note')
+            ->orderByDesc('date')
+            ->orderByDesc('manual')
+            ->orderByDesc('id')
             ->paginate(10, ['*'], 'log_page')
             ->onEachSide(1)
             ->withQueryString();
@@ -57,18 +68,34 @@ class InventoryController extends Controller
             'note' => 'nullable|string|max:255',
         ]);
 
-        $qty = (int) $validated['quantity'];
+        $updated = DB::transaction(function () use ($product, $validated) {
+            $current = Product::lockForUpdate()->findOrFail($product->id);
+            $qty = (int) $validated['quantity'];
+            $delta = $validated['type'] === 'in' ? $qty : -$qty;
+            if ($current->stock + $delta < 0) {
+                return null;
+            }
 
-        if ($request->type === 'out' && $qty > $product->stock) {
-            return back()->with('error', 'Stok tidak cukup!');
+            $current->stock += $delta;
+            $current->save();
+            DB::table('inventory_adjustments')->insert([
+                'product_id' => $current->id,
+                'product_name' => $current->name,
+                'type' => $validated['type'],
+                'quantity' => $qty,
+                'note' => $validated['note'] ?? null,
+                'created_at' => now(),
+            ]);
+
+            return $current;
+        });
+
+        if (! $updated) {
+            return back()->withErrors(['quantity' => 'Stok tidak cukup.']);
         }
 
-        $product->stock = $request->type === 'in'
-            ? $product->stock + $qty
-            : $product->stock - $qty;
-        $product->save();
         SafeCache::forgetStorefrontAndAnalytics();
 
-        return back()->with('success', "Stok {$product->name} diperbarui: {$product->stock}");
+        return back()->with('success', "Stok {$updated->name} diperbarui: {$updated->stock}");
     }
 }

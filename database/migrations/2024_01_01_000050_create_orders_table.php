@@ -14,7 +14,7 @@ return new class extends Migration
             $table->foreignId('user_id')->constrained()->cascadeOnDelete();
             $table->foreignId('promotion_id')->nullable()->constrained()->nullOnDelete();
             $table->enum('status', [
-                'pending', 'confirmed', 'processing', 'shipped', 'delivered', 'completed', 'cancelled', 'refunded'
+                'pending', 'confirmed', 'processing', 'shipped', 'delivered', 'completed', 'cancelled', 'refunded',
             ])->default('pending');
             $table->unsignedBigInteger('subtotal');
             $table->unsignedBigInteger('discount_amount')->default(0);
