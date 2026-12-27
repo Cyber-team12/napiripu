@@ -1,6 +1,6 @@
 # NAPIRIPU
 
-Platform e-commerce merchandise dan layanan *custom commission* berbasis **Laravel 12**, **Inertia.js**, **Vue 3**, dan **Tailwind CSS 4**, dilengkapi integrasi pembayaran **Midtrans**, pengiriman **Biteship**, caching **Redis**, serta ekspor laporan penjualan **PDF**.
+Platform e-commerce merchandise dan layanan *custom commission* berbasis **Laravel**, **Inertia.js**, **Vue**, dan **Tailwind CSS**, dilengkapi integrasi pembayaran **Midtrans**, pengiriman **Biteship**, caching **Redis**, serta ekspor laporan penjualan **PDF**.
 
 ## Fitur Utama
 
@@ -28,19 +28,19 @@ Platform e-commerce merchandise dan layanan *custom commission* berbasis **Larav
 
 | Lapisan | Teknologi |
 | --- | --- |
-| Backend | PHP ^8.2, Laravel ^12.0, Inertia Laravel ^3.6, Ziggy ^2.6 |
-| Frontend | Vue ^3.5, Inertia Vue3 ^3.10, Vite ^6.0, Vue I18n ^11 |
-| Styling | Tailwind CSS ^4.0, Heroicons |
+| Backend | PHP, Laravel, Inertia.js, Ziggy |
+| Frontend | Vue, Inertia.js, Vite, Vue I18n |
+| Styling | Tailwind CSS, Heroicons |
 | Pembayaran | Midtrans (QRIS & BCA Virtual Account) |
 | Pengiriman | Biteship API |
 | Cache & PDF | Predis (Redis), Laravel DomPDF |
-| Pengujian | PHPUnit ^11.5, Node.js Test Runner (`node --test`) |
+| Pengujian | PHPUnit, Node.js Test Runner (`node --test`) |
 
 ## Prasyarat
 
-- PHP >= 8.2 dengan ekstensi standar Laravel (`pdo`, `mbstring`, `openssl`, `fileinfo`, `gd`/`imagick`)
+- PHP dengan ekstensi standar Laravel (`pdo`, `mbstring`, `openssl`, `fileinfo`, `gd`/`imagick`)
 - Composer
-- Node.js >= 20 & npm
+- Node.js & npm
 - Database SQLite atau MySQL/MariaDB
 - Redis *(opsional, direkomendasikan untuk produksi)*
 
@@ -170,7 +170,7 @@ database/
 ├── migrations/          # Skema tabel & indeks transaksi
 └── seeders/             # Seeder katalog produk dan akun admin awal
 resources/
-├── css/                 # Stylesheet Tailwind CSS 4
+├── css/                 # Stylesheet Tailwind CSS
 └── js/                  # Halaman Vue (Customer, Admin, Auth), komponen, composables, & utils
 routes/
 └── web.php              # Definisi rute storefront, admin, dan webhook
